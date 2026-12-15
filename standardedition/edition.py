@@ -294,8 +294,8 @@ def _restore_file(conn, data: dict) -> None:
     ]
     db.replace_edition(conn, data["edition"], stories)
     db.save_extra(conn, data["edition"], "markets", data.get("markets", []))
-    if "feeds_down" in data:  # older files don't have it, and unknown isn't the same as none
-        db.save_extra(conn, data["edition"], "feeds_down", data["feeds_down"])
+    # Older files don't have it. That's saved as unknown, which isn't the same as none.
+    db.save_extra(conn, data["edition"], "feeds_down", data.get("feeds_down"))
     if "sources" in data:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
     db.save_extra(conn, data["edition"], "articles",

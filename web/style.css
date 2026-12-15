@@ -487,6 +487,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .blind-day .quick { padding: 2px 0 0; }
 .blind-day .quick li:has(.plate) { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
 .blind-day .quick + p { margin-top: 20px; }
+.blind-day .scale-counts { white-space: nowrap; }
 #blind-days > button { margin-top: 12px; }
 
 /* ---------- One story */

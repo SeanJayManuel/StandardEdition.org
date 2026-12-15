@@ -19,15 +19,19 @@
         ctx.coverage(x), el("span", { text: x.words })])]);
     }
     // What a day's list can't show, said plainly instead of claimed.
-    function limits(day, unclear) {
+    function limits(day) {
       if (!day.known) return "We don't have a full record of which feeds we could read for this edition, so we can't say what only one side ran.";
-      if (!day.unread.length) return "";
-      var unread = "We couldn't read " + day.unread.join(" or ") + " that day";
-      return unclear ? unread + ", so we left out " + plural(unclear, "story", "stories") + ": we can't say whether other sides ran " +
-        (unclear === 1 ? "it" : "them") + "." : unread + ", so some stories may be missing here.";
+      // Only the feeds a left-out story lacked are why it was left out.
+      var unclear = ofSide(day.unclear), n = unclear.length;
+      var why = day.unread.filter(function (name) { return unclear.some(function (x) { return x.gap.unread.indexOf(name) >= 0; }); });
+      var rest = day.unread.filter(function (name) { return why.indexOf(name) < 0; }).join(" or ");
+      if (!n) return rest ? "We couldn't read " + rest + " that day, so some stories may be missing here." : "";
+      return "We couldn't read " + why.join(" or ") + " that day, so we left out " + plural(n, "story", "stories") +
+        ": we can't say whether other sides ran " + (n === 1 ? "it" : "them") + "." +
+        (rest ? " We couldn't read " + rest + " either, so other stories may be missing." : "");
     }
     function dayNode(day) {
-      var rows = ofSide(day.found), unclear = ofSide(day.unclear).length, limit = limits(day, unclear);
+      var rows = ofSide(day.found), unclear = ofSide(day.unclear).length, limit = limits(day);
       var none = day.known && !rows.length && !unclear;
       return el("section", { className: "blind-day", "aria-labelledby": "blind-" + day.date }, [
         el("div", {}, [el("h2", { id: "blind-" + day.date, text: ctx.longDate(day.date) }),
@@ -58,7 +62,7 @@
       status.textContent = !days.length ? "No editions yet. Blind spots appear here after the first one."
         : (n ? plural(n, "blind spot", "blind spots") : "No blind spots") + " listed" + from() + ", in " +
           (days.length === 1 ? "the latest edition." : "the last " + days.length + " editions.") +
-          (unknown ? " We can't say for " + unknown + " of them." : "");
+          (unknown ? " We can't say for " + plural(unknown, "edition", "editions") + "." : "");
       box.innerHTML = "";
       days.forEach(function (d) { box.appendChild(dayNode(d)); });
     }

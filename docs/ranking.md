@@ -50,7 +50,7 @@ A story that doesn't reach the threshold, but that at least 2 rated outlets ran,
 - **It counts outlets.** Weights and the score play no part, so the same rule holds for left, center and right. Before this rule, a three-outlet story on the left was dropped while the same story on the right was kept, because of how outlet weights and types add up.
 - **Scores and the main list don't change.** A story already above the threshold stays there.
 - **It's a fact about our list.** The page says "Among the outlets we read, only right outlets ran this", not that the other side ignored the story. If a reader turned off a source, it says "Among the outlets you kept".
-- **We don't claim what we couldn't check.** If a feed on a side the story lacks failed that day, the page says so and makes no claim, and that side of the coverage scale stays blank instead of striped. Each edition file lists the failed feeds under `feeds_down`.
+- **We don't claim what we couldn't check.** If a feed on a side the story lacks failed that day, the page says so and makes no claim, and that side of the coverage scale stays blank instead of striped. Each edition file lists the failed feeds under `feeds_down`. If that record is missing, we make no claim about any side the story lacks.
 
 **Past days.** The [Blind spots](https://standardedition.org/#blind-spots) page lists them by day for the last 30 editions, and `/feeds/blind-spots.xml` carries the latest edition's. Both list every written story that at least 2 rated outlets ran, all on one side, including one that also reached the threshold. No reader setting changes them. Each day is judged by its own source list and its own failed feeds, never today's:
 

@@ -119,6 +119,7 @@
     }
     // What a story's coverage shows and can't show. A side with an unread feed
     // can't be called absent, and leaving out a source changes what "only" means.
+    // With no record of which feeds failed, no side can be called absent.
     function coverageGap(sc, p) {
       var missing = SPECTRUM.filter(function (l) { return sc.leans.indexOf(l) < 0; });
       var off = excluded(p), down = D.feeds_down || [];
@@ -128,16 +129,22 @@
       });
       return {
         missing: missing,
-        unreadSides: missing.filter(function (l) { return unread.some(function (id) { return D.sources[id].lean === l; }); }),
+        unreadSides: missing.filter(function (l) {
+          return D.coverage_known === false || unread.some(function (id) { return D.sources[id].lean === l; });
+        }),
         unread: unread.map(function (id) { return D.sources[id].name; }),
         ours: !off.some(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
       };
     }
+    function unreadWords(g) {
+      return g.unread.length ? "We couldn't read " + g.unread.join(" or ") + " today"
+        : "We don't have a full record of which feeds we could read for this edition";
+    }
     function blindspotWords(sc, p) {
       var g = coverageGap(sc, p);
-      if (g.unread.length) {
-        return sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. We couldn't read " +
-          g.unread.join(" or ") + " today, so we can't say whether other sides did.";
+      if (g.unreadSides.length) {
+        return sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. " + unreadWords(g) +
+          ", so we can't say whether other sides did.";
       }
       return (g.ours ? "Among the outlets we read" : "Among the outlets you kept") + ", only " + sc.leans[0] + " outlets ran this.";
     }
@@ -194,7 +201,7 @@
         x.gap = coverageGap(x.score, DEFAULTS);
         x.words = blindspotWords(x.score, DEFAULTS);
         x.why = x.words + " " + explain(x.score);
-        (x.gap.unread.length ? res.unclear : res.found).push(x);
+        (x.gap.unreadSides.length ? res.unclear : res.found).push(x);
       });
       res.found.sort(byScore);
       return res;
@@ -318,7 +325,7 @@
           return '<a href="' + esc(a.url) + '">' + esc(D.sources[a.source_id].name) + "</a>";
         }).join(", ") + "</p>";
         var title = x.lane === "main" ? s.headline
-          : x.lane === "blindspot" ? (coverageGap(x.score, p).unread.length ? "Coverage unclear: " : "One side only: ") + s.headline
+          : x.lane === "blindspot" ? (coverageGap(x.score, p).unreadSides.length ? "Coverage unclear: " : "One side only: ") + s.headline
           : (x.score.hasRecord ? "Government record: " : "Government statement: ") + s.headline;
         out.push("<item><title>" + esc(title) + "</title>" +
           "<link>" + esc(baseUrl + storyPath(D.edition, s.id)) + "</link>" +
@@ -332,7 +339,7 @@
     }
 
     return {
-      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, explain: explain, scoreStory: scoreStory,
+      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, explain: explain, scoreStory: scoreStory,
       select: select, spotlight: spotlight, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
       blindspots: blindspots, blindspotRss: blindspotRss,
       isStatement: isStatement, excluded: excluded, cleanWeights: cleanWeights, cleanName: cleanName,

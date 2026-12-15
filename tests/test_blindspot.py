@@ -182,8 +182,8 @@ def test_an_old_edition_file_without_failed_feeds_is_unknown(tmp_path):
         if not known:
             del raw["feeds_down"]
         path.write_text(json.dumps(raw))
-        restore(tmp_path / "archive", tmp_path / f"{name}.db")
-        conn = db.connect(tmp_path / f"{name}.db")
+        restore(tmp_path / "archive", tmp_path / "used.db")  # over what the last file left there
+        conn = db.connect(tmp_path / "used.db")
         context = research.build(conn, SOURCES)["editions"]["2026-11-03"]
         assert context["coverage_known"] is known and context["feeds_down"] == [] and "l1" in context["sources"]
         assert Edition.load(conn, SOURCES).coverage_known is known
@@ -229,20 +229,22 @@ def test_local_preview_serves_the_feed(tmp_path, monkeypatch):
 PAGE_RUNNER = r"""
 const { JSDOM } = require("jsdom"), fs = require("fs");
 const [html, index, mode, steps] = [fs.readFileSync(process.argv[1], "utf8"), process.argv[2], process.argv[3], JSON.parse(process.argv[4])];
-let state = mode, fetched = 0;
+let state = mode, fetched = 0, scrolled = 0;
 const dom = new JSDOM(html, { url: "https://example.org/" + steps.shift(), runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) {
-  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
+  w.scrollTo = () => { scrolled++; }; w.HTMLElement.prototype.scrollIntoView = () => {};
   w.fetch = () => { fetched++; return state === "down" ? Promise.reject(new Error("offline"))
     : Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(index)) }); };
 } });
 const d = dom.window.document, wait = () => new Promise((r) => setTimeout(r, 30));
-const see = () => ({ hash: dom.window.location.hash, hidden: d.getElementById("view-blind-spots").hidden, fetched, title: d.title,
+const see = () => ({ hash: dom.window.location.hash, hidden: d.getElementById("view-blind-spots").hidden, fetched, scrolled, title: d.title,
   status: d.getElementById("blind-status").textContent, focus: d.activeElement.textContent.trim(),
   sides: [...d.querySelectorAll("#blind-sides a")].map((a) => a.textContent.trim()),
   current: [...d.querySelectorAll("#blind-sides a[aria-current]")].map((a) => a.getAttribute("href")),
   days: [...d.querySelectorAll(".blind-day")].map((n) => ({ date: n.querySelector("h2").textContent,
     links: [...n.querySelectorAll(".headline a")].map((a) => a.getAttribute("href")),
     scales: [...n.querySelectorAll(".scale")].map((s) => s.getAttribute("aria-label")),
+    counts: [...n.querySelectorAll(".scale-counts")].map((s) => [...s.children].map((c) => c.textContent).join(", ")),
+    words: [...n.querySelectorAll(".quick li > div > span:last-child")].map((s) => s.textContent),
     notes: [...n.querySelectorAll("p")].map((p) => p.textContent) })) });
 (async () => {
   const loading = see(); await wait(); const seen = [see()];
@@ -250,13 +252,27 @@ const see = () => ({ hash: dom.window.location.hash, hidden: d.getElementById("v
     if (step === "back") dom.window.history.back();
     else if (step === "forward") dom.window.history.forward();
     else if (step === "online") state = "ok";
-    else { const n = d.querySelector(step); n.focus(); n.click(); }
+    else { scrolled = 0; const n = d.querySelector(step); n.focus(); n.click(); }
     await wait(); seen.push(see());
   }
   console.log(JSON.stringify({ loading, seen, feed: d.getElementById("blind-feed-url").value }));
   dom.window.close();
 })();
 """
+
+
+def band(page):
+    """Today's list of stories only one side ran."""
+    script = """
+const { JSDOM } = require("jsdom");
+const dom = new JSDOM(require("fs").readFileSync(process.argv[1], "utf8"), { url: "https://example.org/?threshold=strict",
+  runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.scrollTo = () => {}; } });
+const box = dom.window.document.getElementById("one-side"), all = (q) => [...box.querySelectorAll(q)];
+console.log(JSON.stringify({ words: box.textContent, links: all("a").map((a) => a.getAttribute("href")),
+  scales: all(".scale").map((s) => s.getAttribute("aria-label")), counts: all(".scale-counts").map((s) => s.textContent) }));
+dom.window.close();"""
+    out = subprocess.run(["node", "-e", script, str(page)], cwd=config.ROOT, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
 
 
 def open_blindspots(tmp_path, *steps, mode="ok", index=None):
@@ -266,7 +282,8 @@ def open_blindspots(tmp_path, *steps, mode="ok", index=None):
         "stories": [story(today, 9, "a", "b"), story(today, 8, "d", "e"), story(d3, 7, "a", "b"), story(d3, 6, "d", "e"),
                     story(d2, 5, "a", "c", "d"), story(d1, 4, "a", "b")]}
     page = tmp_path / "page.html"
-    page.write_text(render_page({**data(), "research_url": "research.json"}))
+    # One of today's feeds failed, and today's list knows none of these outlets: neither may change a past day.
+    page.write_text(render_page({**data(feeds_down=["c1"]), "research_url": "research.json"}))
     out = subprocess.run(["node", "-e", PAGE_RUNNER, str(page), json.dumps(index), mode, json.dumps(list(steps))],
                          cwd=config.ROOT, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
@@ -278,14 +295,62 @@ def test_page_groups_by_day_and_says_what_it_cant(tmp_path):
     page = res["seen"][0]
     assert res["loading"]["status"] == "Loading past days…" and res["feed"] == "https://example.org/feeds/blind-spots.xml"
     assert page["title"] == "Blind spots | The Standard Edition"
-    assert page["status"] == "3 blind spots listed, in the last 4 editions. We can't say for 1 of them."
+    assert page["status"] == "3 blind spots listed, in the last 4 editions. We can't say for 1 edition."
     today, unread, none, unknown = page["days"]
     assert sorted(today["links"]) == ["#story-8", "#story-9"] and today["notes"] == ["2 stories"]
     assert unread["links"] == ["/editions/2026-11-03/stories/6/"]
     assert unread["notes"][1] == "We couldn't read Dogwood Daily that day, so we left out 1 story: we can't say whether other sides ran it."
     assert none["links"] == [] and none["notes"] == ["No blind spots this day."]
     assert unknown["links"] == [] and "can't say what only one side ran" in unknown["notes"][0]
-    assert "Covered by left. No coverage found in our feeds from center and right" in today["scales"]
+    covered = {"left": "Left: 2, Center: 0, Right: 0", "right": "Left: 0, Center: 0, Right: 2"}
+    for shown, sides in ((today, ["left", "right"]), (unread, ["right"])):
+        others = {"left": "center and right", "right": "left and center"}
+        assert sorted(shown["counts"]) == sorted(covered[s] for s in sides)
+        assert sorted(shown["scales"]) == [f"Covered by {s}. No coverage found in our feeds from {others[s]}" for s in sides]
+        assert sorted(shown["words"]) == [f"Among the outlets we read, only {s} outlets ran this." for s in sides]
+
+
+@JSDOM
+def test_a_left_out_story_names_only_the_feeds_it_lacked(tmp_path):
+    d = "2026-11-03"
+    index = {"days": [d], "records": [], "editions": {d: day(feeds_down=["a", "d"])}, "stories": [story(d, 1, "b", "a")]}
+    assert open_blindspots(tmp_path, "#blind-spots", index=index)["seen"][0]["days"][0]["notes"] == [
+        "We couldn't read Dogwood Daily that day, so we left out 1 story: we can't say whether other sides ran it."
+        " We couldn't read Alder Post either, so other stories may be missing."]
+    index["stories"] = []
+    assert open_blindspots(tmp_path, "#blind-spots", index=index)["seen"][0]["days"][0]["notes"] == [
+        "No blind spots this day.", "We couldn't read Alder Post or Dogwood Daily that day, so some stories may be missing here."]
+
+
+@JSDOM
+def test_the_footer_link_starts_the_page_again(tmp_path):
+    """Choosing a side keeps the reader's place. A link elsewhere, such as the footer's, is a move to the page."""
+    foot = '.foot-links a[href="#blind-spots"]'
+    side, again = open_blindspots(tmp_path, "#blind-spots?side=left", '#blind-sides a[href$="side=right"]', foot)["seen"][1:]
+    assert side["focus"] == "Only right outlets 2" and side["scrolled"] == 0
+    assert again["hash"] == "#blind-spots" and again["focus"] == "Blind spots" and again["scrolled"] == 1
+
+
+@JSDOM
+def test_today_points_to_past_days(tmp_path):
+    d = data(("l2", "l3"), ("r1", "r2"))
+    page = tmp_path / "today.html"
+    page.write_text(render_page(d))
+    assert '#blind-spots' in band(page)["links"]
+
+
+@JSDOM
+def test_today_claims_nothing_without_a_record_of_failed_feeds(tmp_path):
+    d = {**data(("l2", "l3"), ("l1", "c1", "r1"), ("r1", "r2")), "coverage_known": False}
+    page = tmp_path / "today.html"
+    page.write_text(render_page(d))
+    shown = band(page)
+    assert shown["counts"] and "only" not in shown["words"].replace("Only one side covered", "")
+    assert "We don't have a full record of which feeds we could read for this edition" in shown["words"]
+    assert all("Covered by" in s and "No coverage" not in s and "Unknown for" in s for s in shown["scales"])
+    res = select(d, "threshold=strict")
+    assert "only" not in " ".join(x["why"] for x in res["items"] if x["lane"] == "blindspot")
+    assert "One side only" not in res["rss"] and "Coverage unclear: Story 1" in res["rss"]
 
 
 @JSDOM

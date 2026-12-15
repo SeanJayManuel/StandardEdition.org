@@ -215,7 +215,7 @@
   }
   function gapWords(sc) {
     var gap = C.coverageGap(sc, prefs);
-    if (gap.unread.length) return "We couldn't read " + listWords(gap.unread).replace(" and ", " or ") + " today.";
+    if (gap.unreadSides.length) return C.unreadWords(gap) + ".";
     return "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds " + (gap.ours ? "we read." : "you kept.");
   }
 
@@ -259,7 +259,7 @@
                 el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
             }))
           : el("p", { className: "none", text: C.coverageGap(item.score, prefs).unreadSides.indexOf(l) >= 0
-              ? "Unknown: a " + l + " feed couldn't be read." : "No coverage found in the " + l + " feeds we read." })
+              ? (D.coverage_known === false ? "Unknown: we don't know which feeds could be read." : "Unknown: a " + l + " feed couldn't be read.") : "No coverage found in the " + l + " feeds we read." })
       ]);
     }));
   }
@@ -432,7 +432,7 @@
     var word = countWord(others.length).toLowerCase();
     var those = all ? (others.length === 1 ? "the other one" : "the other " + word) : (n === 1 ? "it" : "these");
     var gaps = others.map(function (x) { return C.coverageGap(x.score, prefs); });
-    if (gaps.some(function (g) { return g.unreadSides.length; })) return text + " We couldn't read every side for " + those + ".";
+    if (gaps.some(function (g) { return g.unreadSides.length; })) return text + (D.coverage_known === false ? " We can't say whether every side ran " : " We couldn't read every side for ") + those + ".";
     var side = gaps[0].missing.length === 1 ? gaps[0].missing[0] : null;
     var same = side && gaps.every(function (g) { return g.missing.length === 1 && g.missing[0] === side; });
     if (same) return text + " No " + side + " outlet " + (gaps[0].ours ? "we read" : "you kept") + " ran " + those + ".";
@@ -1104,15 +1104,15 @@
   // ---------- routing
   // Moving focus to the new view's heading tells keyboard and screen-reader users
   // the page changed. The first load keeps the browser's own starting point.
-  // Back and Forward return to where the reader was on that page.
-  function route(moved, returning) {
+  // Back and Forward, which follow no link, return to where the reader was on that page.
+  function route(moved, link) {
     var parts = (location.hash || "").replace("#", "").split("?"), h = parts[0];
-    var story = /^story-(\d+)$/.exec(h), target = null;
+    var story = /^story-(\d+)$/.exec(h), target = null, returning = moved && !link;
     if (story) h = "story";
     if (h === "contact") { target = h; h = "about"; }
     else if (/^topic-/.test(h) && $(h)) { target = h; h = "all-stories"; }
     if (VIEWS.indexOf(h) < 0) h = "today";
-    var narrowed = moved && h === "blind-spots" && !$("view-blind-spots").hidden;
+    var narrowed = moved && h === "blind-spots" && !$("view-blind-spots").hidden && (returning || $("blind-sides").contains(link));
     VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== h; });
     if (h === "research") {
       if (parts[1]) readResearch(parts[1]);
@@ -1217,15 +1217,16 @@
     prefs.recipe = C.cleanName(this.value);
     updateSoon();
   });
-  var places = {}, followedLink = false;
+  var places = {}, followedLink = null;
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest('a[href^="#"]:not(#skip)')) followedLink = true;
+    var link = e.target.closest && e.target.closest('a[href^="#"]:not(#skip)');
+    if (link && link.hash !== location.hash) followedLink = link;  // the page's own address goes nowhere
   });
   window.addEventListener("hashchange", function (e) {
     places["#" + (e.oldURL.split("#")[1] || "")] = window.scrollY;
-    route(true, !followedLink);
-    followedLink = false;
+    route(true, followedLink);
+    followedLink = null;
   });
   $("skip").addEventListener("click", function (e) {
     e.preventDefault();
