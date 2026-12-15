@@ -597,6 +597,9 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 /* Forced colors drop backgrounds, and these bars are the evidence, so they keep theirs. */
 @media (forced-colors: active) {
   .scale, .meter, .track, .stack, .legend i, .weight .bar { forced-color-adjust: none; }
+  /* The shading goes, so outlines say which days have an edition and which is being read. */
+  .month a { border: 1px solid; }
+  .month a[aria-current] { border-width: 3px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sources:not([hidden]) { animation: open 160ms ease-out; }

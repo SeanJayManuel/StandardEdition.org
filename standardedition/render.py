@@ -89,7 +89,7 @@ def _source_link(article: dict, sources: dict) -> str:
 
 
 def _document(title: str, description: str, path: str, body: str, base_url: str, wide: bool = False) -> str:
-    """A complete reading surface, with no JavaScript or external asset dependency.
+    """A complete reading surface, which needs no JavaScript or external asset.
     `wide` uses the full page width, for pages that list things rather than tell one story."""
     css = (WEB / "style.css").read_text()
     canonical = _escape(base_url.rstrip("/") + path)

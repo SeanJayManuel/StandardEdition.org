@@ -1195,11 +1195,14 @@
     $("days-note").textContent = "Shaded days have an edition. The first was " +
       name(first, { month: "long", day: "numeric", year: "numeric" }) + ".";
     button.addEventListener("click", function () { toggle(panel.hidden); });
-    panel.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { toggle(false); button.focus(); }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panel.hidden) { toggle(false); button.focus(); }
     });
-    document.addEventListener("click", function (e) {
-      if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false);
+    // A click or the keyboard going elsewhere closes it, so it never covers what has focus.
+    ["click", "focusin"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false);
+      });
     });
     showMonth();
     button.hidden = false;

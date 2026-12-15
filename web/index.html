@@ -45,17 +45,17 @@
       </div>
       <div class="mast-controls">
         <button type="button" id="choose-day" aria-expanded="false" aria-controls="days" hidden>Choose a day</button>
+        <nav class="days" id="days" aria-label="Published days" hidden>
+          <div class="days-month">
+            <button type="button" id="days-earlier" aria-label="Earlier month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <select id="days-month" aria-label="Month"></select>
+            <button type="button" id="days-later" aria-label="Later month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+          </div>
+          <table class="month" id="day-grid"></table>
+          <p class="hint" id="days-note"></p>
+        </nav>
         <button type="button" class="theme" id="theme-toggle">Dark</button>
       </div>
-      <nav class="days" id="days" aria-label="Published days" hidden>
-        <div class="days-month">
-          <button type="button" id="days-earlier" aria-label="Earlier month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-          <select id="days-month" aria-label="Month"></select>
-          <button type="button" id="days-later" aria-label="Later month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-        </div>
-        <table class="month" id="day-grid"></table>
-        <p class="hint" id="days-note"></p>
-      </nav>
     </div>
     <a class="name" href="#today" aria-label="The Standard Edition" translate="no"><span aria-hidden="true">The <span class="initial">S</span>tandard Edition</span></a>
     <p class="address" translate="no">standardedition.org</p>

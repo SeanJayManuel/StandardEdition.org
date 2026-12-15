@@ -162,9 +162,13 @@ out.noLater=later.getAttribute('aria-disabled'); later.click(); out.stayed=month
 out.all=links(); while(earlier.getAttribute('aria-disabled')==='false'){earlier.click(); out.all.unshift(...links());}
 out.said=$('announce').textContent;
 month.value=month.options[0].value; month.dispatchEvent(new w.Event('change')); out.picked=links();
-d.body.click(); out.clickedAway=panel.hidden; button.click();
+d.body.click(); out.clickedAway=panel.hidden; button.focus(); button.click();
+const escape=()=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+escape(); out.escapedAtOnce=panel.hidden&&d.activeElement===button; button.click();
+const stops=[...d.querySelectorAll('a,button,select')]; out.next=stops[stops.indexOf(button)+1]===earlier;
+earlier.focus(); out.stayedOpen=!panel.hidden; $('theme-toggle').focus(); out.tabbedOut=panel.hidden; button.click();
 d.querySelector('#day-grid a').focus();
-d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+escape();
 out.escaped=panel.hidden&&d.activeElement===button&&button.getAttribute('aria-expanded')==='false';
 console.log(JSON.stringify(out)); w.close();
 """
@@ -192,6 +196,12 @@ def page(tmp_path, days, updated_at=EVENING, edition=DATE):
 ])
 def test_the_main_page_shows_the_readers_own_time(tmp_path, zone, shown):
     assert re.sub(r"\s", " ", look(page(tmp_path, [DATE]), zone)["updated"]) == shown
+
+
+def test_the_calendar_works_from_the_keyboard(tmp_path):
+    seen = look(page(tmp_path, [DATE]))
+    assert seen["escapedAtOnce"] and seen["escaped"]  # from the button, and from a day
+    assert seen["next"] and seen["stayedOpen"] and seen["tabbedOut"]  # it never covers what has focus
 
 
 def test_one_edition_is_marked_on_its_month(tmp_path):
