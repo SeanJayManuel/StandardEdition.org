@@ -39,7 +39,7 @@ def build(conn, sources: dict[str, Source], days: int = DAYS) -> dict:
                               "published_at": a.published_at} for a in arts],
             })
             for a in arts:
-                attached[a.key] = article_record(a)
+                attached[a.key] = article_record(a, historical)
                 associations[a.key] = {"story": key, "story_headline": s.headline, "outlets": len(outlet_ids)}
         inputs = load_extra(conn, d, "articles")
         # Legacy caches cannot reconstruct unselected inputs. Retain attached
