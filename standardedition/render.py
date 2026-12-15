@@ -117,6 +117,8 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 .archive-reading summary {{ cursor:pointer; padding-block:12px; }}
 .archive-reading .other-days {{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 32px; margin-block:16px; border-block:1px solid var(--line); }}
 .archive-reading .other-days a {{ display:inline-flex; align-items:center; min-height:44px; }}
+.archive-reading .pick-year {{ display:flex; align-items:center; gap:12px; margin-block:24px; }}
+.archive-reading .pick-year select {{ font:600 16px/1.2 var(--font); color:var(--ink); background-color:var(--desk); border:1px solid var(--control); border-radius:0; padding:0 38px 0 12px; min-height:44px; }}
 .archive-reading .months {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(322px,100%),1fr)); gap:32px 32px; align-items:start; }}
 .archive-reading .month caption {{ font:600 16px/1.5 var(--font); text-align:left; padding:0 0 4px; }}
 @media (min-width: 1040px) {{
@@ -248,16 +250,37 @@ def _month(days: list[Date]) -> str:
     return f"<table class=\"month\"><caption>{first:%B}</caption><thead><tr>{heads}</tr></thead><tbody>{weeks}</tbody></table>"
 
 
+# Shows one year at a time, from a menu. The address keeps the year, so Back and a shared
+# link work. Without scripts there's no menu and every year is on the page, newest first.
+YEAR_MENU = """<script>(function () {
+  var pick = document.getElementById("year"), years = document.querySelectorAll(".year");
+  function show() {
+    pick.value = new URLSearchParams(location.search).get("year") || years[0].id;
+    if (!pick.value) pick.value = years[0].id;  // not a year we have
+    years.forEach(function (y) { y.hidden = y.id !== pick.value; y.querySelector("h2").className = "sr-only"; });
+  }
+  pick.addEventListener("change", function () { history.pushState(null, "", "?year=" + pick.value); show(); });
+  addEventListener("popstate", show);
+  show();
+  pick.parentNode.hidden = false;
+})();</script>"""
+
+
 def render_archive_index(dates: list[str], base_url: str, sample: bool = False) -> str:
-    """Every edition on calendars: the newest year first, and each year in calendar order."""
+    """Every edition on calendars, a year at a time, each year in calendar order."""
     days = [Date.fromisoformat(d) for d in sorted(dates)]
     body = "<h1>Past editions</h1>"
     if days:
         body += f"<p>Shaded days have an edition. The first was {long_date(str(days[0]))}.</p>"
     years = [(year, list(group)) for year, group in groupby(days, key=lambda d: d.year)]
+    if len(years) > 1:
+        options = "".join(f"<option>{year}</option>" for year, _ in reversed(years))
+        body += f'<p class="pick-year" hidden><label for="year">Year</label><select id="year" autocomplete="off">{options}</select></p>'
     for year, group in reversed(years):
         months = "".join(_month(list(m)) for _, m in groupby(group, key=lambda d: d.month))
-        body += f'<h2>{year}</h2><div class="months">{months}</div>'
+        body += f'<section class="year" id="{year}"><h2>{year}</h2><div class="months">{months}</div></section>'
+    if len(years) > 1:
+        body += YEAR_MENU
     if sample:
         body = '<p class="note">Sample archive. Stories and outlets are invented.</p>' + body
     return _document("Past editions", "Browse the complete Standard Edition archive.", "/editions/", body, base_url, wide=True)

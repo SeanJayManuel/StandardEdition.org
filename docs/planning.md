@@ -290,7 +290,7 @@ Stories that one side covered and the others didn't.
 ### R6. Past editions ✅ M
 
 - **Built (2026-11-12):** every edition has its own dated page, and so does every story. They can be read without scripts, and story links keep working after the 30-day research window.
-- **Built (2026-12-14):** "Choose a day" at the top of the page opens a calendar with the published days marked, a month at a time. Each dated page links to the previous and next edition, and `/editions/` shows every month as a calendar, for readers without scripts too.
+- **Built (2026-12-14):** "Choose a day" at the top of the page opens a calendar with the published days marked, a month at a time. Each dated page links to the previous and next edition, and `/editions/` shows a year of month calendars at a time, with a year menu, and lists every year for readers without scripts.
 - **Limit:** a dated page shows the edition before reader settings, always in light mode.
 
 ### R8. A site that installs like an app ⬜ S

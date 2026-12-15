@@ -332,7 +332,7 @@ The date sits top left, with when the edition was last updated beneath it. "Choo
 
 **Last updated** is when the stories last changed. The main page gives it in the reader's own time zone and names the zone, and adds the date when it isn't the edition's. Pages without scripts give Eastern time. If no time was recorded, show nothing.
 
-**Choose a day** opens a calendar over the page, under its button, so the news doesn't move. It shows one month, with arrows either side of a month menu, and only goes to months with an edition. A day with an edition is a bold number in a round, lightly shaded link at least 44px across; the edition being read is `--ink` with a `--desk` number. Other days are plain `--muted` numbers. Escape or a click elsewhere closes it. Past editions uses the same month grid, three across on a desktop, with the newest year first and each year in calendar order. Dated pages link to the previous and next edition by date, above and below the stories.
+**Choose a day** opens a calendar over the page, under its button, so the news doesn't move. It shows one month, with arrows either side of a month menu, and only goes to months with an edition. A day with an edition is a bold number in a round, lightly shaded link at least 44px across; the edition being read is `--ink` with a `--desk` number. Other days are plain `--muted` numbers. Escape or a click elsewhere closes it. Past editions uses the same month grid, three across on a desktop, in calendar order. A year menu shows one year at a time, starting with the newest; with one year there's no menu, and without scripts every year is listed. Dated pages link to the previous and next edition by date, above and below the stories.
 
 ### Navigation
 

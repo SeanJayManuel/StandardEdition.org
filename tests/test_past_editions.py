@@ -274,6 +274,39 @@ def test_the_index_is_calendars_with_the_newest_year_first():
     assert "The first was Tuesday, November 3, 2026." in html
 
 
+YEARS = r"""
+const {JSDOM}=require('jsdom'), fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(process.argv[1],'utf8'), {url:'https://news.example/editions/'+process.argv[2],runScripts:'dangerously'});
+const w=dom.window, d=w.document, pick=d.getElementById('year');
+const shown=()=>[...d.querySelectorAll('.year')].filter(y=>!y.hidden).map(y=>y.id).join();
+const out={menu:pick&&!pick.parentNode.hidden, options:pick&&[...pick.options].map(o=>o.value), first:shown()};
+if(pick){pick.value='2025'; pick.dispatchEvent(new w.Event('change')); out.then=shown(); out.address=w.location.search;
+ w.history.back(); setTimeout(()=>{out.back=shown()+' '+pick.value; console.log(JSON.stringify(out)); w.close();},50);}
+else console.log(JSON.stringify(out));
+"""
+
+
+def browse(tmp_path, days, address=""):
+    (tmp_path / "index.html").write_text(render_archive_index(days, "https://news.example"))
+    result = subprocess.run(["node", "-e", YEARS, str(tmp_path / "index.html"), address],
+                            cwd=config.ROOT, capture_output=True, text=True, check=True)
+    return json.loads(result.stdout)
+
+
+def test_the_index_shows_one_year_at_a_time(tmp_path):
+    days = ["2025-12-30", "2026-11-04", "2027-01-02"]
+    assert browse(tmp_path, days) == {"menu": True, "options": ["2027", "2026", "2025"], "first": "2027", "then": "2025",
+                            "address": "?year=2025", "back": "2027 2027"}
+    assert browse(tmp_path, days, "?year=2026")["first"] == "2026"
+    assert browse(tmp_path, days, "?year=1999")["first"] == "2027"
+    assert browse(tmp_path, ["2026-11-04"]) == {"menu": None, "options": None, "first": "2026"}
+
+
+def test_without_scripts_the_index_lists_every_year():
+    html = render_archive_index(["2025-12-30", "2026-11-04"], "https://news.example")
+    assert '<p class="pick-year" hidden>' in html and not re.search(r'class="year"[^>]* hidden', html)
+
+
 def test_the_index_with_no_editions_still_opens():
     assert "<h1>Past editions</h1>" in render_archive_index([], "https://news.example")
 
