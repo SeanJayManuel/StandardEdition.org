@@ -22,7 +22,7 @@ A label comes from cited ratings where an outlet has them. As of 2026-12-14, 23 
     ServiceB: {label: center, url: https://example.com/example, checked: 2026-11-15}
 ```
 
-Each rating records the service's own label, the address of the rating page, and the day it was read there. A person reads the page, or checks a screenshot of it, before the rating is published. A rating without an address and a date is rejected. A bare label (`ServiceA: lean left`) still loads, for older edition files, but new ratings should be cited.
+Each rating records the service's own label, the address of the rating page, and the day it was read there. A person or an AI agent reads the page, and the label is checked a second time before the rating is published. A rating without an address and a date is rejected. A bare label (`ServiceA: lean left`) still loads, for older edition files, but new ratings should be cited.
 
 Each rating is turned into a number (left −2, lean left −1, center 0, lean right +1, right +2) and averaged:
 
