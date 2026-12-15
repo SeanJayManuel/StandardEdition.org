@@ -89,7 +89,8 @@ sources:
     url: https://rss.upi.com/news/top_news.rss
     lean: center
     type: wire
-    owner: {name: News World Communications, url: https://www.upi.com/about.php, checked: 2026-12-14}
+    # Owner not confirmed yet: the page that names it refused an automated request.
+    # Open it by hand before adding one.
     # AllSides gives this rating low or initial confidence.
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/united-press-international-media-bias, checked: 2026-11-15}
@@ -145,7 +146,8 @@ sources:
     url: https://www.washingtontimes.com/rss/headlines/news/politics/
     lean: right
     type: national
-    owner: {name: Holy Spirit Association for the Unification of World Christianity, url: https://www.washingtontimes.com/about/, checked: 2026-12-14}
+    # Owner not confirmed yet: the page that names it refused an automated request.
+    # Open it by hand before adding one.
   - id: washington-examiner
     name: Washington Examiner
     url: https://www.washingtonexaminer.com/feed/
@@ -167,7 +169,8 @@ sources:
     url: https://www.nationalreview.com/feed/
     lean: right
     type: national
-    owner: {name: National Review Institute, url: https://www.nationalreview.com/privacy-policy, checked: 2026-12-14}
+    # Owner not confirmed yet: the page that names it refused an automated request.
+    # Open it by hand before adding one.
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/national-review-news-media-bias, checked: 2026-11-15}
   - id: center-square

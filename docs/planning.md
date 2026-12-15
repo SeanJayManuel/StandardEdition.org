@@ -231,8 +231,8 @@ The thesis rests on sources agreeing independently, so agreement should only cou
 
 Readers of commercial comparison sites can see who owns an outlet. It also fixes a gap here: two outlets with one owner aren't two independent sources (T7).
 
-- **Built (2026-12-14):** each of the 25 outlets has an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
-- **Gaps:** the owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
+- **Built (2026-12-14):** 22 of the 25 outlets have an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
+- **Gaps:** UPI, The Washington Times and National Review have no owner yet, because their pages refuse automated requests and need opening by hand. The other owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
 - **Rule:** ownership is shown as a fact with its source. It never changes an outlet's lean label.
 - **Done when:** every outlet shows its owner and where that came from, and a story says when two of its outlets share an owner.
 
