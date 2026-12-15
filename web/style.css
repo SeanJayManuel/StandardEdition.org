@@ -118,8 +118,20 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 
 /* ---------- Masthead */
 .mast-inner { padding-block: 12px 0; }
-.mast-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mast-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .date { font-size: 15px; margin: 0; }
+.mast-controls { display: flex; gap: 8px; }
+.days { background: var(--sheet); margin-block: 12px; padding: 16px; display: grid; gap: 12px 32px; }
+.days-month { margin: 0; display: grid; gap: 4px; justify-items: start; font-size: 15px; }
+.days-month select { font: 400 16px/1.2 var(--font); color: var(--ink); background: var(--desk); border: 1px solid var(--control); border-radius: 0; padding: 0 12px; min-height: 44px; }
+/* The days that have an edition, here and on /editions/. */
+.day-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0 12px; }
+.day-list a { display: flex; align-items: center; min-height: 44px; }
+.day-list a[aria-current] { font-weight: 600; }
+@media (min-width: 881px) {
+  .days:has(.days-month:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); }
+  .days-month { grid-row: 1 / span 2; align-content: start; }
+}
 .name {
   display: block; text-align: center; text-decoration: none; margin-top: 4px;
   font-family: var(--read); font-size: clamp(27px, 8vw, 76px); line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap;
@@ -554,6 +566,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 }
 @media (max-width: 600px) {
   .address { display: none; }
+  .name { margin-top: 16px; }
   .tabs { gap: 0 18px; justify-content: center; flex-wrap: wrap; overflow-x: visible; }
   .key div { grid-template-columns: 1fr; gap: 6px; }
   .foot-links { gap: 0 20px; }

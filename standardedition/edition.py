@@ -13,6 +13,8 @@ An edition file holds everything needed to check or reproduce an edition:
   - how articles were grouped into stories, each story's id, score parts and
     fact-check log, and which writer produced it
   - what the rules left out, and the rule that did it, under `left_out`
+  - when the stories last changed, as `updated_at`, and when the latest run
+    wrote the file, as `generated_at`
 
 Edition files are committed to the repo and published on the site (/archive/).
 `restore` rebuilds the database from them.
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,6 +51,14 @@ def _rubric() -> dict:
         "coverage_cap": rubric.COVERAGE_CAP, "min_outlets": rubric.MIN_OUTLETS, "spotlight": rubric.SPOTLIGHT,
         "blindspot_outlets": rubric.BLINDSPOT_OUTLETS,
     }
+
+
+def _by_month(days: Iterable[str]) -> dict[str, list[int]]:
+    """Dates as {"2026-11": [4, 3]}, newest first. Years of them stay small in the page."""
+    months: dict[str, list[int]] = {}
+    for day in sorted(days, reverse=True):
+        months.setdefault(day[:7], []).append(int(day[8:]))
+    return months
 
 
 def _page_articles(articles: list[Article]) -> list[dict]:
@@ -78,6 +89,12 @@ def sources_from_records(records: dict) -> dict[str, Source]:
             for sid, item in records.items()}
 
 
+def story_contents(stories: list[Story]) -> list[tuple]:
+    """Each story's text and reports, in one order, so two runs can be compared."""
+    return sorted((s.id or 0, s.headline, json.dumps([s.bullets, s.whats_next, s.topic, s.sides], sort_keys=True),
+                   sorted(a.key for a in s.articles)) for s in stories)
+
+
 def _sources(sources: dict[str, Source]) -> dict:
     return {sid: s.record() for sid, s in sources.items()}
 
@@ -92,6 +109,7 @@ class Edition:
 
     collection_window: dict | None = None
     coverage_known: bool = True
+    updated_at: str | None = None  # when the stories last changed; None if that wasn't recorded
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -105,7 +123,8 @@ class Edition:
         snapshot = db.load_extra(conn, date, "sources")
         return cls(date, db.load_edition(conn, date), sources_from_records(snapshot) if snapshot is not None else sources,
                    db.load_extra(conn, date, "markets", []), db.load_extra(conn, date, "feeds_down", []),
-                   db.load_extra(conn, date, "collection_window"), snapshot is not None)
+                   db.load_extra(conn, date, "collection_window"), snapshot is not None,
+                   db.load_extra(conn, date, "updated_at"))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
@@ -114,6 +133,7 @@ class Edition:
         db.save_extra(conn, self.date, "feeds_down", self.feeds_down)
         db.save_extra(conn, self.date, "sources", _sources(self.sources))
         db.save_extra(conn, self.date, "collection_window", self.collection_window)
+        db.save_extra(conn, self.date, "updated_at", self.updated_at)
         if articles is not None:
             db.save_extra(conn, self.date, "articles", [article_record(a) for a in articles])
         if clusters is not None:
@@ -121,10 +141,13 @@ class Edition:
 
     def page_data(self, base_url: str, sample: bool = False, data_url: str | None = None,
                   corrections: list[dict] | None = None, research_url: str | None = None,
-                  research: dict | None = None) -> dict:
-        """What the reader page and the feed function work from."""
+                  research: dict | None = None, days: Iterable[str] = ()) -> dict:
+        """What the reader page and the feed function work from.
+        `days` are the dates that have a page of their own."""
         return {
             "edition": self.date,
+            "updated_at": self.updated_at,
+            "published_days": _by_month(days),
             "sample": sample,
             "base_url": base_url,
             "repo_url": config.REPO_URL,
@@ -187,6 +210,7 @@ class Edition:
             "format": FORMAT,
             "edition": self.date,
             "generated_at": db.now_iso(),
+            "updated_at": self.updated_at,
             "rubric": _rubric(),
             "editorial": {
                 "style_guide_sha256": _sha(config.STYLE_GUIDE_PATH),
@@ -263,6 +287,7 @@ def _restore_file(conn, data: dict) -> None:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
     db.save_extra(conn, data["edition"], "articles", [article_record(a) for a in by_key.values()])
     db.save_extra(conn, data["edition"], "collection_window", data.get("collection_window"))
+    db.save_extra(conn, data["edition"], "updated_at", data.get("updated_at"))
     if "clusters" in data:
         groups = [[by_key[key] for key in group if key in by_key] for group in data["clusters"]]
         db.save_extra(conn, data["edition"], "record_coverage", _record_coverage(groups, data.get("sources", {})))

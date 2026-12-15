@@ -134,7 +134,8 @@ A new About tab: why this exists, in plain language, for someone who has never h
 ### L12. Two editions a day 🟡 M
 
 - **Built (2026-11-15):** the job is scheduled at 11:17 and 21:17 UTC. The second run updates the first: a published story keeps its number and link, a story with no new reports isn't written again, and a story the second run would drop stays. [The decision record](decisions/0001-two-editions-a-day.md) has the reasoning.
-- **Gaps:** it hasn't run on live feeds, because the scheduled job is still off. The page doesn't say when it was last updated. An edition file's token totals cover its latest run only.
+- **Built (2026-12-14):** the page says when the edition was last updated, in the reader's own time zone. It's the time the stories last changed, stored in the edition file. The first edition has no such time, so it shows none.
+- **Gaps:** it hasn't run on live feeds, because the scheduled job is still off. An edition file's token totals cover its latest run only.
 - **Done when:** two runs a day publish for a week, and no published story changes its link.
 
 ### L13. Put the first edition in the archive ✅ S
@@ -286,11 +287,11 @@ Stories that one side covered and the others didn't.
 - **Rule:** facts and who said them only. No framing comparison, for the same reason we don't highlight words.
 - **Done when:** a person has read a week of them against their sources and found them fair.
 
-### R6. Past editions 🟡 M
+### R6. Past editions ✅ M
 
 - **Built (2026-11-12):** every edition has its own dated page, and so does every story. They can be read without scripts, and story links keep working after the 30-day research window.
-- **Gaps:** nothing on the page picks a day. A reader has to know the address.
-- **Done when:** a reader can open any published day from the site.
+- **Built (2026-12-14):** "Choose a day" at the top of the page lists the published days, a month at a time. Each dated page links to the previous and next edition, and `/editions/` groups every day by month for readers without scripts.
+- **Limit:** a dated page shows the edition before reader settings, always in light mode.
 
 ### R8. A site that installs like an app ⬜ S
 

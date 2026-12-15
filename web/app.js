@@ -1125,6 +1125,61 @@
     }
   }
 
+  // ---------- when the stories last changed, and the other published days
+  // The time is the reader's own, with its zone named. The date is added when it
+  // isn't the edition's, as late at night or far from UTC.
+  function renderUpdated() {
+    var when = D.updated_at ? new Date(D.updated_at) : null;
+    if (!when || isNaN(when)) return;
+    var show = { hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+    var local = [when.getFullYear(), when.getMonth() + 1, when.getDate()], day = D.edition.split("-").map(Number);
+    if (local.join() !== day.join()) { show.month = "short"; show.day = "numeric"; }
+    if (local[0] !== day[0]) show.year = "numeric";
+    $("updated").appendChild(document.createTextNode("Last updated "));
+    $("updated").appendChild(el("time", { datetime: D.updated_at, text: when.toLocaleString("en-US", show) }));
+    $("updated").hidden = false;
+  }
+
+  function renderDays() {
+    var published = D.published_days || {}, months = Object.keys(published).sort().reverse();
+    if (!months.length) return;
+    var button = $("choose-day"), panel = $("days"), pick = $("days-month");
+    function name(iso, options) {
+      options.timeZone = "UTC";
+      return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", options);
+    }
+    function showMonth() {
+      var list = $("day-list");
+      list.innerHTML = "";
+      published[pick.value].forEach(function (n) {
+        var iso = pick.value + "-" + (n < 10 ? "0" : "") + n;
+        list.appendChild(el("li", {}, [el("a", { href: "/editions/" + iso + "/", "aria-current": iso === D.edition ? "date" : null,
+          text: name(iso, { weekday: "short", month: "short", day: "numeric" }) })]));
+      });
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    }
+    months.forEach(function (m) {
+      pick.appendChild(el("option", { value: m, text: name(m + "-01", { month: "long", year: "numeric" }) }));
+    });
+    pick.value = published[D.edition.slice(0, 7)] ? D.edition.slice(0, 7) : months[0];
+    pick.addEventListener("change", function () {
+      showMonth();
+      say(pick.options[pick.selectedIndex].text + ": " + plural(published[pick.value].length, "edition", "editions") + ".");
+    });
+    $("days-month-field").hidden = months.length === 1;
+    var total = months.reduce(function (sum, m) { return sum + published[m].length; }, 0);
+    $("days-note").textContent = total === 1 ? "This is the only edition so far." : "Only days with an edition are listed.";
+    button.addEventListener("click", function () { toggle(panel.hidden); });
+    panel.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { toggle(false); button.focus(); }
+    });
+    showMonth();
+    button.hidden = false;
+  }
+
   // ---------- theme (light by default)
   function setTheme(dark, remember) {
     document.documentElement.classList.toggle("theme-dark", dark);
@@ -1230,6 +1285,8 @@
   if (D.research_url) $("research-file").href = D.research_url;
 
   $("dateline").textContent = longDate(D.edition);
+  renderUpdated();
+  renderDays();
   $("sample-note").hidden = !D.sample;
   if (D.contact_email) {
     var mail = $("contact-email");

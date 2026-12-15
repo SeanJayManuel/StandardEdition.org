@@ -328,7 +328,11 @@ All new components use these tokens. Radius is 0, apart from pill controls at fu
 
 ### Masthead
 
-The date sits top left, and the location and language controls top right, then the logo and navigation. It doesn't stick to the top of the screen, so the page stays open while reading.
+The date sits top left, with when the edition was last updated beneath it. "Choose a day" and the light or dark switch sit top right, with the location and language controls when they're built, then the logo and navigation. On a phone the buttons take their own row under the date. It doesn't stick to the top of the screen, so the page stays open while reading.
+
+**Last updated** is when the stories last changed. The main page gives it in the reader's own time zone and names the zone, and adds the date when it isn't the edition's. Pages without scripts give Eastern time. If no time was recorded, show nothing.
+
+**Choose a day** opens a `--sheet` panel under the date: a month menu, then that month's editions as links, newest first. List only days with an edition, and leave the menu out when there's one month. Dated pages link to the previous and next edition by date, above and below the stories.
 
 ### Navigation
 

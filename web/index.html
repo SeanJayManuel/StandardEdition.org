@@ -39,9 +39,20 @@
   <p class="note" id="sample-note" hidden>This is a sample edition. Every outlet, place and story in it is invented.</p>
   <div class="mast-inner">
     <div class="mast-top">
-      <p class="date" id="dateline"></p>
-      <button type="button" class="theme" id="theme-toggle">Dark</button>
+      <div>
+        <p class="date" id="dateline"></p>
+        <p class="hint" id="updated" hidden></p>
+      </div>
+      <div class="mast-controls">
+        <button type="button" id="choose-day" aria-expanded="false" aria-controls="days" hidden>Choose a day</button>
+        <button type="button" class="theme" id="theme-toggle">Dark</button>
+      </div>
     </div>
+    <nav class="days" id="days" aria-label="Published days" hidden>
+      <p class="days-month" id="days-month-field"><label for="days-month">Month</label><select id="days-month"></select></p>
+      <ul class="day-list" id="day-list"></ul>
+      <p class="hint" id="days-note"></p>
+    </nav>
     <a class="name" href="#today" aria-label="The Standard Edition" translate="no"><span aria-hidden="true">The <span class="initial">S</span>tandard Edition</span></a>
     <p class="address" translate="no">standardedition.org</p>
     <nav class="tabs" aria-label="Sections">

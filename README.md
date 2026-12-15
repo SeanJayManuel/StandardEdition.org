@@ -335,7 +335,8 @@ which the export writes next to the page.
   and shown under the story.
 - **Edition files.** Each run writes `archive/YYYY-MM-DD.json`: every article
   read, how they were grouped, every score, the fact-check log, the rubric
-  version and hashes of the editorial files. These files are the project's
+  version, hashes of the editorial files, and when the stories last changed
+  (`updated_at`). These files are the project's
   storage (committed nightly, published at `/archive/`), and
   `python -m standardedition.archive restore` rebuilds the database from them.
 - **Developing stories.** A story that continues from the previous edition

@@ -32,6 +32,7 @@ Stories are matched between runs by the articles they share.
 
 - A story's text can change between the two runs, when new reports join it. The morning version stays in the repository's history, because each run commits the edition file to `archive/`.
 - An edition file's token totals cover its latest run only.
+- The page says when the edition was last updated. That's when its stories last changed, stored as `updated_at` in the edition file. A second run that changes no story keeps the first run's time, because saying "updated" would suggest there's something new to read. `generated_at` still records the latest run. An edition with no stored time shows none.
 - If two morning stories turn out to be one event, the evening run writes one merged story and keeps the other morning story as published.
 - The second run is scheduled well before midnight UTC, so a late start doesn't fall on the next date.
 - Model cost rises by the stories that gain reports, not by a whole second edition.
