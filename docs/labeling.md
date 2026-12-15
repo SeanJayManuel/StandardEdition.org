@@ -13,7 +13,7 @@ Each source in `sources.yaml` lists:
 
 ## Where lean labels come from
 
-Current hand-set lean labels are provisional starting assumptions, not a claim that the source list already has cited ratings. A source can list ratings from several published media-rating services:
+A label comes from cited ratings where an outlet has them. As of 2026-12-14, 23 of the 24 outlets have one, from AllSides. A hand-set lean is a provisional starting assumption. A source can list ratings from several published media-rating services:
 
 ```yaml
 - id: example
@@ -22,7 +22,7 @@ Current hand-set lean labels are provisional starting assumptions, not a claim t
     ServiceB: {label: center, url: https://example.com/example, checked: 2026-11-15}
 ```
 
-Each rating records the service's own label, the address of the rating page, and the day a person read it there. A rating without an address and a date is rejected. A bare label (`ServiceA: lean left`) still loads, for older edition files, but new ratings should be cited.
+Each rating records the service's own label, the address of the rating page, and the day it was read there. A person or an AI agent reads the page, and the label is checked a second time before the rating is published. A rating without an address and a date is rejected. A bare label (`ServiceA: lean left`) still loads, for older edition files, but new ratings should be cited.
 
 Each rating is turned into a number (left −2, lean left −1, center 0, lean right +1, right +2) and averaged:
 
@@ -32,7 +32,7 @@ Each rating is turned into a number (left −2, lean left −1, center 0, lean r
 | between −0.5 and 0.5 | center |
 | 0.5 or higher | right |
 
-The raters and their individual labels are shown on the site next to the outlet, each linking to its rating page with the day it was checked, so readers can see where the label came from and where raters disagree. AllSides ratings are used under its CC BY-NC 4.0 license, and the site credits AllSides wherever one is shown.
+The raters and their individual labels are shown on the site next to the outlet, each linking to its rating page with the day it was checked, so readers can see where the label came from and where raters disagree. AllSides ratings are licensed under CC BY-NC 4.0, and the site credits AllSides wherever one is shown.
 
 Sources without cited `ratings` carry a hand-set `lean`; these labels are provisional. A rating proposal must include the service, rating URL, original label, and date checked in its PR. Do not fabricate or imply completed verification. The intended review cadence is quarterly; record each actual review date. See [governance](governance.md) for challenges and decisions.
 
