@@ -5,6 +5,7 @@
 Routes
     /                       today's edition (or ?date=YYYY-MM-DD); settings read from the query string
     /feed.xml               RSS, filtered by the same query parameters (needs node)
+    /feeds/blind-spots.xml  RSS of the stories only one side ran (needs node)
     /api/edition.json       the edition as JSON (same data the page embeds)
     /api/docs.md            the public API docs
     /healthz                liveness check
@@ -40,9 +41,19 @@ def _edition(date: str | None) -> Edition:
         conn.close()
 
 
+def _days() -> list[str]:
+    """Every date with a page of its own, oldest first."""
+    from .db import editions
+    conn = connect(config.DB_PATH)
+    try:
+        return sorted({*editions(conn), *(p.stem for p in config.ARCHIVE_DIR.glob("????-??-??.json"))})
+    finally:
+        conn.close()
+
+
 def _page_data(date: str | None, research_url: str | None = None) -> dict:
     return _edition(date).page_data(config.BASE_URL, sample=SAMPLE, corrections=load_corrections(),
-                                    research_url=research_url)
+                                    research_url=research_url, days=_days())
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -65,6 +76,11 @@ def feed(request: Request, date: str | None = None):
     xml = feeds(_page_data(date), [request.url.query])[0]
     return Response(xml, media_type="application/rss+xml; charset=utf-8",
                     headers={"Cache-Control": "public, max-age=900"})
+
+
+@app.get("/feeds/blind-spots.xml")
+def blindspot_feed():
+    return Response(feeds(_page_data(None), [], blindspots=True)[0], media_type="application/rss+xml; charset=utf-8")
 
 
 @app.get("/research.json")
@@ -118,20 +134,13 @@ def archived_evidence(date: str):
 @app.get("/editions/", response_class=HTMLResponse)
 def archive_index():
     from .render import render_archive_index
-    from .db import editions
-    conn = connect(config.DB_PATH)
-    try:
-        dates = set(editions(conn))
-        dates.update(p.stem for p in config.ARCHIVE_DIR.glob("????-??-??.json"))
-        return render_archive_index(sorted(dates), config.BASE_URL, SAMPLE)
-    finally:
-        conn.close()
+    return render_archive_index(_days(), config.BASE_URL, SAMPLE)
 
 
 @app.get("/editions/{date}/", response_class=HTMLResponse)
 def archived_edition(date: str):
     from .render import render_archived_edition
-    return render_archived_edition(_snapshot(date), config.BASE_URL)
+    return render_archived_edition(_snapshot(date), config.BASE_URL, _days())
 
 
 @app.get("/editions/{date}/stories/{story_id}/", response_class=HTMLResponse)

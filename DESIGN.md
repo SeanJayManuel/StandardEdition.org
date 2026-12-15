@@ -328,7 +328,11 @@ All new components use these tokens. Radius is 0, apart from pill controls at fu
 
 ### Masthead
 
-The date sits top left, and the location and language controls top right, then the logo and navigation. It doesn't stick to the top of the screen, so the page stays open while reading.
+The date sits top left, with when the edition was last updated beneath it. "Choose a day" and the light or dark switch sit top right, with the location and language controls when they're built, then the logo and navigation. On a phone the buttons take their own row under the date. It doesn't stick to the top of the screen, so the page stays open while reading.
+
+**Last updated** is when the stories last changed. The main page gives it in the reader's own time zone and names the zone, and adds the date when it isn't the edition's. Pages without scripts give Eastern time. If no time was recorded, show nothing.
+
+**Choose a day** opens a calendar over the page, under its button, so the news doesn't move. It shows one month, with arrows either side of a month menu, and only goes to months with an edition. A day with an edition is a bold number in a round, lightly shaded link, 44px across (about 36px on a 320px phone, where seven don't fit); the edition being read is `--ink` with a `--desk` number. Other days are plain `--muted` numbers. Escape, a click elsewhere or tabbing out closes it. Past editions uses the same month grid, three across on a desktop, in calendar order. A year menu shows one year at a time, starting with the newest; with one year there's no menu, and without scripts every year is listed. Dated pages link to the previous and next edition by date, above and below the stories.
 
 ### Navigation
 
@@ -401,7 +405,11 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording. It ends with a link to past days.
+
+### Blind spots page
+
+Opened from the one-sided band and the footer, at `#blind-spots`. It isn't a tab, because a ninth one would wrap onto a third row on a phone. The sides are plain links with counts (`#blind-spots?side=left`), so each has its own address and Back works. Below them, each day is a row: the date on the left, its stories on the right in the band's layout. A day with none says so, and a day we can't judge says why instead of showing a gap.
 
 ### Closing
 
@@ -513,6 +521,7 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
 | **Today** | Read the day, then stop | As specified above |
 | **All stories** | See everything, by topic | Story rows under topic headings |
 | **Ledger** (from the footer) | See every dollar in and out | An opening sentence with the totals, then tables read from `LEDGER.md` |
+| **Blind spots** (from Today and the footer) | Look back at what one side alone ran | By day, narrowed by side, with the rule and the feed one click away |
 | **Outlets** | Compare what each outlet ran | Table first, plain definitions |
 | **Research** | Check a claim or record | Search leads the page. The site never says whether a claim is true |
 | **How it works** | Prove the method | Plain steps, then the formula, then live numbers |

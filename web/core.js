@@ -12,6 +12,7 @@
   // The four parts of the score, in the order the weights setting lists them.
   var WEIGHT_PARTS = ["breadth", "coverage", "diversity", "record"];
   var NAME_LENGTH = 60;
+  var BLINDSPOT_FEED = "/feeds/blind-spots.xml";
   // Why a story isn't shown, each named for the setting that would bring it back.
   var REASONS = [
     { id: "topic", label: "Outside your categories" },
@@ -118,6 +119,7 @@
     }
     // What a story's coverage shows and can't show. A side with an unread feed
     // can't be called absent, and leaving out a source changes what "only" means.
+    // With no record of which feeds failed, no side can be called absent.
     function coverageGap(sc, p) {
       var missing = SPECTRUM.filter(function (l) { return sc.leans.indexOf(l) < 0; });
       var off = excluded(p), down = D.feeds_down || [];
@@ -127,16 +129,22 @@
       });
       return {
         missing: missing,
-        unreadSides: missing.filter(function (l) { return unread.some(function (id) { return D.sources[id].lean === l; }); }),
+        unreadSides: missing.filter(function (l) {
+          return D.coverage_known === false || unread.some(function (id) { return D.sources[id].lean === l; });
+        }),
         unread: unread.map(function (id) { return D.sources[id].name; }),
         ours: !off.some(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
       };
     }
+    function unreadWords(g) {
+      return g.unread.length ? "We couldn't read " + g.unread.join(" or ") + " today"
+        : "We don't have a full record of which feeds we could read for this edition";
+    }
     function blindspotWords(sc, p) {
       var g = coverageGap(sc, p);
-      if (g.unread.length) {
-        return sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. We couldn't read " +
-          g.unread.join(" or ") + " today, so we can't say whether other sides did.";
+      if (g.unreadSides.length) {
+        return sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. " + unreadWords(g) +
+          ", so we can't say whether other sides did.";
       }
       return (g.ours ? "Among the outlets we read" : "Among the outlets you kept") + ", only " + sc.leans[0] + " outlets ran this.";
     }
@@ -177,6 +185,27 @@
       return (sc.outlets ? [item + " that didn't make the main list."].concat(short) : [item + " with no coverage found in our feeds."])
         .concat("You turned those off.").join(" ");
     }
+    // This edition's blind spots, before any reader setting: what the blind-spot page
+    // and feed list. A story is left out (`unclear`) when a feed on a side it lacks
+    // couldn't be read, and nothing is claimed when feed status wasn't recorded.
+    function blindspots() {
+      var res = { known: D.coverage_known !== false, found: [], unclear: [], unread: [] };
+      if (!res.known) return res;
+      res.unread = (D.feeds_down || []).filter(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
+        .map(function (id) { return D.sources[id].name; });
+      D.stories.forEach(function (s) {
+        var x = scoreStory(s, []);
+        if (!isBlindspot(x.score)) return;
+        x.lane = "blindspot";
+        x.sources = D.sources;
+        x.gap = coverageGap(x.score, DEFAULTS);
+        x.words = blindspotWords(x.score, DEFAULTS);
+        x.why = x.words + " " + explain(x.score);
+        (x.gap.unreadSides.length ? res.unclear : res.found).push(x);
+      });
+      res.found.sort(byScore);
+      return res;
+    }
     function excluded(p) {
       if (p.statements) return p.exclude;
       return p.exclude.concat(Object.keys(D.sources).filter(function (id) { return isStatement(D.sources[id]); }));
@@ -185,9 +214,9 @@
       var kept = s.articles.filter(function (a) { return D.sources[a.source_id] && exclude.indexOf(a.source_id) < 0; });
       return { story: s, articles: kept, score: score(kept.map(function (a) { return a.source_id; }), weights) };
     }
+    function byScore(a, b) { return b.score.total - a.score.total || a.story.id - b.story.id; }
     function select(p) {
       var shown = [], filtered = [], ex = excluded(p), w = weightsFor(p);
-      function byScore(a, b) { return b.score.total - a.score.total || a.story.id - b.story.id; }
       D.stories.forEach(function (s) {
         var x = scoreStory(s, ex, w), reason = null;
         if (p.topics.length && p.topics.indexOf(s.topic) < 0) reason = "topic";
@@ -260,16 +289,28 @@
     }
     function rss(p, baseUrl) {
       var res = select(p);
-      var items = p.spotlight ? spotlight(res.shown) : res.shown;
-      var pub = new Date(D.edition + "T12:00:00Z").toUTCString().replace("GMT", "+0000");
       var q = toQuery(p);
-      var self = baseUrl + "/feed.xml" + (q ? "?" + q : "");
+      return channel(p.spotlight ? spotlight(res.shown) : res.shown, p, baseUrl, {
+        title: "The Standard Edition" + (p.recipe ? " (reader recipe: " + p.recipe + ")" : ""),
+        about: "The day's news, twice a day, without the noise.", page: "/", self: "/feed.xml" + (q ? "?" + q : "")
+      });
+    }
+    // The ready-made blind-spot feed. Its items keep the main feed's links and GUIDs.
+    function blindspotRss(baseUrl) {
+      return channel(blindspots().found, DEFAULTS, baseUrl, {
+        title: "The Standard Edition: Blind spots",
+        about: "Stories only one side ran, among the outlets we read. A gap isn't proof of anything. It's worth a second look.",
+        page: "/#blind-spots", self: BLINDSPOT_FEED
+      });
+    }
+    function channel(items, p, baseUrl, about) {
+      var pub = new Date(D.edition + "T12:00:00Z").toUTCString().replace("GMT", "+0000");
       var out = [
         '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>',
-        "<title>The Standard Edition" + (p.recipe ? " (reader recipe: " + esc(p.recipe) + ")" : "") + "</title>",
-        "<link>" + esc(baseUrl) + "/</link>",
-        '<atom:link href="' + esc(self) + '" rel="self" type="application/rss+xml"/>',
-        "<description>The day's news, twice a day, without the noise.</description>",
+        "<title>" + esc(about.title) + "</title>",
+        "<link>" + esc(baseUrl + about.page) + "</link>",
+        '<atom:link href="' + esc(baseUrl + about.self) + '" rel="self" type="application/rss+xml"/>',
+        "<description>" + esc(about.about) + "</description>",
         "<language>en-us</language><ttl>720</ttl>",
         "<lastBuildDate>" + pub + "</lastBuildDate>"
       ];
@@ -284,7 +325,7 @@
           return '<a href="' + esc(a.url) + '">' + esc(D.sources[a.source_id].name) + "</a>";
         }).join(", ") + "</p>";
         var title = x.lane === "main" ? s.headline
-          : x.lane === "blindspot" ? (coverageGap(x.score, p).unread.length ? "Coverage unclear: " : "One side only: ") + s.headline
+          : x.lane === "blindspot" ? (coverageGap(x.score, p).unreadSides.length ? "Coverage unclear: " : "One side only: ") + s.headline
           : (x.score.hasRecord ? "Government record: " : "Government statement: ") + s.headline;
         out.push("<item><title>" + esc(title) + "</title>" +
           "<link>" + esc(baseUrl + storyPath(D.edition, s.id)) + "</link>" +
@@ -298,8 +339,9 @@
     }
 
     return {
-      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, explain: explain, scoreStory: scoreStory,
+      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, explain: explain, scoreStory: scoreStory,
       select: select, spotlight: spotlight, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
+      blindspots: blindspots, blindspotRss: blindspotRss,
       isStatement: isStatement, excluded: excluded, cleanWeights: cleanWeights, cleanName: cleanName,
       weightsFor: weightsFor, link: link, recipes: recipes
     };
@@ -418,14 +460,26 @@
       not_monitored: snapshot ? Object.keys(currentSources).filter(function (id) { return !sources[id]; }) : []
     };
   }
+  // Each edition in the index with its blind spots, newest first. Every day is judged
+  // by its own source list and its own failed feeds, never by today's.
+  function blindspotDays(index, D) {
+    return index.days.map(function (date) {
+      var then = (index.editions || {})[date] || {};
+      var day = create(Object.assign({}, D, {
+        edition: date, sources: then.sources || {}, feeds_down: then.feeds_down || [], coverage_known: then.coverage_known === true,
+        stories: index.stories.filter(function (s) { return s.date === date; })
+      }));
+      return Object.assign({ date: date }, day.blindspots());
+    });
+  }
   function storyPath(date, id) {
     return "/editions/" + encodeURIComponent(date) + "/stories/" + encodeURIComponent(id) + "/";
   }
 
   root.EditionCore = {
-    storyPath: storyPath,
+    storyPath: storyPath, BLINDSPOT_FEED: BLINDSPOT_FEED,
     create: create, DEFAULTS: DEFAULTS, SETTINGS: SETTINGS, SPECTRUM: SPECTRUM,
     WEIGHT_PARTS: WEIGHT_PARTS, REASONS: REASONS,
-    research: { coverageContext: coverageContext, tokens: tokens, lookup: lookup, searchRecords: searchRecords, earlier: earlier }
+    research: { coverageContext: coverageContext, tokens: tokens, lookup: lookup, searchRecords: searchRecords, earlier: earlier, blindspotDays: blindspotDays }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

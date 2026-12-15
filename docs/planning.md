@@ -140,7 +140,8 @@ A new About tab: why this exists, in plain language, for someone who has never h
 ### L12. Two editions a day 🟡 M
 
 - **Built (2026-11-15):** the job is scheduled at 11:17 and 21:17 UTC. The second run updates the first: a published story keeps its number and link, a story with no new reports isn't written again, and a story the second run would drop stays. [The decision record](decisions/0001-two-editions-a-day.md) has the reasoning.
-- **Gaps:** it hasn't run on live feeds, because the scheduled job is still off. The page doesn't say when it was last updated. An edition file's token totals cover its latest run only.
+- **Built (2026-12-14):** the page says when the edition was last updated, in the reader's own time zone. It's the time the stories last changed, stored in the edition file. The first edition has no such time, so it shows none.
+- **Gaps:** it hasn't run on live feeds, because the scheduled job is still off. An edition file's token totals cover its latest run only.
 - **Done when:** two runs a day publish for a week, and no published story changes its link.
 
 ### L13. Put the first edition in the archive ✅ S
@@ -261,12 +262,13 @@ Decided on 2026-11-15 (D16): an open-source model fits the project better than a
 
 Goal: "the reader owns the algorithm" is true in practice, not just for four switches.
 
-### R1. Blind-spot page and feed 🟡 M
+### R1. Blind-spot page and feed ✅ M
 
 Stories that one side covered and the others didn't.
 
 - **Built (rubric v0.5):** Today has an "Only one side covered" list. A story with two or more rated outlets on one side and none on the others is written up and kept out of the main list (T1). The wording is a fact about our list, and it's withheld when a missing side's feeds failed. Every story's scale marks a side that ran nothing, and the Outlets tab shows what each outlet skipped.
-- **Gaps:** blind spots have no page or feed of their own, and no history, though Research holds 30 days. There's no rule yet for a story one side covered heavily and another barely. More outlets (T3) and a second daily fetch (L12) should come first, so fewer stories look one-sided by accident.
+- **Built (2026-12-14):** a Blind spots page groups them by day for the 30 editions Research holds, and a reader can narrow it by side. It's linked from Today and the footer. Each day is judged by its own source list and failed feeds. `/feeds/blind-spots.xml` carries the latest edition's, as a ready-made file with the main feed's links and GUIDs. The rule is on the page and in `docs/ranking.md`.
+- **Gaps:** the feed takes no reader settings. There's no rule yet for a story one side covered heavily and another barely. More outlets (T3) and a second daily fetch (L12) should come first, so fewer stories look one-sided by accident.
 - **Done when:** the rule is published, blind spots have their own page and feed, and a reader can look back over past days.
 
 ### R2. Adjustable rubric weights ✅ M
@@ -296,11 +298,11 @@ Stories that one side covered and the others didn't.
 - **Rule:** facts and who said them only. No framing comparison, for the same reason we don't highlight words.
 - **Done when:** a person has read a week of them against their sources and found them fair.
 
-### R6. Past editions 🟡 M
+### R6. Past editions ✅ M
 
 - **Built (2026-11-12):** every edition has its own dated page, and so does every story. They can be read without scripts, and story links keep working after the 30-day research window.
-- **Gaps:** nothing on the page picks a day. A reader has to know the address.
-- **Done when:** a reader can open any published day from the site.
+- **Built (2026-12-14):** "Choose a day" at the top of the page opens a calendar with the published days marked, a month at a time. Each dated page links to the previous and next edition, and `/editions/` shows a year of month calendars at a time, with a year menu, and lists every year for readers without scripts.
+- **Limit:** a dated page shows the edition before reader settings, always in light mode.
 
 ### R8. A site that installs like an app 🟡 S
 

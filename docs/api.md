@@ -58,12 +58,13 @@ An edition file is the full public record of one day:
 
 - `format`: the edition file format
 - `edition`: the date
-- `generated_at`: when it was built
+- `generated_at`: when it was built. The day's second run rebuilds the file, so this is the latest run, even if no story changed
+- `updated_at`: when the stories last changed: one was added, rewritten or gained a report. A run that changes none of them keeps the earlier time. New market closes or feed problems alone don't move it. Both times are ISO 8601 in UTC. It's null when the time wasn't recorded, and editions from before this field don't have it
 - `rubric`, `editorial`: the rules in force that day
 - `sources`: every source that day, by id
 - `articles`: every article read, with its outlet, link, title and time. `summary` is filled in for government sources only. An outlet's feed summary is its own text, so it's left blank
 - `clusters`: how articles were grouped
-- `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it.
+- `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it, and that means unknown, not that every source was read.
 - `editorial.grouping`: how articles were grouped, as `method`, `model` and `threshold`. Editions from before this field don't have it.
 - `left_out`: what the rules kept out of the edition. `left_out.sports` has the `rule` in force and `groups`, each with its `titles`, `articles`, the links `from_sports_sections` and the `score` it would have had. Editions from before this rule don't have it.
 - `markets`: market closes from FRED, the St. Louis Fed's data service. Only public-domain series
