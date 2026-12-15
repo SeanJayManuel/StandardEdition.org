@@ -2,6 +2,9 @@
 #
 # lean:  left | center | right | unrated   (unrated outlets count toward coverage, not breadth)
 # type:  wire | national | regional | international | primary
+# owner: who owns the outlet, with the page that says so and the day it was
+#        checked. docs/labeling.md says which level of owner to record. Outlets
+#        with one owner need exactly the same name. Never affects the lean.
 #
 # Lean labels are starting assumptions based on public media-bias ratings
 # (e.g. AllSides, Ad Fontes). They are editable on purpose and are published
@@ -17,26 +20,31 @@ sources:
     url: https://feeds.npr.org/1001/rss.xml
     lean: left
     type: national
+    owner: {name: "National Public Radio, Inc.", url: "https://media.npr.org/documents/about/statements/fy2024/National%20Public%20Radio,%20Inc.%202024%20Audited%20Consolidated%20Financial%20Statements.pdf", checked: 2026-12-14}
   - id: nyt-us
     name: The New York Times (U.S.)
     url: https://rss.nytimes.com/services/xml/rss/nyt/US.xml
     lean: left
     type: national
+    owner: {name: The New York Times Company, url: https://www.nytco.com/about-us/, checked: 2026-12-14}
   - id: guardian-us
     name: The Guardian (U.S.)
     url: https://www.theguardian.com/us-news/rss
     lean: left
     type: national
+    owner: {name: The Scott Trust, url: https://uploads.guim.co.uk/2026/09/10/Guardian_Annual_Report_26_FINAL.pdf, checked: 2026-12-14}
   - id: cbs
     name: CBS News
     url: https://www.cbsnews.com/latest/rss/main
     lean: left
     type: national
+    owner: {name: Skydance, url: https://www.cbsnews.com/news/paramount-warner-bros-discovery-deal-skydance/, checked: 2026-12-14}
   - id: washington-post
     name: The Washington Post (National)
     url: https://feeds.washingtonpost.com/rss/national
     lean: left
     type: national
+    owner: {name: Jeff Bezos, url: https://company.washingtonpost.com/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/washington-post-media-bias, checked: 2026-11-15}
   - id: politico
@@ -44,6 +52,7 @@ sources:
     url: https://rss.politico.com/politics-news.xml
     lean: left
     type: national
+    owner: {name: Axel Springer, url: https://www.axelspringer.com/en/brands, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/politico-media-bias, checked: 2026-11-15}
   - id: axios
@@ -51,6 +60,7 @@ sources:
     url: https://api.axios.com/feed/
     lean: left
     type: national
+    owner: {name: Cox Enterprises, url: https://www.coxenterprises.com/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/axios-media-bias, checked: 2026-11-15}
   - id: la-times
@@ -58,6 +68,7 @@ sources:
     url: https://www.latimes.com/nation/rss2.0.xml
     lean: left
     type: regional
+    owner: {name: Los Angeles Times Media Group, url: https://www.latimes.com/about, checked: 2026-12-14}
     # No AllSides page found yet. Hand-set lean, provisional.
 
   # ---- center ----
@@ -66,16 +77,19 @@ sources:
     url: https://thehill.com/news/feed/
     lean: center
     type: national
+    owner: {name: Nexstar Media Group, url: "https://www.nexstar.tv/wp-content/uploads/2026/05/NXST-2025-Annual-Report.pdf#page=5", checked: 2026-12-14}
   - id: bbc-world
     name: BBC News (World)
     url: https://feeds.bbci.co.uk/news/world/rss.xml
     lean: center
     type: international
+    owner: {name: British Broadcasting Corporation, url: https://www.bbc.com/aboutthebbc/governance/charter, checked: 2026-12-14}
   - id: upi
     name: United Press International
     url: https://rss.upi.com/news/top_news.rss
     lean: center
     type: wire
+    owner: {name: News World Communications, url: https://www.upi.com/about.php, checked: 2026-12-14}
     # AllSides gives this rating low or initial confidence.
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/united-press-international-media-bias, checked: 2026-11-15}
@@ -84,6 +98,7 @@ sources:
     url: https://rss.csmonitor.com/feeds/all
     lean: center
     type: national
+    owner: {name: "The First Church of Christ, Scientist", url: https://www.csmonitor.com/About, checked: 2026-12-14}
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/christian-science-monitor, checked: 2026-11-15}
   - id: newsnation
@@ -91,7 +106,7 @@ sources:
     url: https://www.newsnationnow.com/feed/
     lean: center
     type: national
-    # Same owner as The Hill (Nexstar).
+    owner: {name: Nexstar Media Group, url: "https://www.nexstar.tv/wp-content/uploads/2026/05/NXST-2025-Annual-Report.pdf#page=12", checked: 2026-12-14}
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/newsnation-media-bias, checked: 2026-11-15}
   - id: reason
@@ -99,6 +114,7 @@ sources:
     url: https://reason.com/feed/
     lean: center
     type: national
+    owner: {name: Reason Foundation, url: https://reason.com/about/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/reason-media-bias, checked: 2026-11-15}
   - id: oregonian
@@ -106,6 +122,7 @@ sources:
     url: https://www.oregonlive.com/arc/outboundfeeds/rss/?outputType=xml
     lean: center
     type: regional
+    owner: {name: Advance, url: https://www.advancelocal.com/about/, checked: 2026-12-14}
     # AllSides gives this rating low or initial confidence.
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/oregonian-media-bias, checked: 2026-11-15}
@@ -116,21 +133,25 @@ sources:
     url: https://moxie.foxnews.com/google-publisher/politics.xml
     lean: right
     type: national
+    owner: {name: Fox Corporation, url: https://www.foxcorporation.com/, checked: 2026-12-14}
   - id: ny-post
     name: New York Post
     url: https://nypost.com/feed/
     lean: right
     type: national
+    owner: {name: News Corp, url: https://newscorp.com/business/new-york-post/, checked: 2026-12-14}
   - id: washington-times
     name: The Washington Times
     url: https://www.washingtontimes.com/rss/headlines/news/politics/
     lean: right
     type: national
+    owner: {name: Holy Spirit Association for the Unification of World Christianity, url: https://www.washingtontimes.com/about/, checked: 2026-12-14}
   - id: washington-examiner
     name: Washington Examiner
     url: https://www.washingtonexaminer.com/feed/
     lean: right
     type: national
+    owner: {name: Clarity Media Group, url: https://www.washingtonexaminer.com/about/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/washington-examiner-media-bias, checked: 2026-11-15}
   - id: the-dispatch
@@ -138,6 +159,7 @@ sources:
     url: https://thedispatch.com/feed/
     lean: right
     type: national
+    owner: {name: "Dispatch Media, Inc.", url: https://thedispatch.com/article/the-dispatch-fact-check-policies-and-procedures/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/dispatch-media-bias, checked: 2026-11-15}
   - id: national-review
@@ -145,6 +167,7 @@ sources:
     url: https://www.nationalreview.com/feed/
     lean: right
     type: national
+    owner: {name: National Review Institute, url: https://www.nationalreview.com/privacy-policy, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/national-review-news-media-bias, checked: 2026-11-15}
   - id: center-square
@@ -152,6 +175,7 @@ sources:
     url: https://www.thecentersquare.com/search/?f=rss&t=article&l=50&s=start_time&sd=desc
     lean: right
     type: regional
+    owner: {name: The Center Square Foundation, url: https://www.thecentersquare.com/site/about/about.html, checked: 2026-12-14}
     # AllSides gives this rating low or initial confidence.
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/center-square-media-bias, checked: 2026-11-15}
@@ -162,11 +186,13 @@ sources:
     url: https://www.aljazeera.com/xml/rss/all.xml
     lean: unrated
     type: international
+    owner: {name: Al Jazeera Media Network, url: https://network.aljazeera.net/en/more/faq, checked: 2026-12-14}
   - id: dw
     name: DW (Deutsche Welle)
     url: https://rss.dw.com/rdf/rss-en-all
     lean: center
     type: international
+    owner: {name: Deutsche Welle, url: https://corporate.dw.com/en/legal-notice/a-15718492, checked: 2026-12-14}
     # AllSides gives this rating low or initial confidence.
     ratings:
       AllSides: {label: Center, url: https://www.allsides.com/news-source/deutsche-welle-media-bias, checked: 2026-11-15}
@@ -175,6 +201,7 @@ sources:
     url: https://www.france24.com/en/rss
     lean: unrated
     type: international
+    owner: {name: France Médias Monde, url: https://www.francemediasmonde.com/en/the-group/, checked: 2026-12-14}
     # AllSides: Not Rated when checked on 2026-11-15, https://www.allsides.com/news-source/france-24-media-bias
 
   # ---- official sources, straight from the government ----

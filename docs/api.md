@@ -20,7 +20,7 @@ Everything is under `/api/v1/`. Start with the index.
 | `api/v1/index.json` | Every edition with its address, the latest date, the format versions, bulk downloads and corrections |
 | `api/v1/latest.json` | The newest edition file |
 | `api/v1/editions/YYYY-MM-DD.json` | One edition file per day |
-| `api/v1/sources.json` | Every outlet and government source (name, lean, type, role, weight, ratings, and where each rating was read) and the rubric that scores coverage |
+| `api/v1/sources.json` | Every outlet and government source (name, lean, type, role, weight, ratings, where each rating was read, and owner) and the rubric that scores coverage |
 | `api/v1/research.json` | The last 30 days of stories and government records, in one file |
 | `api/v1/bulk/YYYY-MM.zip` | Every edition file for that month |
 
@@ -60,7 +60,7 @@ An edition file is the full public record of one day:
 - `edition`: the date
 - `generated_at`: when it was built
 - `rubric`, `editorial`: the rules in force that day
-- `sources`: every source that day, by id
+- `sources`: every source that day, by id. A news outlet's `owner` has the owner's `name`, the `url` of the page that says so, and the day it was `checked`. It's `null` for official sources and for an outlet whose owner isn't confirmed, and editions from before this field don't have it. [How sources are labeled](https://github.com/SeanJayManuel/StandardEdition.org/blob/main/docs/labeling.md#who-owns-each-outlet) says which level of owner is recorded.
 - `articles`: every article read, with its outlet, link, title, summary and time
 - `clusters`: how articles were grouped
 - `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it.
@@ -104,7 +104,7 @@ Other clients ask for the same address, sometimes under "remote" or "Streamable 
 | `get_edition` | `date` (optional, default latest), `limit` (1 to 100) | One day's stories with sources and scores, highest score first |
 | `search_coverage` | `query` (required, up to 500 characters), `limit` (1 to 20, default 5) | Who covered a claim, headline or link, and which rated outlets didn't run it |
 | `search_records` | `q`, `source`, `role`, `uncovered`, `from`, `to`, `limit` (1 to 50, default 20) | Government records and statements, newest first |
-| `list_sources` | none | Outlets, leans, weights, ratings and the rubric |
+| `list_sources` | none | Outlets, leans, weights, ratings, owners and the rubric |
 
 `search_coverage` matches on shared words, so check that each result is really about your claim. `strength` is how much of your wording matched. It says nothing about whether the claim is true.
 

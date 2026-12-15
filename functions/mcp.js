@@ -101,7 +101,7 @@ const TOOLS = [
   {
     name: "list_sources",
     title: "List sources",
-    description: "Every outlet and government source we read, with its lean, weight and ratings, plus the rubric " +
+    description: "Every outlet and government source we read, with its lean, weight, ratings and owner, plus the rubric " +
       `that scores coverage. ${RULE}`,
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: listSources,
