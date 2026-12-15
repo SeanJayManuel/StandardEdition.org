@@ -1,10 +1,16 @@
 """Stories only one side ran: written up, listed apart, and described only as far
 as the day's reading supports."""
 
+import json
+import subprocess
+import xml.etree.ElementTree as ET
+
 import pytest
 
-from standardedition import config, db, rubric
+from standardedition import config, db, research, rubric
 from standardedition.edition import Edition, restore
+from standardedition.reader import feeds
+from standardedition.render import render_page
 from standardedition.sources import load_sources
 
 from .core import select
@@ -96,3 +102,223 @@ def test_failed_feeds_survive_a_rebuild_from_edition_files(tmp_path):
     edition.write_file(tmp_path / "archive", [], [], "none")
     restore(tmp_path / "archive", tmp_path / "b.db")
     assert db.load_extra(db.connect(tmp_path / "b.db"), "2026-11-04", "feeds_down") == ["l1"]
+
+
+# ---------- the blind-spot page and its feed
+
+JSDOM = pytest.mark.skipif(not (config.ROOT / "node_modules" / "jsdom").exists(), reason="needs `npm install`")
+
+
+def outlet(name, lean):
+    return {"name": name, "lean": lean, "type": "national", "role": None, "weight": 1.0, "ratings": {}}
+
+
+THEN = {"a": outlet("Alder Post", "left"), "b": outlet("Birch Times", "left"),
+        "c": outlet("Cedar Wire", "center"), "d": outlet("Dogwood Daily", "right"), "e": outlet("Elm Gazette", "right")}
+
+
+def story(date, i, *outlets):
+    return {"key": f"{date}-{i}", "id": i, "date": date, "headline": f"Story {i}", "bullets": ["A fact."], "topic": "economy",
+            "day": 1, "whats_next": "", "checks": {}, "sides": {}, "thread_id": None, "written_by": "mock",
+            "articles": [{"source_id": o, "title": "T", "url": f"https://x.test/{i}/{o}", "published_at": f"{date}T12:00:00+00:00"}
+                         for o in outlets]}
+
+
+def day(feeds_down=(), known=True, sources=THEN):
+    return {"sources": sources, "feeds_down": list(feeds_down), "coverage_known": known}
+
+
+def past_days(stories, editions):
+    """What web/core.js makes of a research index, with `SOURCES` as today's list."""
+    index = {"days": sorted(editions, reverse=True), "stories": stories, "records": [], "editions": editions}
+    script = """
+const {index, data} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+require("./web/core.js");
+const days = EditionCore.research.blindspotDays(index, data);
+console.log(JSON.stringify(days.map(d => ({date: d.date, known: d.known, unread: d.unread,
+  found: d.found.map(x => [x.story.id, x.score.leans[0], x.words]), unclear: d.unclear.map(x => x.story.id)}))));"""
+    out = subprocess.run(["node", "-e", script], cwd=config.ROOT, input=json.dumps({"index": index, "data": data()}),
+                         capture_output=True, text=True, check=True)
+    return {d["date"]: d for d in json.loads(out.stdout)}
+
+
+def test_past_days_follow_the_rule_for_every_side():
+    d = "2026-11-03"
+    sources = {**THEN, "c2": outlet("Cypress Wire", "center"), "u": outlet("Umber Review", "unrated")}
+    got = past_days([story(d, 1, "a", "b"), story(d, 2, "c", "c2"), story(d, 3, "d", "e", "u"), story(d, 4, "a"),
+                     story(d, 5, "a", "u"), story(d, 6, "a", "d")], {d: day(sources=sources)})[d]
+    assert sorted(x[:2] for x in got["found"]) == [[1, "left"], [2, "center"], [3, "right"]]
+    assert all(words == f"Among the outlets we read, only {side} outlets ran this." for _, side, words in got["found"])
+
+
+def test_a_past_day_uses_its_own_labels_and_not_todays():
+    """Today's list doesn't know these outlets at all, and one was relabeled between the two days."""
+    moved = {**THEN, "b": outlet("Birch Times", "center")}
+    got = past_days([story("2026-11-02", 1, "a", "b"), story("2026-11-03", 2, "a", "b")],
+                    {"2026-11-02": day(), "2026-11-03": day(sources=moved)})
+    assert [x[0] for x in got["2026-11-02"]["found"]] == [1] and got["2026-11-03"]["found"] == []
+
+
+def test_a_failed_feed_on_a_missing_side_withholds_only_that_claim():
+    d, other = "2026-11-03", "2026-11-02"
+    got = past_days([story(d, 1, "a", "b"), story(d, 2, "d", "e"), story(other, 3, "a", "b")],
+                    {d: day(feeds_down=["d"]), other: day()})
+    assert [x[0] for x in got[d]["found"]] == [2] and got[d]["unclear"] == [1] and got[d]["unread"] == ["Dogwood Daily"]
+    assert [x[0] for x in got[other]["found"]] == [3]  # one day's failure says nothing about another's
+
+
+def test_unknown_source_status_claims_nothing():
+    d, gone = "2026-11-03", "2026-11-02"
+    got = past_days([story(d, 1, "a", "b"), story(gone, 2, "a", "b")], {d: day(known=False), gone: None})
+    assert all(got[x] == {"date": x, "known": False, "unread": [], "found": [], "unclear": []} for x in (d, gone))
+
+
+def test_an_old_edition_file_without_failed_feeds_is_unknown(tmp_path):
+    """Files from before `feeds_down` must not come back as "every feed was read"."""
+    Edition("2026-11-03", [], SOURCES).save(db.connect(tmp_path / "a.db"))
+    path = Edition("2026-11-03", [], SOURCES).write_file(tmp_path / "archive", [], [], "none")
+    for name, known in (("new", True), ("old", False)):
+        raw = json.loads(path.read_text())
+        if not known:
+            del raw["feeds_down"]
+        path.write_text(json.dumps(raw))
+        restore(tmp_path / "archive", tmp_path / f"{name}.db")
+        conn = db.connect(tmp_path / f"{name}.db")
+        context = research.build(conn, SOURCES)["editions"]["2026-11-03"]
+        assert context["coverage_known"] is known and context["feeds_down"] == [] and "l1" in context["sources"]
+        assert Edition.load(conn, SOURCES).coverage_known is known
+
+
+def feed(d):
+    return ET.fromstring(feeds(d, [], blindspots=True)[0]).find("channel")
+
+
+def test_feed_lists_blind_spots_as_the_main_feed_does():
+    d = data(("l2", "l3"), ("l1", "c1", "r1"), ("r1", "r2"), ("l1", "l2", "l3", "l4"))
+    main = {i.findtext("guid"): i for i in ET.fromstring(feeds(d, ["threshold=strict"])[0]).iter("item")}
+    items = feed(d).findall("item")
+    assert {i.findtext("guid") for i in items} == {f"standardedition-2026-11-04-{n}" for n in (1, 3, 4)}
+    for item in items:
+        assert ET.tostring(item) == ET.tostring(main[item.findtext("guid")])
+        assert item.findtext("link").startswith("https://example.org/editions/2026-11-04/stories/")
+
+
+def test_feed_has_a_fixed_address_and_says_what_it_is():
+    channel = feed(data(("l2", "l3")))
+    assert channel.find("{http://www.w3.org/2005/Atom}link").get("href") == "https://example.org/feeds/blind-spots.xml"
+    assert channel.findtext("title") == "The Standard Edition: Blind spots"
+    assert "among the outlets we read" in channel.findtext("description")
+
+
+def test_feed_claims_nothing_it_couldnt_check():
+    assert [i.findtext("title") for i in feed(data(("r1", "r2"), ("l2", "l3"), feeds_down=["l1"])).findall("item")] == \
+        ["One side only: Story 2"]
+    unknown = {**data(("r1", "r2")), "coverage_known": False}
+    assert feed(unknown).findall("item") == [] and feed(data()).findall("item") == []
+
+
+def test_local_preview_serves_the_feed(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from standardedition import web
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "a.db")
+    Edition("2026-11-04", [], SOURCES).save(db.connect(tmp_path / "a.db"))
+    res = TestClient(web.app).get("/feeds/blind-spots.xml")
+    assert res.status_code == 200 and res.headers["content-type"].startswith("application/rss+xml")
+
+
+PAGE_RUNNER = r"""
+const { JSDOM } = require("jsdom"), fs = require("fs");
+const [html, index, mode, steps] = [fs.readFileSync(process.argv[1], "utf8"), process.argv[2], process.argv[3], JSON.parse(process.argv[4])];
+let state = mode, fetched = 0;
+const dom = new JSDOM(html, { url: "https://example.org/" + steps.shift(), runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) {
+  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
+  w.fetch = () => { fetched++; return state === "down" ? Promise.reject(new Error("offline"))
+    : Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(index)) }); };
+} });
+const d = dom.window.document, wait = () => new Promise((r) => setTimeout(r, 30));
+const see = () => ({ hash: dom.window.location.hash, hidden: d.getElementById("view-blind-spots").hidden, fetched, title: d.title,
+  status: d.getElementById("blind-status").textContent, focus: d.activeElement.textContent.trim(),
+  sides: [...d.querySelectorAll("#blind-sides a")].map((a) => a.textContent.trim()),
+  current: [...d.querySelectorAll("#blind-sides a[aria-current]")].map((a) => a.getAttribute("href")),
+  days: [...d.querySelectorAll(".blind-day")].map((n) => ({ date: n.querySelector("h2").textContent,
+    links: [...n.querySelectorAll(".headline a")].map((a) => a.getAttribute("href")),
+    scales: [...n.querySelectorAll(".scale")].map((s) => s.getAttribute("aria-label")),
+    notes: [...n.querySelectorAll("p")].map((p) => p.textContent) })) });
+(async () => {
+  const loading = see(); await wait(); const seen = [see()];
+  for (const step of steps) {
+    if (step === "back") dom.window.history.back();
+    else if (step === "forward") dom.window.history.forward();
+    else if (step === "online") state = "ok";
+    else { const n = d.querySelector(step); n.focus(); n.click(); }
+    await wait(); seen.push(see());
+  }
+  console.log(JSON.stringify({ loading, seen, feed: d.getElementById("blind-feed-url").value }));
+  dom.window.close();
+})();
+"""
+
+
+def open_blindspots(tmp_path, *steps, mode="ok", index=None):
+    today, d3, d2, d1 = "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01"
+    index = index or {"days": [today, d3, d2, d1], "records": [], "editions": {
+        today: day(), d3: day(feeds_down=["d"]), d2: day(), d1: day(known=False)},
+        "stories": [story(today, 9, "a", "b"), story(today, 8, "d", "e"), story(d3, 7, "a", "b"), story(d3, 6, "d", "e"),
+                    story(d2, 5, "a", "c", "d"), story(d1, 4, "a", "b")]}
+    page = tmp_path / "page.html"
+    page.write_text(render_page({**data(), "research_url": "research.json"}))
+    out = subprocess.run(["node", "-e", PAGE_RUNNER, str(page), json.dumps(index), mode, json.dumps(list(steps))],
+                         cwd=config.ROOT, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+@JSDOM
+def test_page_groups_by_day_and_says_what_it_cant(tmp_path):
+    res = open_blindspots(tmp_path, "#blind-spots")
+    page = res["seen"][0]
+    assert res["loading"]["status"] == "Loading past days…" and res["feed"] == "https://example.org/feeds/blind-spots.xml"
+    assert page["title"] == "Blind spots | The Standard Edition"
+    assert page["status"] == "3 blind spots listed, in the last 4 editions. We can't say for 1 of them."
+    today, unread, none, unknown = page["days"]
+    assert sorted(today["links"]) == ["#story-8", "#story-9"] and today["notes"] == ["2 stories"]
+    assert unread["links"] == ["/editions/2026-11-03/stories/6/"]
+    assert unread["notes"][1] == "We couldn't read Dogwood Daily that day, so we left out 1 story: we can't say whether other sides ran it."
+    assert none["links"] == [] and none["notes"] == ["No blind spots this day."]
+    assert unknown["links"] == [] and "can't say what only one side ran" in unknown["notes"][0]
+    assert "Covered by left. No coverage found in our feeds from center and right" in today["scales"]
+
+
+@JSDOM
+def test_a_side_has_its_own_address_and_back_works(tmp_path):
+    left, right = '#blind-sides a[href$="side=left"]', '#blind-sides a[href$="side=right"]'
+    first, narrowed, other, back, forward = open_blindspots(tmp_path, "#blind-spots", left, right, "back", "forward")["seen"]
+    assert first["sides"] == ["Any side 3", "Only left outlets 1", "Only center outlets 0", "Only right outlets 2"]
+    assert narrowed["current"] == ["#blind-spots?side=left"] and narrowed["focus"] == "Only left outlets 1"
+    assert narrowed["status"].startswith("1 blind spot listed from left outlets")
+    assert [len(d["links"]) for d in narrowed["days"]] == [1, 0, 0, 0] and "we left out 1 story" in narrowed["days"][1]["notes"][0]
+    assert [len(d["links"]) for d in other["days"]] == [1, 1, 0, 0]
+    assert back["hash"] == narrowed["hash"] and back["days"] == narrowed["days"] and forward["days"] == other["days"]
+    assert forward["fetched"] == 1
+    assert open_blindspots(tmp_path, "#blind-spots?side=left")["seen"][0]["days"] == narrowed["days"]
+    assert open_blindspots(tmp_path, "#blind-spots?side=up")["seen"][0]["current"] == ["#blind-spots"]
+
+
+@JSDOM
+def test_page_says_when_past_days_dont_load_and_can_retry(tmp_path):
+    failed, _, retried = open_blindspots(tmp_path, "#blind-spots", "online", "#blind-days button", mode="down")["seen"]
+    assert failed["status"] == "Past days didn't load. Check your connection and try again." and failed["days"] == []
+    assert len(retried["days"]) == 4
+
+
+@JSDOM
+def test_page_with_no_editions_and_home_page_fetch_nothing(tmp_path):
+    empty = {"days": [], "stories": [], "records": [], "editions": {}}
+    assert open_blindspots(tmp_path, "#blind-spots", index=empty)["seen"][0]["status"].startswith("No editions yet.")
+    home = open_blindspots(tmp_path, "#today")["seen"][0]
+    assert home["fetched"] == 0 and home["hidden"]
+
+
+def test_words_never_imply_a_motive():
+    text = (config.ROOT / "web" / "blindspots.js").read_text() + \
+        (config.ROOT / "web" / "index.html").read_text().split('id="view-blind-spots"')[1].split("</section>")[0]
+    assert not [w for w in ("ignored", "buried", "skipped", "refused", "hid ", "silent") if w in text.lower()]

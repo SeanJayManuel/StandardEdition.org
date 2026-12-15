@@ -251,12 +251,13 @@ Decided on 2026-11-15 (D16): an open-source model fits the project better than a
 
 Goal: "the reader owns the algorithm" is true in practice, not just for four switches.
 
-### R1. Blind-spot page and feed 🟡 M
+### R1. Blind-spot page and feed ✅ M
 
 Stories that one side covered and the others didn't.
 
 - **Built (rubric v0.5):** Today has an "Only one side covered" list. A story with two or more rated outlets on one side and none on the others is written up and kept out of the main list (T1). The wording is a fact about our list, and it's withheld when a missing side's feeds failed. Every story's scale marks a side that ran nothing, and the Outlets tab shows what each outlet skipped.
-- **Gaps:** blind spots have no page or feed of their own, and no history, though Research holds 30 days. There's no rule yet for a story one side covered heavily and another barely. More outlets (T3) and a second daily fetch (L12) should come first, so fewer stories look one-sided by accident.
+- **Built (2026-12-14):** a Blind spots page groups them by day for the 30 editions Research holds, and a reader can narrow it by side. It's linked from Today and the footer. Each day is judged by its own source list and failed feeds. `/feeds/blind-spots.xml` carries the latest edition's, as a ready-made file with the main feed's links and GUIDs. The rule is on the page and in `docs/ranking.md`.
+- **Gaps:** the feed takes no reader settings. There's no rule yet for a story one side covered heavily and another barely. More outlets (T3) and a second daily fetch (L12) should come first, so fewer stories look one-sided by accident.
 - **Done when:** the rule is published, blind spots have their own page and feed, and a reader can look back over past days.
 
 ### R2. Adjustable rubric weights ✅ M

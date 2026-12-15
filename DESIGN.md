@@ -401,7 +401,11 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording. It ends with a link to past days.
+
+### Blind spots page
+
+Opened from the one-sided band and the footer, at `#blind-spots`. It isn't a tab, because a ninth one would wrap onto a third row on a phone. The sides are plain links with counts (`#blind-spots?side=left`), so each has its own address and Back works. Below them, each day is a row: the date on the left, its stories on the right in the band's layout. A day with none says so, and a day we can't judge says why instead of showing a gap.
 
 ### Closing
 
@@ -512,6 +516,7 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
 | **Today** | Read the day, then stop | As specified above |
 | **All stories** | See everything, by topic | Story rows under topic headings |
 | **Ledger** (from the footer) | See every dollar in and out | An opening sentence with the totals, then tables read from `LEDGER.md` |
+| **Blind spots** (from Today and the footer) | Look back at what one side alone ran | By day, narrowed by side, with the rule and the feed one click away |
 | **Outlets** | Compare what each outlet ran | Table first, plain definitions |
 | **Research** | Check a claim or record | Search leads the page. The site never says whether a claim is true |
 | **How it works** | Prove the method | Plain steps, then the formula, then live numbers |

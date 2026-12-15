@@ -52,6 +52,11 @@ A story that doesn't reach the threshold, but that at least 2 rated outlets ran,
 - **It's a fact about our list.** The page says "Among the outlets we read, only right outlets ran this", not that the other side ignored the story. If a reader turned off a source, it says "Among the outlets you kept".
 - **We don't claim what we couldn't check.** If a feed on a side the story lacks failed that day, the page says so and makes no claim, and that side of the coverage scale stays blank instead of striped. Each edition file lists the failed feeds under `feeds_down`.
 
+**Past days.** The [Blind spots](https://standardedition.org/#blind-spots) page lists them by day for the last 30 editions, and `/feeds/blind-spots.xml` carries the latest edition's. Both list every written story that at least 2 rated outlets ran, all on one side, including one that also reached the threshold. No reader setting changes them. Each day is judged by its own source list and its own failed feeds, never today's:
+
+- If a feed on a side the story lacks failed that day, the story is left out, and the page says how many were.
+- If an edition has no record of which feeds failed, nothing is listed for it, and the page says so.
+
 What this still gets wrong: a feed can work and still reach back only a little way. In one test the New York Post's feed covered 1.6 hours and The Guardian's 131. With one fetch a day, a story can look one-sided because a feed had already moved on. Fixing that means fetching more often (roadmap T1). A one-sided story also depends on grouping: if two outlets' articles aren't grouped, neither counts.
 
 ## No sports, for now

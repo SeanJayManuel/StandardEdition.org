@@ -5,6 +5,7 @@
 Routes
     /                       today's edition (or ?date=YYYY-MM-DD); settings read from the query string
     /feed.xml               RSS, filtered by the same query parameters (needs node)
+    /feeds/blind-spots.xml  RSS of the stories only one side ran (needs node)
     /api/edition.json       the edition as JSON (same data the page embeds)
     /api/docs.md            the public API docs
     /healthz                liveness check
@@ -65,6 +66,11 @@ def feed(request: Request, date: str | None = None):
     xml = feeds(_page_data(date), [request.url.query])[0]
     return Response(xml, media_type="application/rss+xml; charset=utf-8",
                     headers={"Cache-Control": "public, max-age=900"})
+
+
+@app.get("/feeds/blind-spots.xml")
+def blindspot_feed():
+    return Response(feeds(_page_data(None), [], blindspots=True)[0], media_type="application/rss+xml; charset=utf-8")
 
 
 @app.get("/research.json")

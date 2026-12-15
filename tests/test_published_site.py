@@ -85,7 +85,7 @@ def open_page(site: Path, url: str, research: str = "ok", saved: str | None = No
 def test_export_writes_the_whole_site(site):
     names = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
     assert {"index.html", "edition.json", "research.json", f"archive/{DATE}.json"} <= names
-    assert {f"feeds/{t}.xml" for t in TOPICS} <= names
+    assert {f"feeds/{t}.xml" for t in TOPICS} | {"feeds/blind-spots.xml"} <= names
     assert "feed.xml" not in names  # only with --static-feed
 
 
@@ -409,7 +409,7 @@ def test_a_link_to_a_story_we_no_longer_have(site):
 @jsdom
 def test_every_page_has_a_footer_and_a_link_preview(site):
     page = open_page(site, f"{BASE}/")
-    assert page["footLinks"] == 6 and page["socialImage"] == f"{BASE}/brand/social.png"
+    assert page["footLinks"] == 7 and page["socialImage"] == f"{BASE}/brand/social.png"
     assert (site / "brand" / "social.png").exists() and (site / "brand" / "favicon.png").exists()
 
 

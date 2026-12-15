@@ -11,12 +11,14 @@ import subprocess
 from . import config
 
 
-def feeds(data: dict, queries: list[str]) -> list[str]:
-    """RSS for each settings query (like "topics=economy"), from page data."""
+def feeds(data: dict, queries: list[str], blindspots: bool = False) -> list[str]:
+    """RSS for each settings query (like "topics=economy"), from page data.
+    With `blindspots`, the blind-spot feed comes last."""
     node = shutil.which("node")
     if node is None:
         raise RuntimeError("Building RSS feeds needs node: install it from https://nodejs.org")
-    out = subprocess.run([node, str(config.ROOT / "web" / "feed_cli.cjs")], input=json.dumps({"data": data, "queries": queries}),
+    out = subprocess.run([node, str(config.ROOT / "web" / "feed_cli.cjs")],
+                         input=json.dumps({"data": data, "queries": queries, "blindspots": blindspots}),
                          capture_output=True, text=True)
     if out.returncode:
         raise RuntimeError(f"web/feed_cli.cjs failed: {out.stderr.strip()}")

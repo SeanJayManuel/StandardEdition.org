@@ -102,10 +102,10 @@ class Edition:
         date = date or dates[0]
         if date not in dates:
             raise NoEdition(f"No edition for {date}")
-        snapshot = db.load_extra(conn, date, "sources")
+        snapshot, down = db.load_extra(conn, date, "sources"), db.load_extra(conn, date, "feeds_down")
         return cls(date, db.load_edition(conn, date), sources_from_records(snapshot) if snapshot is not None else sources,
-                   db.load_extra(conn, date, "markets", []), db.load_extra(conn, date, "feeds_down", []),
-                   db.load_extra(conn, date, "collection_window"), snapshot is not None)
+                   db.load_extra(conn, date, "markets", []), down or [],
+                   db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None)
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
@@ -258,7 +258,8 @@ def _restore_file(conn, data: dict) -> None:
     ]
     db.replace_edition(conn, data["edition"], stories)
     db.save_extra(conn, data["edition"], "markets", data.get("markets", []))
-    db.save_extra(conn, data["edition"], "feeds_down", data.get("feeds_down", []))
+    if "feeds_down" in data:  # older files don't have it, and unknown isn't the same as none
+        db.save_extra(conn, data["edition"], "feeds_down", data["feeds_down"])
     if "sources" in data:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
     db.save_extra(conn, data["edition"], "articles", [article_record(a) for a in by_key.values()])
