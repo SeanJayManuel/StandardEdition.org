@@ -48,6 +48,18 @@ Exercise Today, All stories, settings, a story, Research, and historical pages. 
 
 Tests use temporary databases and stand-in network services. One writer test binds localhost; sandboxed environments must permit that local socket. No production integration keys are needed.
 
+## Checking how stories are grouped
+
+`scripts/check_grouping.py` measures grouping on a day's real articles, with no writer and no keys. Run it when changing anything in [clustering](clustering.md), or daily during a check week. Keep its files under `data/`, which Git ignores, because the articles belong to their outlets.
+
+```sh
+python scripts/check_grouping.py fetch data/grouping/articles.json   # reads each feed once
+python scripts/check_grouping.py sheet data/grouping/articles.json > data/grouping/sheet.txt
+python scripts/check_grouping.py score data/grouping/articles.json data/grouping/labels.json
+```
+
+Read the sheet and write `labels.json` before scoring; `--help` shows the format. Say who judged the labels when you report a result. `--sources` scores the same articles with another source list.
+
 ## Performance regression checks
 
 `npm run check` enforces a 100 KB gzip budget for the fixture homepage, a 400 KB total local-font budget, and deferred research loading. Recipe-name edits must preserve the existing news DOM. Run `python scripts/measure_site.py` for a temporary 365-edition static export; `--days` changes the synthetic history length. This measures artifact size and export time, not network latency or Core Web Vitals. The history repeats fixture content with distinct dates and story IDs; it is not a realistic year of news or a search-quality benchmark. Capture browser performance under a representative mobile connection before launch.

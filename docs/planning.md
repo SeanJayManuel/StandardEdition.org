@@ -89,7 +89,8 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L6. Tune grouping and ranking on real news 🟡 M
 
 - **Exists:** grouping by embeddings and shared names, with a word-based fallback (`docs/clustering.md`). Hand-labeled on one day: 0 wrong published groups, down from 4. Edition files record every grouping and the method used.
-- **Gaps:** one day has been measured (see the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on that day only about 10 stories would be written, and only 1 reached all three sides. This doesn't need a model, so it can run locally.
+- **Checked again (2026-12-14):** 508 articles from all 25 outlets, judged by an AI agent and not by a person. 3 of 54 stories from two or more outlets joined separate events, all in the main list and all about the G20 summit that day. 19 events were split. 36 stories reached the main list at the standard threshold, and 7 were really covered by all three sides. Results are in `docs/clustering.md`, and `scripts/check_grouping.py` repeats the check.
+- **Gaps:** two unusual days have been measured (the first is in the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on the first day only about 10 stories would be written, and only 1 reached all three sides. Official records joining news stories is still untested, and needs the Congress key. This doesn't need a model, so it can run locally.
 - **Done when:** a week of real editions is hand-checked for wrongly merged or split stories, the settings are updated, and `docs/clustering.md` and `docs/ranking.md` record the result.
 
 ### L7. Market ticker permissions ⬜ S
@@ -445,7 +446,11 @@ Goal: journalists and researchers can use the data without asking.
 - **Exists:** sentence embeddings with a shared-name check and average linkage, with a word-based fallback. `SE_EMBEDDING_SIMILARITY` and `SE_WORD_SIMILARITY` configure the two methods.
 - **Tested (2026-11-05):** sentence embeddings with a shared-name check and average linkage, at 0.60, gave no wrong multi-outlet groups and 16 clean ones, against 4 that would publish wrongly and 9 clean today. Embeddings alone are worse, merging by topic. They find about the same number of matches as word matching, so the gain is fewer wrong stories.
 - **Cost:** about 110 MB of packages, a 90 MB model to cache in CI, and seconds to run. If that's too much, average linkage on word matching at 0.14 needs no new dependency and separates the Johnson and Jeffries stories, but it leaves wrong multi-outlet groups.
-- **Gaps:** 0.60 was picked on one unusual day, so test it on a normal week first. It also won't link stories with no shared name, and same-official-source rules were barely exercised.
+- **Tested again (2026-12-14, AI-judged, all 25 outlets):** 0.60 was still the best of 0.50 to 0.70, with 3 wrong multi-outlet stories out of 54. The word fallback had 9 out of 56. The larger list didn't make grouping worse on the articles both lists share.
+- **To try next, on a normal week:**
+  1. Keep news briefs out, as live blogs are. That removes one of the 3 wrong stories and changes nothing else.
+  2. Soften the shared-name rule. Today one article with no shared name blocks two groups from joining. Lowering such a pair's similarity by 0.10 instead rejoined one split story that day and two from the 2026-11-13 edition, but it also merged two wrong G20 stories into one larger wrong one.
+- **Gaps:** 0.60 has been tested on two unusual days, so test it on a normal week. One big event with many separate stories inside it is the weak spot, and no setting fixed it. Same-official-source rules were barely exercised.
 - **Done when:** real editions measurably improve, on the week of checks from L6. A wrong merge publishes a false story, so this should come before launch.
 
 ---

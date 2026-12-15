@@ -35,6 +35,27 @@ The edition still runs, grouped by words (TF-IDF, average linkage, at least 0.14
 | Words, average, 0.14 (the fallback) | 2 | 13 |
 | Embeddings with names, average, 0.60 | 0 | 16 |
 
+## Second check, 14 December 2026
+
+508 articles from one fetch of all 25 outlets, covering 36 hours. **An AI agent judged every group and looked for missed matches. No person has checked them.** It was also an unusual day: the G20 summit in Florida filled the news. No setting was changed.
+
+| Method | Stories from 2+ outlets | Join separate events | Events split | Split events with no story from 2+ outlets |
+| --- | --- | --- | --- | --- |
+| Embeddings, 0.50 | 63 | 10 | 16 | 7 |
+| Embeddings, 0.55 | 59 | 4 | 18 | 8 |
+| **Embeddings, 0.60 (now)** | 54 | 3 | 19 | 8 |
+| Embeddings, 0.65 | 51 | 2 | 25 | 11 |
+| Embeddings, 0.70 | 46 | 2 | 31 | 17 |
+| Words, 0.14 (the fallback) | 56 | 9 | 29 | 14 |
+
+- **0.60 held up.** Lower joins more separate events, and higher loses more real stories.
+- **Wrong merges still reach the main list.** All 3 were about the G20, and none of the 43 other stories had one. One paired two NPR news briefs with an unrelated item. Another looked as if all three sides had covered it, because of one stray video. Raising the setting to 0.70 removes only the first.
+- **The shared-name rule is stricter than it sounds.** One article that shares no rare name with part of another group keeps the two groups apart, however alike the rest are. This split the day's biggest story, on Vladimir Putin's G20 speech, in two.
+- **More outlets didn't make it worse.** On the articles the old 11-outlet list also had, the 25-outlet run made 1 false pair against 2, and found more true ones.
+- **Records are still untested.** Only two were in the window, and no outlet covered either.
+
+To repeat this on another day, see [development](development.md#checking-how-stories-are-grouped).
+
 ## Known weaknesses
 
 - It finds about as many of the true same-event pairs as the old method. Its gain is fewer wrong merges, so it won't raise the number of stories all three sides covered.
