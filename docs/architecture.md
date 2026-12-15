@@ -10,7 +10,7 @@ The product publishes a daily edition. Build-time Python work produces static fi
 | Writing | Generate summaries, validate output, retain verification evidence | `rewrite.py` |
 | Publication | Archive complete editions, export HTML/data/feeds | `pipeline.py`, `export_static.py`, `render.py`, `public_api.py` |
 | Reader | Settings, selection, routing, and accessible presentation | `web/core.js`, `web/app.js`, `web/index.html`, `web/style.css` |
-| Research | Searchable record/story index and historical source context | `research.py`, `web/core.js`, `functions/mcp.js` |
+| Research | Searchable record/story index and historical source context | `research.py`, `search_index.py`, `web/core.js`, `web/search_cli.cjs`, `functions/mcp.js` |
 | Edge | Read published data to serve custom feeds and MCP | `functions/` |
 
 Paths in the table are under `standardedition/` unless qualified. [GLOSSARY.md](../GLOSSARY.md) defines the domain vocabulary.
@@ -20,6 +20,7 @@ Paths in the table are under `standardedition/` unless qualified. [GLOSSARY.md](
 - Archive files are the published record and support rebuilding the working database. Schema changes need backward-compatible readers or an explicit version/migration, with restore tests. Preserve historical text and source context; current labels must not silently rewrite past evidence.
 - A canonical URL is a link to a source, not necessarily the identity of an event. Successive government actions can share one URL.
 - Reader selection is shared between the page and feeds. Python's build-time scoring is intentionally mirrored in JavaScript and protected by parity tests; change both with the ranking document.
+- The page searches the whole research index. The MCP function can't: Cloudflare's free plan gives a request about 10 ms of CPU. So the export splits the index into small files under `internal/search/`, and the function reads only those a query needs. Both use the rules in `web/core.js`, which also writes the split, and `tests/test_search_index.py` checks that the answers match a plain search of the whole index. The files are private to the function and may change with it.
 - A coverage gap means an observation within the monitored feeds and time window. Unavailable or unmonitored sources are not evidence of absence.
 - Verification must distinguish supported, rejected, and unchecked claims. Never infer successful verification from a missing verdict or missing citation.
 - HTML and public data are untrusted-content boundaries: escape text, validate links, and avoid introducing HTML sinks for article/model text.

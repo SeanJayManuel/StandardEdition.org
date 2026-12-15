@@ -631,12 +631,15 @@ def test_list_sources_takes_no_arguments(site, runner):
     assert "extra" in refused(runner, site, "list_sources", {"extra": 1})
 
 
-def test_searches_read_the_big_file_once_per_isolate(site, runner):
-    """Free-plan CPU is 10 ms a request, and parsing the index can use all of it."""
-    search = modern("tools/call", {"name": "search_records", "arguments": {"q": "voter"}})
+@pytest.mark.parametrize("name, arguments", [("search_records", {"q": "voter"}), ("search_coverage", {"query": "voter rule"})])
+def test_searches_never_read_the_whole_index_and_keep_what_they_share(site, runner, name, arguments):
+    """Free-plan CPU is 10 ms a request, and parsing the whole index uses more than that."""
+    search = modern("tools/call", {"name": name, "arguments": arguments})
     result = run(runner, site, (search, search, search))
-    assert result["assets"].count("/api/v1/research.json") == 1
-    assert all("result" in body(r) for r in result["out"])
+    assert all(body(r)["result"]["isError"] is False for r in result["out"])
+    assert "/api/v1/research.json" not in result["assets"]
+    shared = [a for a in result["assets"] if a.endswith(".json") or "-words-" in a]
+    assert shared and len(shared) == len(set(shared))  # once per isolate
 
 
 # ---------- MCP before anything is published
@@ -650,11 +653,22 @@ def test_tools_explain_a_missing_site(runner, tmp_path, mode, name, arguments):
     assert out["isError"] is True and "published" in out["data"]["error"]
 
 
-def test_a_broken_data_file_is_a_tool_error(site, runner, tmp_path):
+@pytest.mark.parametrize("damage", ["{ broken", None])
+@pytest.mark.parametrize("mode", ["plain", "spa"])
+@pytest.mark.parametrize("files, name, arguments", [
+    ("records.json", "search_records", {}), ("record-words-*", "search_records", {"q": "voter"}), ("records-*", "search_records", {}),
+    ("stories.json", "search_coverage", {"query": "voter"}), ("story-words-*", "search_coverage", {"query": "voter"}),
+    ("story-links-*", "search_coverage", {"query": "https://example.com/liberty-daily/water-bill-farms"}),
+    ("stories-*", "search_coverage", {"query": "voter rule"})])
+def test_a_broken_or_missing_data_file_is_a_tool_error(site, runner, tmp_path, files, name, arguments, mode, damage):
+    """Never an empty answer, which would read as "no coverage found"."""
     copy = tmp_path / "site"
     shutil.copytree(site, copy)
-    (copy / "api/v1/research.json").write_text("{ broken")
-    assert tool(runner, copy, "search_records")["isError"] is True
+    broken = list((copy / "internal/search").glob(files))
+    assert broken
+    for f in broken:
+        f.unlink() if damage is None else f.write_text(damage)
+    assert tool(runner, copy, name, arguments, mode=mode)["isError"] is True
 
 
 def test_handshake_works_with_nothing_published(runner, tmp_path):

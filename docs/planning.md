@@ -431,13 +431,13 @@ Goal: journalists and researchers can use the data without asking.
 
 - **Built:** a versioned static JSON API, and a read-only remote MCP server (`functions/mcp.js`) with `get_edition`, `search_coverage`, `search_records` and `list_sources`. No accounts or keys. Documented in [`api.md`](api.md).
 - **Deployed:** the API and the MCP server answer on the live domain (checked 2026-11-15).
-- **Gaps:** no real MCP client has been tried against it. There's no rate limit, which the MCP spec requires and which needs a Cloudflare rule on the live domain. The free plan's 100,000 daily requests are shared with `/feed.xml`, so heavy MCP use could stop custom feeds.
+- **Gaps:** no real MCP client has been tried against it. There's no rate limit, which the MCP spec requires and which needs a Cloudflare rule on the live domain. On a new copy of the function, a first search took 1 to 6 ms in local tests, down from 14 to 315 ms. The free plan allows 10 ms of CPU, and the live figure hasn't been checked. The free plan's 100,000 daily requests are shared with `/feed.xml`, so heavy MCP use could stop custom feeds.
 - **Done when:** a real client works against the live server, and a rate limit is in place.
 
 ### O3. Research beyond 30 days ⬜ M
 
-- **Exists:** coverage lookup and records search over the last 30 days, in the browser.
-- **Gaps:** the index grows with every day, and all of it is downloaded to the page. Longer history needs a different approach. Word matching also misses paraphrased claims. The MCP function's first search on a fresh copy costs far more than the free plan's 10 ms CPU limit, because it parses and tokenizes the whole index, so it needs a smaller or pre-tokenized index.
+- **Exists:** coverage lookup and records search over the last 30 days, in the browser. The MCP server answers the same searches from small files split at export, so it no longer reads the whole index.
+- **Gaps:** the index grows with every day, and all of it is downloaded to the page. Longer history needs a different approach. Word matching also misses paraphrased claims. `research.json` would also pass Cloudflare's 25 MiB limit for one file on the way to 100 outlets (about 35 MiB on an invented 30 days at that size), and the deploy would then fail.
 - **Done when:** a reader can search the whole archive at a sensible download size.
 
 ### O4. Better grouping 🟡 M

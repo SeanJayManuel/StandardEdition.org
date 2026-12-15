@@ -52,6 +52,8 @@ const res = await fetch("https://example.org/api/v1/latest.json");
 const edition = await res.json();
 ```
 
+The site also has files under `/internal/`. They serve the MCP server, aren't part of this API, and can change or disappear at any time. `research.json` has the same stories and records.
+
 ### Edition files
 
 An edition file is the full public record of one day:
