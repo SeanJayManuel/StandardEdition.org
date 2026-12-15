@@ -1091,6 +1091,7 @@
     });
     box.addEventListener("focusout", function () { box.querySelector(".ticker-window").scrollLeft = 0; });
     box.hidden = false;
+    $("fred-notice").hidden = false;
   }
 
   // ---------- routing
