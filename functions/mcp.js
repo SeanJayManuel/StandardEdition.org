@@ -282,10 +282,10 @@ async function searchCoverage(args, env, origin) {
   const { plan, find, coverageContext } = globalThis.EditionCore.research;
   const [index, sources] = await need(env, origin, `${SEARCH}stories.json`, "/api/v1/sources.json");
   const asked = plan(args.query);
-  const [link, word] = await Promise.all([
-    lists(env, origin, "story-links", index.links, asked.link === null ? [] : [asked.link]),
-    lists(env, origin, "story-words", index.words, asked.words),
-  ]);
+  // A link's words only matter when no story cites it, so don't read both kinds of file at once.
+  const link = await lists(env, origin, "story-links", index.links, asked.link === null ? [] : [asked.link]);
+  const cited = asked.link !== null && link(asked.link).length > 0;
+  const word = await lists(env, origin, "story-words", index.words, cited ? [] : asked.words);
   const dates = index.dates.flatMap(([date, count]) => Array(count).fill(date));
   const found = find({ count: index.count, date: (i) => dates[i], link, word }, asked, { limit: args.limit || 5 });
   const stories = await rows(env, origin, "stories", index.a_file, found.matches.map((m) => m.at));
@@ -336,7 +336,7 @@ async function searchCoverage(args, env, origin) {
 
 async function searchRecords(args, env, origin) {
   const { recordPlan, findRecords } = globalThis.EditionCore.research;
-  const [index] = await need(env, origin, `${SEARCH}records.json`);
+  const [index] = await need(env, origin, `${SEARCH}records.json`, "/api/v1/sources.json");
   const word = await lists(env, origin, "record-words", index.words, recordPlan(args) || []);
   const found = findRecords({ count: index.count, word, item: (i) => index.kinds[index.kind[i]] }, args);
   const limit = args.limit || 20;

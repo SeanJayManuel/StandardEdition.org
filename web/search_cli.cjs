@@ -18,13 +18,16 @@
 require("./core.js");
 
 // Cloudflare's free plan allows 50 subrequests, and its docs don't say whether
-// reading our own files counts. These keep the worst request near 40:
-// coverage: 2 + 16 word files + 1 link file + 20 stories; records: 1 + 8 + 32.
+// reading our own files counts. These keep the worst request under it:
+//   claim or headline   2 + 16 word files + 1 link file + 20 stories = 39
+//   link we know        2 + 1 link file + 40 files of stories citing it = 43
+//   records             2 + 8 word files + 32 record files = 42
 const STORY_WORD_FILES = 16;
 const STORY_LINK_FILES = 16;
 const RECORD_WORD_FILES = 8;
 const RECORD_FILES = 32;
-const STORIES_A_FILE = 32;
+const STORY_FILES_A_LINK = 40; // a link's answer lists every story that cites it, with no limit
+const STORIES_A_FILE = 32; // more once a link would pass STORY_FILES_A_LINK
 const RECORDS_A_FILE = 32; // more once that would pass RECORD_FILES
 
 const NOTE = "Internal to the MCP server, and may change at any time. Use /api/v1/ instead; see /api/docs.md.";
@@ -82,12 +85,15 @@ function split(index) {
     if (!dates.length || dates[dates.length - 1][0] !== s.date) dates.push([s.date, 0]);
     dates[dates.length - 1][1] += 1;
   }
-  rows("stories", STORIES_A_FILE, index.stories.map((s) => ({
+  let storiesAFile = STORIES_A_FILE;
+  const spread = (at) => new Set(at.map((i) => Math.floor(i / storiesAFile))).size;
+  for (const at of stories.links().values()) while (spread(at) > STORY_FILES_A_LINK) storiesAFile *= 2;
+  rows("stories", storiesAFile, index.stories.map((s) => ({
     date: s.date, day: s.day, headline: s.headline, bullets: s.bullets,
     articles: s.articles.map((a) => ({ source_id: a.source_id, title: a.title, url: a.url })),
   })));
   files["stories.json"] = JSON.stringify({
-    note: NOTE, count: stories.count, a_file: STORIES_A_FILE, dates, editions, monitored: monitored.rows, sources: sources.rows,
+    note: NOTE, count: stories.count, a_file: storiesAFile, dates, editions, monitored: monitored.rows, sources: sources.rows,
     words: lists("story-words", STORY_WORD_FILES, stories.words()),
     links: lists("story-links", STORY_LINK_FILES, stories.links()),
   });

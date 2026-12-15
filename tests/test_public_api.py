@@ -671,6 +671,14 @@ def test_a_broken_or_missing_data_file_is_a_tool_error(site, runner, tmp_path, f
     assert tool(runner, copy, name, arguments, mode=mode)["isError"] is True
 
 
+@pytest.mark.parametrize("name, arguments", [("search_records", {}), ("search_coverage", {"query": "voter"})])
+def test_searches_need_the_source_list(site, runner, tmp_path, name, arguments):
+    copy = tmp_path / "site"
+    shutil.copytree(site, copy)
+    (copy / "api/v1/sources.json").unlink()
+    assert "published" in refused(runner, copy, name, arguments)
+
+
 def test_handshake_works_with_nothing_published(runner, tmp_path):
     assert one(runner, tmp_path, modern("server/discover"))["status"] == 200
     assert body(one(runner, tmp_path, modern("tools/list")))["result"]["tools"]

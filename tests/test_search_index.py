@@ -99,7 +99,12 @@ def test_answers_match_a_search_of_the_whole_index(tmp_path):
 
 def test_the_largest_searches_stay_within_the_subrequest_limit(tmp_path):
     """The free plan allows 50 a request. Each call here starts with nothing read."""
-    index, sources = synthetic(outlets=25, agencies=4, stories=40, records=60)
+    index, sources = synthetic(outlets=25, agencies=4, stories=60, records=60)
+    wordy = "-".join(sorted({w for s in index["stories"][:300] for w in s["headline"].lower().split()}))[:400]
+    daily, everywhere = f"https://agency.example/daily/{wordy}", f"https://agency.example/everywhere/{wordy}"
+    for n, s in enumerate(index["stories"]):  # one official page, cited once a day, and one cited all the time
+        for url in [daily] * (s["id"] == 7) + [everywhere] * (n % 30 == 0):
+            s["articles"].append({**s["articles"][0], "url": url})
     folder = publish(tmp_path / "site", index, sources)
     short = sorted({w for s in index["stories"] for w in s["headline"].lower().split() if len(w) == 3})
     everything = " ".join(short[:: max(1, len(short) // 120)])[:500]
@@ -107,10 +112,11 @@ def test_the_largest_searches_stay_within_the_subrequest_limit(tmp_path):
              ["search_coverage", {"query": "https://x.example/" + everything.replace(" ", "-")[:480], "limit": 20}],
              *[["search_coverage", {"query": w, "limit": 20}] for w in short[:8]],
              ["search_coverage", {"query": index["stories"][700]["headline"], "limit": 20}],
+             ["search_coverage", {"query": daily}], ["search_coverage", {"query": everywhere}],
              *[["search_records", {"q": w, "limit": 50}] for w in short[:8]], ["search_records", {}]]
     out = compare(folder, calls)
     assert out["different"] == []
-    assert 18 <= out["reads"] <= 41
+    assert 18 <= out["reads"] <= 43 < 50
     assert "/api/v1/research.json" not in out["paths"]  # the file that can't be read in 10 ms
     # Why that holds at any size: at most this many files of each kind can be asked for at once.
     names = [f.name for f in (folder / "internal/search").iterdir()]
