@@ -241,6 +241,34 @@
     return words.join(" ");
   }
 
+  // Who owns an outlet, linked to the page that says so. Editions from before
+  // owners were recorded have none, and nothing is shown for them.
+  function ownerLink(src) {
+    return el("a", { href: src.owner.url, target: "_blank", rel: "noopener", text: src.owner.name });
+  }
+  function ownerLine(src, dated) {
+    if (!src || !src.owner) return null;
+    return el("span", { className: "owner" }, ["Owner: ", ownerLink(src),
+      dated ? " " : null,
+      dated ? el("span", { className: "when", text: "(checked " + shortDate(src.owner.checked) + ")" }) : null]);
+  }
+  // Two outlets with one owner aren't two independent sources, so the story says so.
+  function sharedOwners(articles, sources) {
+    var groups = {}, order = [];
+    articles.forEach(function (a) {
+      var src = sources[a.source_id];
+      if (!src || src.type === "primary" || !src.owner) return;
+      var key = "owner " + src.owner.name;
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      if (groups[key].indexOf(src) < 0) groups[key].push(src);
+    });
+    return order.filter(function (key) { return groups[key].length > 1; }).map(function (key) {
+      var outlets = groups[key];
+      return el("p", { className: "shared-owner" }, [listWords(outlets.map(function (src) { return src.name; })) +
+        " have the same owner, ", ownerLink(outlets[0]), "."]);
+    });
+  }
+
   // A story's outlets, each side in its own column.
   function sideColumns(item) {
     var sides = outletsBySide(item.articles), said = sideSummaries(item);
@@ -254,6 +282,7 @@
           ? el("ul", {}, rows.map(function (a) {
               return el("li", {}, [el("span", { className: "who", text: D.sources[a.source_id].name +
                   (a.copy_of ? ", same report as " + sourceName(a.copy_of) : "") }),
+                ownerLine(D.sources[a.source_id]),
                 el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
             }))
           : el("p", { className: "none", text: C.coverageGap(item.score, prefs).unreadSides.indexOf(l) >= 0
@@ -565,24 +594,27 @@
     var wide = everyone.filter(function (x) { return x.score.leans.length === 3; });
     var box = $("outlet-list");
     box.innerHTML = "";
-    var groups = [["Left", "left"], ["Center", "center"], ["Right", "right"]];
+    var groups = [["Left", "left"], ["Center", "center"], ["Right", "right"], ["Unrated", "unrated"]];
     groups.forEach(function (g) {
       var ids = Object.keys(D.sources).filter(function (id) { return D.sources[id].type !== "primary" && D.sources[id].lean === g[1]; })
         .sort(function (a, b) { return D.sources[a].name.localeCompare(D.sources[b].name); });
       if (!ids.length) return;
-      var sh = el("section", { className: "sheet", "aria-label": g[0] + " outlets" }, [
-        el("div", { className: "sheet-head" }, [el("h2", { text: g[0] }), el("p", { text: plural(ids.length, "outlet", "outlets") })])
+      var rated = g[1] !== "unrated";
+      var sh = el("section", { className: "sheet" + (rated ? "" : " unrated"), "aria-label": g[0] + " outlets" }, [
+        el("div", { className: "sheet-head" }, [el("h2", { text: g[0] }), el("p", { text: plural(ids.length, "outlet", "outlets") +
+          (rated ? "" : " we haven't placed on the left, center or right") })])
       ]);
       ids.forEach(function (id) {
         function has(x) { return x.articles.some(function (a) { return a.source_id === id; }); }
         var covered = wide.filter(has);
         var missed = wide.filter(function (x) { return !has(x); });
-        var oneSided = everyone.filter(function (x) { return x.score.leans.length === 1 && has(x); });
+        var oneSided = rated ? everyone.filter(function (x) { return x.score.leans.length === 1 && has(x); }) : [];
         var total = everyone.filter(has).length;
         var pct = wide.length ? Math.round(100 * covered.length / wide.length) : 0;
         var row = el("div", { className: "outlet" }, [
           el("div", { className: "outlet-head" }, [el("h3", { text: D.sources[id].name }),
             el("span", { text: plural(total, "story", "stories") + " in today's edition" })]),
+          ownerLine(D.sources[id], true),
           wide.length ? el("div", { className: "ratio" }, [
             el("span", { className: "track lean-" + g[1], role: "img", "aria-label": pct + " percent" }, [el("i", { style: "width:" + pct + "%" })]),
             el("span", { text: "Covered " + covered.length + " of " + wide.length + " stories that every side covered" })
@@ -600,6 +632,7 @@
       });
       box.appendChild(sh);
     });
+    $("owner-note").hidden = !Object.keys(D.sources).some(function (id) { return D.sources[id].owner; });
   }
 
   function renderHow() {
@@ -936,7 +969,7 @@
     var who = el("section", { className: "sheet" }, [el("div", { className: "sheet-head" }, [
       el("h2", { text: said ? "What each side reported" : "Who covered it" }),
       said ? el("p", { text: "Each summary is written only from that side's outlets and checked against them." }) : null,
-      lines ? el("p", { text: lines }) : null])]);
+      lines ? el("p", { text: lines }) : null].concat(sharedOwners(item.articles, D.sources)))]);
     if (sc.outlets) who.appendChild(sideColumns(item));
     else who.appendChild(el("p", { className: "empty", text: item.articles.length ? "No coverage found in the feeds we read." : "You turned off every source for this story." }));
     var sides = outletsBySide(item.articles), inSide = [];
@@ -947,7 +980,7 @@
       who.appendChild(el("ul", { className: "sources" }, others.map(function (a) {
         var src = D.sources[a.source_id] || {};
         var what = src.type !== "primary" ? "unrated" : src.role === "record" ? "government record" : "government statement";
-        return el("li", {}, [el("span", { className: "who", text: (src.name || a.source_id) + ", " + what }),
+        return el("li", {}, [el("span", { className: "who", text: (src.name || a.source_id) + ", " + what }), ownerLine(src),
           el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
       })));
     }
@@ -1002,9 +1035,11 @@
       body.appendChild(el("p", { className: "hint", text: "Historical sources are shown as recorded for this edition. Today's reader settings do not change this snapshot." }));
       body.appendChild(el("ul", { className: "bullets" }, old.bullets.map(function (text) { return el("li", { text: text }); })));
       body.appendChild(el("h2", { text: "Original sources" }));
+      // Owners come only from that edition's own source list, never from today's.
+      if (context.known) sharedOwners(old.articles, context.sources).forEach(function (note) { body.appendChild(note); });
       body.appendChild(el("ul", { className: "sources" }, old.articles.map(function (a) {
         var src = context.sources[a.source_id] || {};
-        return el("li", {}, [el("span", { className: "who", text: src.name || a.source_id }),
+        return el("li", {}, [el("span", { className: "who", text: src.name || a.source_id }), context.known ? ownerLine(src) : null,
           el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
       })));
       say(old.headline);

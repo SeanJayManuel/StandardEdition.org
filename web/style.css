@@ -254,6 +254,9 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .outlet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .outlet-head h3 { font-family: var(--read); font-size: 19px; font-weight: 500; margin: 0; }
 .outlet-head span { font-size: 14px; color: var(--muted); }
+.owner { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.owner .when { white-space: nowrap; }
+.outlet .owner { margin-top: 4px; }
 .ratio { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 15px; }
 .track { flex: none; width: 120px; height: 8px; background: var(--line); overflow: hidden; }
 .track i { display: block; height: 100%; background: var(--lean, var(--ink)); }
@@ -529,6 +532,10 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   #all { column-count: 2; column-gap: 48px; }
   #all > .sheet { break-inside: avoid; margin-bottom: 32px; }
   #outlet-list { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  /* Unrated outlets sit under the three sides, side by side across the page. */
+  #outlet-list .unrated { grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 48px; }
+  #outlet-list .unrated .sheet-head { flex: 0 0 100%; }
+  #outlet-list .unrated .outlet { flex: 1 1 320px; border-top: 0; }
   /* Columns that fill independently, so a short block never waits for its neighbor. */
   #view-how-it-works, #view-your-feed, #view-ledger { display: block; column-count: 2; column-gap: 48px; }
   #view-how-it-works > .intro, #view-your-feed > .intro, #view-ledger > .intro { column-span: all; margin-bottom: 32px; }
