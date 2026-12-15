@@ -2,24 +2,23 @@
 
 This page lists what The Standard Edition is working on and what comes after. It isn't a complete list of everything happening in the project, and it has no dates. Plans change as we learn from real editions.
 
-Last updated: 2026-11-15.
+Last updated: 2026-12-14.
 
 ## Where the project is
 
 - The site is live at [standardedition.org](https://standardedition.org), with its first edition published on 2026-11-13.
-- It reads 25 outlets across left, center and right, along with federal records.
+- It reads 24 outlets across left, center and right, along with federal records.
 - Scheduled publishing is built but not switched on yet.
 
 ## Now
 
 - **Publish on a schedule.** Turn on the scheduled job so an edition goes out twice a day without anyone running it.
 - **Check real editions by hand.** Read a week of editions against their sources, and tune how articles are grouped into stories.
-- **Cite a rating for every outlet.** Each outlet's left, center or right label should point to a published rating. So far 13 of the 25 do. The rest are starting assumptions.
-- **Review feed terms.** Confirm each outlet's terms allow its feed to be read this way.
+- **Cite a rating for every outlet.** Each outlet's left, center or right label should point to a published rating. So far 12 of the 24 do. The rest are starting assumptions.
 
 ## Next
 
-- **More outlets.** Grow from 25 to 100 or more, with regional outlets first.
+- **More outlets.** Grow from 24 to 100 or more, with regional outlets first.
 - **Keeping ratings current.** Ratings are checked by hand today. Find a way to re-check them on a schedule that the rating services allow.
 - **Outlet ownership.** Show who owns each outlet, and say when two outlets in a story share an owner.
 - **Blind-spot page.** A page and a feed for stories only one side covered.
