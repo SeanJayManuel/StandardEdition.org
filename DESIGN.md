@@ -446,6 +446,7 @@ A slow scrolling ticker of the latest closes under the navigation, in Source San
 - **Sample edition:** a thin `--sheet` bar at the very top, in 14px text. Required on all invented content.
 - **Failed feeds or corrections:** a plain note at the top of Today, stating what happened and linking to the details.
 - **An old edition:** the same note, starting with "This edition is out of date." in bold, with a 3px `--ink` rule on its left. When a run fails, the last good edition stays up, and this note is the first thing readers see. It isn't amber: amber only marks a side that didn't run a story.
+- **A saved copy:** when the page opens without a connection, a bar like the sample one sits at the very top of every tab, in ink. It starts with "This is a saved copy." in bold, names the edition, says there may be a newer one, and offers "Try again." It replaces the out-of-date note, because a saved copy can't know whether a newer edition is out.
 
 ### Empty and error states
 
@@ -461,7 +462,7 @@ If an image is ever needed outside the edition, like a social preview, use the l
 
 **Icons:** prefer words. Where an icon is needed, use a simple 1.5px outline at 16 or 20px, and add a text label unless its meaning is universal. No emoji in the interface.
 
-**Favicon:** the S alone in `--ink` on white. **Social preview:** a 1200×630 image with the logo centered on white, with a rule and the tagline beneath. Both live in `web/brand/`, each with its HTML source, and need rendering again when the S is redrawn. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
+**Favicon and app icon:** the S alone in `--ink` on white. Android crops one version of the app icon to its own shape, so that one has a smaller S, inside the middle 80%. **Social preview:** a 1200×630 image with the logo centered on white, with a rule and the tagline beneath. Both live in `web/brand/`, each with its HTML source, and need rendering again when the S is redrawn. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
 
 ---
 

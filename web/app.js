@@ -24,6 +24,9 @@
   var lane = C.lane, scoreStory = C.scoreStory, select = C.select, spotlight = C.spotlight;
   var fromQuery = C.fromQuery, toQuery = C.toQuery;
 
+  // web/sw.js marks the copy it keeps, so the page knows when it opened from one.
+  var savedCopy = document.documentElement.hasAttribute("data-saved-copy");
+
   // What a settings link replaced, so the reader can go back to it.
   var replaced = null;
 
@@ -114,7 +117,9 @@
     var box = el("div", { className: "earlier", hidden: "", "aria-live": "polite" });
     var btn = el("button", { type: "button", className: "toggle earlier-toggle", "aria-expanded": "false", text: label });
     function say(text) { box.innerHTML = ""; box.appendChild(el("p", { className: "hint", text: text })); }
-    function unavailable() { say("Earlier days aren't available right now. Try again later."); }
+    function unavailable() {
+      say(savedCopy ? "Earlier days need a connection. They aren't part of the saved copy." : "Earlier days aren't available right now. Try again later.");
+    }
     function fill(idx) {
       var found = RS.earlier(idx, D.edition, s.id);
       if (!found) { unavailable(); return; }
@@ -442,7 +447,8 @@
     var box = $("notices"), sayNote = function (children) { box.appendChild(el("p", { className: "notice" }, children)); };
     box.innerHTML = "";
     var age = Math.floor((Date.now() - new Date(D.edition + "T12:00:00Z").getTime()) / 86400000);
-    if (!D.sample && age >= 2) {
+    // A saved copy can't know whether a newer edition is out, so its own note covers this.
+    if (!D.sample && !savedCopy && age >= 2) {
       // A missed run leaves the last good edition up, marked as out of date.
       box.appendChild(el("p", { className: "notice notice-stale", role: "status" },
         [el("strong", { text: "This edition is out of date." }), " It's the edition of " + longDate(D.edition) + ". A newer one hasn't been published yet."]));
@@ -462,6 +468,17 @@
       });
       sayNote(["This link replaced the settings saved in this browser. ", undo]);
     }
+  }
+
+  // Above every tab, because any of them can be opened from a saved copy.
+  function renderSavedNote() {
+    var box = $("saved-note");
+    if (!savedCopy) return;
+    var retry = el("button", { type: "button", className: "toggle", text: "Try again" });
+    retry.addEventListener("click", function () { location.reload(); });
+    [el("strong", { text: "This is a saved copy." }), " We couldn't reach the site, so this is the last edition saved on this device, from " +
+      longDate(D.edition) + ". There may be a newer one. ", retry].forEach(function (c) { box.append(c); });
+    box.hidden = false;
   }
 
   function renderToday(res) {
@@ -706,6 +723,8 @@
   var RS = window.EditionCore.research;
   var researchIndex = D.research || null;
   var researchLoading = null;
+  var NO_RESEARCH = savedCopy ? "This needs a connection. The saved copy doesn't include the last 30 days of research data."
+    : "The research data didn't load. Check your connection and try again.";
 
   function loadResearch() {
     if (researchIndex) return Promise.resolve(researchIndex);
@@ -844,7 +863,7 @@
       out.appendChild(el("p", { className: "hint", text: "Matches are found by shared words, so check that each one is really about your claim." }));
     }, function () {
       out.innerHTML = "";
-      out.appendChild(el("p", { className: "empty-note", text: "The research data didn't load. Check your connection and try again." }));
+      out.appendChild(el("p", { className: "empty-note", text: NO_RESEARCH }));
     });
   }
 
@@ -879,7 +898,7 @@
                     : el("span", { className: "status" }, [el("span", { className: "badge none", text: "No coverage found in our feeds" })])
         ]));
       });
-    }, function () { count.textContent = "The records didn't load. Check your connection and try again."; });
+    }, function () { count.textContent = savedCopy ? NO_RESEARCH : "The records didn't load. Check your connection and try again."; });
   }
 
   // ---------- the story page
@@ -970,10 +989,11 @@
     var body = $("story-page");
     // The reader may have moved on while this loaded.
     function stillHere() { return location.hash === "#story-" + id; }
-    function missing() {
+    function missing(failed) {
       if (!stillHere()) return;
-      $("story-title").textContent = "This story isn't available";
-      $("story-note").textContent = "Try Past editions to browse the available archive.";
+      $("story-title").textContent = failed ? "This story didn't load" : "This story isn't available";
+      $("story-note").textContent = failed ? "It isn't part of the edition on this page. Check your connection and try again."
+        : "Try Past editions to browse the available archive.";
       document.title = $("story-title").textContent + " | The Standard Edition";
       say($("story-title").textContent + ". " + $("story-note").textContent);
     }
@@ -1238,6 +1258,7 @@
     mail.appendChild(document.createTextNode("."));
     mail.hidden = false;
   }
+  renderSavedNote();
   renderNotices();
   renderHealth();
   renderLedger();
@@ -1247,4 +1268,21 @@
   renderOutlets();
   update();
   route();
+
+  // Keeps the last edition readable offline (web/sw.js). The page works the same
+  // without it: where it's missing or blocked, like a local preview, nothing happens.
+  try {
+    if (window.self === window.top && navigator.serviceWorker) {
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(function () {});
+    }
+  } catch (e) { /* blocked by the browser */ }
+  // Installing is up to the reader. This stops Chrome on Android from suggesting it.
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
+  // An installed site has no reload button, and a phone can reopen it on the page
+  // from yesterday. After a few hours away, coming back loads the current edition.
+  var opened = Date.now();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && Date.now() - opened > 4 * 3600000 && navigator.serviceWorker && navigator.serviceWorker.controller &&
+        window.matchMedia("(display-mode: standalone)").matches) location.reload();
+  });
 })();

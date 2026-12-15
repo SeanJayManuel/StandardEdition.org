@@ -32,6 +32,14 @@ python -m http.server 8001 --directory site
 
 A plain file server cannot execute Cloudflare functions; `--static-feed` intentionally produces only the default RSS feed. Use the local FastAPI preview for custom RSS behavior. Do not mistake a successful static preview for validation of deployed edge functions.
 
+### The offline copy
+
+The exported site includes a service worker (`sw.js`), which keeps the last edition the browser loaded. `web/sw.js` is its source, and the exporter fills in its version and file list. To test it, serve an export on localhost, load the page, stop the server and reload. The page should open with a "This is a saved copy" bar.
+
+The FastAPI preview has no worker, and the page works the same without one. A worker you picked up on one localhost port stays there until you clear that site's data. It only shows when nothing is running on the port.
+
+`npm run check` runs the worker in Node with stand-ins for the browser's cache and network. It doesn't replace a real browser, or installing on a phone.
+
 ## Configuration
 
 Environment variables are read from the process. `.env` files are ignored by Git but are **not automatically loaded**. Use shell exports or your process manager. Keep secrets out of commands committed to the repo, logs, fixtures, screenshots, and PR descriptions. README lists public configuration names; `npm run lint` checks them against the implementation.

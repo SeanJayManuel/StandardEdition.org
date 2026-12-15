@@ -34,6 +34,10 @@ BASE_URL = os.environ.get("SE_BASE_URL", "http://localhost:8000").rstrip("/")
 # Where the code lives (linked from the page).
 REPO_URL = os.environ.get("SE_REPO_URL", "https://github.com/SeanJayManuel/StandardEdition.org")
 
+# Whether the site keeps an offline copy of the last edition (web/sw.js). False
+# publishes web/sw-withdraw.js instead, which removes it from readers' browsers.
+OFFLINE_COPY = True
+
 # A private way to reach us, shown on the About page. Empty until the mailbox works.
 CONTACT_EMAIL = os.environ.get("SE_CONTACT_EMAIL", "")
 

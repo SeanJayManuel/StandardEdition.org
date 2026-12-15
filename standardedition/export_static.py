@@ -26,7 +26,8 @@ from .db import connect
 from .edition import Edition, NoEdition
 from .reader import feeds
 from .render import (load_corrections, render_page, render_archived_story,
-                     render_archived_edition, render_archive_index, story_path)
+                     render_archived_edition, render_archive_index, render_offline,
+                     render_service_worker, story_path)
 from .sources import load_sources
 from .topics import TOPICS
 
@@ -104,14 +105,28 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base_url}/sitemap.xml\n")
     written += [archive_index, out / "story-index.json", out / "sitemap.xml", out / "robots.txt"]
 
-    # The favicon and the image a shared link previews with.
+    # The icons, the web app manifest and the image a shared link previews with.
     (out / "brand").mkdir(exist_ok=True)
     for f in sorted(BRAND.rglob("*")):
-        if f.is_file() and f.suffix in {".png", ".woff2", ".woff", ".txt"}:
+        if f.is_file() and f.suffix in {".png", ".woff2", ".woff", ".txt", ".webmanifest"}:
             target = out / "brand" / f.relative_to(BRAND)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, target)
             written.append(target)
+
+    # The last edition a reader opened stays readable without a connection.
+    offline = out / "offline" / "index.html"
+    offline.parent.mkdir(exist_ok=True)
+    offline.write_text(render_offline(base_url))
+    saved = {"/offline/": offline.read_bytes()}
+    for f in [out / "brand" / "favicon.png", *sorted((out / "brand" / "fonts").glob("*.woff"))]:
+        saved["/" + f.relative_to(out).as_posix()] = f.read_bytes()
+    (out / "sw.js").write_text(render_service_worker(saved) if config.OFFLINE_COPY
+                               else (config.ROOT / "web" / "sw-withdraw.js").read_text())
+    # A cached worker would delay a fix, so nothing between the site and the browser may keep it.
+    with (out / "_headers").open("a") as headers:
+        headers.write("/sw.js\n  Cache-Control: no-store\n")
+    written += [offline, out / "sw.js"]
 
     if cname:  # GitHub Pages custom domain
         (out / "CNAME").write_text(cname.strip() + "\n")

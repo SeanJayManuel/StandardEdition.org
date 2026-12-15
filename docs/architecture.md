@@ -10,6 +10,7 @@ The product publishes a daily edition. Build-time Python work produces static fi
 | Writing | Generate summaries, validate output, retain verification evidence | `rewrite.py` |
 | Publication | Archive complete editions, export HTML/data/feeds | `pipeline.py`, `export_static.py`, `render.py`, `public_api.py` |
 | Reader | Settings, selection, routing, and accessible presentation | `web/core.js`, `web/app.js`, `web/index.html`, `web/style.css` |
+| Offline copy | Keeps the last edition a reader opened, for when there's no connection. Network first, and never handles feeds, `/mcp`, `/api/` or `/archive/` | `web/sw.js`, `web/brand/site.webmanifest`, filled in by `render.py` |
 | Research | Searchable record/story index and historical source context | `research.py`, `web/core.js`, `functions/mcp.js` |
 | Edge | Read published data to serve custom feeds and MCP | `functions/` |
 
