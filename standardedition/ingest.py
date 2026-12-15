@@ -1,7 +1,7 @@
 """Fetch articles from news RSS feeds and straight from government sources.
 
 Fetchers (set per source in sources.yaml with `fetcher:`):
-  rss               any RSS/Atom feed (news outlets, White House, Department of War, govinfo)
+  rss               any RSS/Atom feed (news outlets, White House, govinfo)
   federal_register  Federal Register API, no key needed; filter by document type and significance
   congress          Congress.gov API, needs a free key in CONGRESS_API_KEY (api.congress.gov/sign-up);
                     keeps only bills with a meaningful action (passed, signed, vetoed...)

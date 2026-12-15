@@ -54,7 +54,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L1. Accounts, hosting and secrets 🟡 S
 
 - **Built:** the Cloudflare Pages project, the domain, and the nightly workflow's deploy step. The site is live.
-- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-11-15).
+- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-12-14). The live site is still the first version, published by hand on 2026-11-13, so it reads 11 outlets and has nothing merged since.
 - **Needs a person:** create the keys and add them in the repository's Actions secrets. Never paste a key into an issue, a pull request or a chat.
 - **Done when:** a manual run of the nightly workflow builds and deploys an edition.
 
@@ -71,11 +71,11 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 
 ### L4. Verify every live source 🟡 S
 
-- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-11-05: 14 of 16 sources work.
+- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-12-14: all 25 outlets work, and so do the White House and both Federal Register sources. Congress.gov wasn't checked, because that run had no key.
 - **Gaps:**
   - `wsj-world` was removed on 2026-11-13: its newest item was from January 2025. Dow Jones's new feed may be for personal use only.
   - CBC News (World) was tried on 2026-11-13 and left off: it closes the connection for our user agent, though it answers browsers.
-  - `war-department-releases` returns 403 Access Denied to our requests. It may behave differently from GitHub, which is unknown.
+  - `war-department-releases` was removed on 2026-12-14: it has refused our requests with 403 Access Denied since at least 2026-11-05, and it refuses browsers' user agents too. It was a statement, so it never counted toward a score. Add it back if the feed opens up.
   - Each official source's `max_items` cap is a guess.
 - **Done when:** every source reports healthy or is removed, with the reason in the commit.
 
@@ -203,8 +203,9 @@ So today a three-outlet story on the left is dropped and the same story on the r
 ### T4. A public way to challenge decisions 🟡 S
 
 - **Exists:** issue forms for proposing a source, challenging a label, reporting a wrong story and suggesting a rubric change, linked from How it works.
-- **Gaps:** the `source`, `label`, `correction` and `rubric` labels need creating on GitHub. Filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
-- **Done when:** the labels exist and there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
+- **Built (2026-12-14):** the `source`, `label`, `correction` and `rubric` labels the forms apply.
+- **Gaps:** filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
+- **Done when:** there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
 
 ### T5. Checkable summaries 🟡 M
 
