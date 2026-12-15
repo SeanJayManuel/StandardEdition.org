@@ -27,7 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import config, db, ledger, rubric
@@ -114,7 +114,7 @@ def _record_coverage(clusters: list[list[Article]], sources: dict) -> dict:
 def sources_from_records(records: dict) -> dict[str, Source]:
     """A historical display snapshot, never used to fetch current feeds."""
     return {sid: Source(id=sid, url="", **{k: v for k, v in item.items()
-            if k in {"name", "lean", "type", "role", "weight", "ratings", "rating_sources"}})
+            if k in {"name", "lean", "type", "role", "weight", "ratings", "rating_sources", "owner"}})
             for sid, item in records.items()}
 
 
@@ -152,7 +152,10 @@ class Edition:
             raise NoEdition(f"No edition for {date}")
         snapshot, down = db.load_extra(conn, date, "sources"), db.load_extra(conn, date, "feeds_down")
         stories, marks = db.load_edition(conn, date), db.load_extra(conn, date, "reposts")
-        return cls(date, stories, sources_from_records(snapshot) if snapshot is not None else sources,
+        # Today's owners say nothing about an edition that kept no source list.
+        outlets = sources_from_records(snapshot) if snapshot is not None else \
+            {sid: replace(s, owner=None) for sid, s in sources.items()}
+        return cls(date, stories, outlets,
                    db.load_extra(conn, date, "markets", []), down or [],
                    db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None,
                    updated_at=db.load_extra(conn, date, "updated_at"),

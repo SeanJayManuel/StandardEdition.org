@@ -47,13 +47,44 @@ class Source:
     ratings: dict = field(default_factory=dict, hash=False, compare=False)  # rater -> label
     # rater -> {"url", "checked"}: the rating page, and the day it was read there.
     rating_sources: dict = field(default_factory=dict, hash=False, compare=False)
+    # {"name", "url", "checked"}: who owns the outlet, and where that was read.
+    # Shown to readers and nothing else: it never reaches the lean, weight or score.
+    owner: dict | None = field(default=None, hash=False, compare=False)
     weight: float = 1.0           # coverage weight; balances sides with more outlets on the list
     params: dict = field(default_factory=dict, hash=False, compare=False)
 
     def record(self) -> dict:
         """What's published about a source, on the page and in edition files."""
         return {"name": self.name, "lean": self.lean, "type": self.type, "role": self.role,
-                "weight": self.weight, "ratings": self.ratings, "rating_sources": self.rating_sources}
+                "weight": self.weight, "ratings": self.ratings, "rating_sources": self.rating_sources,
+                "owner": self.owner}
+
+
+def read_evidence(what: str, page: str, value: dict) -> dict:
+    """The page a fact was read on and the day, both required."""
+    url, checked = str(value.get("url") or ""), str(value.get("checked") or "")
+    if not url.startswith("https://"):
+        raise ValueError(f"{what} needs the https address of {page}")
+    try:
+        date.fromisoformat(checked)
+    except ValueError:
+        raise ValueError(f"{what} needs the date it was checked, as YYYY-MM-DD") from None
+    return {"url": url, "checked": checked}
+
+
+def read_owner(source_id: str, raw) -> dict | None:
+    """An outlet's owner, with the page that says so and the day it was checked:
+
+        owner: {name: Example Media, url: https://..., checked: 2026-12-14}
+
+    docs/labeling.md says which level of owner to record. Two outlets share an
+    owner when these names match exactly."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not str(raw.get("name") or "").strip():
+        raise ValueError(f"{source_id}: owner needs a name, a url and the date it was checked")
+    return {"name": str(raw["name"]).strip(),
+            **read_evidence(f"{source_id}: owner", "the page that names the owner", raw)}
 
 
 def read_ratings(source_id: str, raw: dict) -> tuple[dict, dict]:
@@ -71,14 +102,7 @@ def read_ratings(source_id: str, raw: dict) -> tuple[dict, dict]:
             raise ValueError(f"{source_id}: rating {rater}={label!r} must be one of {list(RATING_SCALE)}")
         labels[rater] = label
         if isinstance(value, dict):
-            url, checked = str(value.get("url") or ""), str(value.get("checked") or "")
-            if not url.startswith("https://"):
-                raise ValueError(f"{source_id}: rating {rater} needs the https address of its rating page")
-            try:
-                date.fromisoformat(checked)
-            except ValueError:
-                raise ValueError(f"{source_id}: rating {rater} needs the date it was checked, as YYYY-MM-DD") from None
-            cited[rater] = {"url": url, "checked": checked}
+            cited[rater] = read_evidence(f"{source_id}: rating {rater}", "its rating page", value)
     return labels, cited
 
 
@@ -101,6 +125,7 @@ def load_sources(path: Path) -> dict[str, Source]:
             role=(raw.get("role") or "statement") if raw.get("type") == "primary" else None,
             ratings=ratings,
             rating_sources=rating_sources,
+            owner=read_owner(raw["id"], raw.get("owner")),
         )
         if src.lean not in LEANS:
             raise ValueError(f"{src.id}: unknown lean {src.lean!r} (use one of {LEANS})")
@@ -108,6 +133,8 @@ def load_sources(path: Path) -> dict[str, Source]:
             raise ValueError(f"{src.id}: unknown type {src.type!r} (use one of {TYPES})")
         if src.fetcher not in FETCHERS:
             raise ValueError(f"{src.id}: unknown fetcher {src.fetcher!r} (use one of {FETCHERS})")
+        if src.owner and src.type == "primary":
+            raise ValueError(f"{src.id}: owners are recorded for news outlets, not official sources")
         if src.role is not None and src.role not in ROLES:
             raise ValueError(f"{src.id}: unknown role {src.role!r} (use one of {ROLES})")
         if src.id in out:

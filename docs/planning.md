@@ -235,15 +235,15 @@ The thesis rests on sources agreeing independently, so agreement should only cou
 
 - **Exists:** a fact is stated plainly when two outlets agree, and the outlets' leans are counted across the spectrum.
 - **Built (2026-11-05):** `standardedition/reposts.py` finds articles that repeat another outlet's report. The story page says so, each edition file records it, and the writer is told a repeat isn't a second source.
-- **Gaps:** repeats still count toward a story's score, because changing that is a rubric change. Detection only compares headlines and feed snippets, and it hasn't been measured on real wire copy. Outlets with the same owner still count separately: The Hill and NewsNation are both owned by Nexstar. That needs ownership data (T8).
+- **Gaps:** repeats still count toward a story's score, because changing that is a rubric change. Detection only compares headlines and feed snippets, and it hasn't been measured on real wire copy. Outlets with the same owner still count separately. The story page now says when they share one, as The Hill and NewsNation do (T8), but the score doesn't change.
 - **Done when:** a fact repeated from one wire report counts as one source in the score, and so do two outlets with one owner.
 
-### T8. Who owns each outlet ⬜ M
+### T8. Who owns each outlet 🟡 M
 
 Readers of commercial comparison sites can see who owns an outlet. It also fixes a gap here: two outlets with one owner aren't two independent sources (T7).
 
-- **Exists:** nothing. `sources.yaml` has no owner field.
-- **Gaps:** an `owner` field for each outlet, with a source and the date checked, as labels have. Wikidata publishes ownership under an open license and is the likely first source, but its entries need checking by hand. Then the Outlets tab and each story page can show the owner, and a story can say when its outlets share one.
+- **Built (2026-12-14):** 21 of the 24 outlets have an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
+- **Gaps:** UPI, The Washington Times and National Review have no owner yet, because their pages refuse automated requests and need opening by hand. The other owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
 - **Rule:** ownership is shown as a fact with its source. It never changes an outlet's lean label.
 - **Done when:** every outlet shows its owner and where that came from, and a story says when two of its outlets share an owner.
 

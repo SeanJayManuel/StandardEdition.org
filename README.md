@@ -335,6 +335,10 @@ which the export writes next to the page.
   Its lean becomes their average. The site shows each rater, linked to its
   rating page with the day it was checked. Fill these in from each service's
   current published rating (see [labeling](docs/labeling.md)).
+- **Outlet ownership.** Each outlet lists its owner, linked to the page that
+  says so with the day it was checked. A story says when its outlets share an
+  owner. Ownership never changes a lean label or a score (see
+  [labeling](docs/labeling.md#who-owns-each-outlet)).
 - **Fact check.** Every bullet is checked against its sources before
   publishing: numbers must appear in the sources, and with an API key a second
   model call confirms each bullet. Removed bullets are logged with the reason

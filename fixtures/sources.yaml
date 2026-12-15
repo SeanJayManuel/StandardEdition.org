@@ -1,14 +1,23 @@
-# Invented outlets for the demo edition. Not real publications.
+# Invented outlets for the demo edition. Not real publications, and not real owners.
+# Global Report has no owner on purpose, to show an outlet we couldn't verify.
 sources:
-  - {id: northside-tribune, name: Northside Tribune, url: fixture, lean: left, type: national}
-  - {id: metro-ledger, name: Metro Ledger, url: fixture, lean: left, type: national}
-  - {id: bay-chronicle, name: Bay Chronicle, url: fixture, lean: left, type: regional}
-  - {id: capital-wire, name: Capital Wire, url: fixture, lean: center, type: wire}
-  - {id: national-courier, name: National Courier, url: fixture, lean: center, type: national}
+  - {id: northside-tribune, name: Northside Tribune, url: fixture, lean: left, type: national,
+     owner: {name: Northside Community Trust, url: 'https://example.org/owners/northside-tribune', checked: 2026-11-01}}
+  - {id: metro-ledger, name: Metro Ledger, url: fixture, lean: left, type: national,
+     owner: {name: Ledger Holdings, url: 'https://example.org/owners/metro-ledger', checked: 2026-11-01}}
+  - {id: bay-chronicle, name: Bay Chronicle, url: fixture, lean: left, type: regional,
+     owner: {name: Bay Chronicle Foundation, url: 'https://example.org/owners/bay-chronicle', checked: 2026-11-01}}
+  - {id: capital-wire, name: Capital Wire, url: fixture, lean: center, type: wire,
+     owner: {name: Meridian Press Group, url: 'https://example.org/owners/capital-wire', checked: 2026-11-01}}
+  - {id: national-courier, name: National Courier, url: fixture, lean: center, type: national,
+     owner: {name: Meridian Press Group, url: 'https://example.org/owners/national-courier', checked: 2026-11-01}}
   - {id: global-report, name: Global Report, url: fixture, lean: center, type: international}
-  - {id: heartland-post, name: Heartland Post, url: fixture, lean: right, type: national}
-  - {id: liberty-daily, name: Liberty Daily, url: fixture, lean: right, type: national}
-  - {id: prairie-gazette, name: Prairie Gazette, url: fixture, lean: right, type: regional}
+  - {id: heartland-post, name: Heartland Post, url: fixture, lean: right, type: national,
+     owner: {name: Heartland Media Company, url: 'https://example.org/owners/heartland-post', checked: 2026-11-01}}
+  - {id: liberty-daily, name: Liberty Daily, url: fixture, lean: right, type: national,
+     owner: {name: "Liberty Daily, Inc.", url: 'https://example.org/owners/liberty-daily', checked: 2026-11-01}}
+  - {id: prairie-gazette, name: Prairie Gazette, url: fixture, lean: right, type: regional,
+     owner: {name: Prairie Gazette Cooperative, url: 'https://example.org/owners/prairie-gazette', checked: 2026-11-01}}
   - {id: westmark-legislature, role: record, name: Westmark Legislature, url: fixture, lean: unrated, type: primary, topic: states}
   - {id: rules-register, role: record, name: Westmark Rules Register, url: fixture, lean: unrated, type: primary, topic: states}
   - {id: westmark-courts, role: record, name: Westmark Court Opinions, url: fixture, lean: unrated, type: primary, topic: states}

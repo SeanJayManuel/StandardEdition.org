@@ -119,6 +119,13 @@ async function main() {
     storyHeads: texts("#story-page h2"),
     storyLines: texts("#story-page .sheet-head p"),
     storySides: texts("#story-page .side-col .who"),
+    outlets: [...document.querySelectorAll("#outlet-list .outlet")].map((n) => ({
+      name: text(n.querySelector("h3")), group: text(n.closest(".sheet").querySelector("h2")),
+      owner: text(n.querySelector(".owner")), link: n.querySelector(".owner a") && n.querySelector(".owner a").href,
+      labels: [...n.querySelectorAll(".label")].map((x) => x.textContent) })),
+    ownerNote: !byId("owner-note").hidden,
+    storyOwners: texts("#story-page .owner"),
+    sharedOwners: texts("#story-page .shared-owner"),
     wrongLink: document.querySelector("#story-page .story-wrong a") && document.querySelector("#story-page .story-wrong a").href,
     relatedLinks: document.querySelectorAll("#story-page .related a").length,
     plates: document.querySelectorAll("#view-today .plate").length,

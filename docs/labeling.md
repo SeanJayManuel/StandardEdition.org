@@ -10,6 +10,7 @@ Each source in `sources.yaml` lists:
 - **Type:** `wire`, `national`, `regional`, `international`, or `primary` (an official government source)
 - **Lean:** `left`, `center`, `right`, or `unrated`
 - **Role** (official sources only): `record` or `statement`. See [ranking](ranking.md).
+- **Owner** (news outlets): who owns it, with the page that says so and the day it was checked. See [below](#who-owns-each-outlet).
 
 ## Where lean labels come from
 
@@ -38,6 +39,31 @@ Sources without cited `ratings` carry a hand-set `lean`; these labels are provis
 
 **Unrated** outlets count toward a story's coverage but not its breadth.
 
+## Who owns each outlet
+
+```yaml
+- id: example
+  owner: {name: Example Media Group, url: https://example.org/about, checked: 2026-12-14}
+```
+
+An owner without a name, an https address and a date is rejected. An outlet whose owner can't be confirmed has no `owner`, and the site shows none.
+
+**The rule:** record the highest company or organization that the outlet or its parent names as owner on its own pages, and stop there.
+
+- **Large shareholders, controlling families and founders aren't recorded.** Fox News is listed under Fox Corporation and the New York Post under News Corp. They are separate public companies, so the site doesn't say they share an owner, even though [one Murdoch family company leads the voting in both](https://www.businesswire.com/news/home/20250908174511/en).
+- **Subsidiaries are passed over for the parent.** The Hill and NewsNation are both listed under Nexstar Media Group, so a story that both ran says they have the same owner. The Oregonian is listed under Advance, not Advance Local, and the Washington Examiner under The Anschutz Corporation, not Clarity Media Group.
+- **A person is recorded only when the outlet names a person as its owner.** The Washington Post says it is owned by Jeff Bezos.
+- **An outlet with no parent shows the organization that runs it.** This covers NPR, the BBC, DW and The Dispatch.
+- **Funding isn't ownership.** A government or a donor that pays for an outlet isn't its owner for that reason. Al Jazeera English is listed under Al Jazeera Media Network, which says it isn't owned by Qatar, the state that funds it.
+- **A state that owns the parent is recorded only if those pages name it.** France 24 is listed under France Médias Monde. [The French state owns that group](https://statemediamonitor.com/2026/09/france-medias-monde-fmm/), but the group's own pages that we read don't say so, and the entry stops there.
+- **A nonprofit or church that owns an outlet is its owner.** Reason is listed under Reason Foundation, and The Christian Science Monitor under The First Church of Christ, Scientist.
+
+Cite the outlet's own page or its parent's when there is one. Wikidata is a good place to start, but its entries go out of date, so don't cite it alone.
+
+Two outlets share an owner when their owner names match exactly, so copy the name from the other entry. When a story was covered by outlets with one owner, its page says so.
+
+Ownership is shown as a fact with its source. It never changes a lean label, a weight, a score or how stories are grouped. Each edition file keeps the owners recorded that day, and editions from before this field show none. Check owners when labels are reviewed, and change `checked` only when someone has opened the page again.
+
 ## Balance weighting
 
 The source list will rarely have the same number of outlets on each side. So that no side counts more just because it has more outlets listed, rated outlets are weighted so each side adds up to the same total.
@@ -50,7 +76,8 @@ Use the [source form](https://github.com/SeanJayManuel/StandardEdition.org/issue
 
 1. Why the source should be included (or removed)
 2. Where its lean label comes from, with links to the ratings
-3. That `python -m standardedition.pipeline check-feeds` reports its feed as healthy
+3. Who owns it, with a link to the page that says so
+4. That `python -m standardedition.pipeline check-feeds` reports its feed as healthy
 
 ## Known gaps
 

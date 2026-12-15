@@ -100,14 +100,38 @@ def _escape(value) -> str:
     return html.escape(str(value), quote=True)
 
 
-def _source_link(article: dict, sources: dict) -> str:
+def _owner_link(source: dict) -> str:
+    owner = source["owner"]
+    if not str(owner.get("url", "")).startswith("https://"):
+        return _escape(owner["name"])
+    return f'<a href="{_escape(owner["url"])}" rel="noopener">{_escape(owner["name"])}</a>'
+
+
+def _shared_owners(articles: list[dict], sources: dict) -> str:
+    """Say when a story's outlets have one owner, from that edition's own source
+    list. Editions from before owners were recorded say nothing."""
+    owned: dict[str, dict[str, dict]] = {}
+    for a in articles:
+        source = sources.get(a.get("source_id"), {})
+        if source.get("owner") and source.get("type") != "primary":
+            owned.setdefault(source["owner"]["name"], {})[a["source_id"]] = source
+    notes = []
+    for outlets in owned.values():
+        if len(outlets) > 1:
+            *first, last = [_escape(s["name"]) for s in outlets.values()]
+            notes.append(f'<p>{", ".join(first)} and {last} have the same owner, {_owner_link(next(iter(outlets.values())))}.</p>')
+    return "".join(notes)
+
+
+def _source_link(article: dict, sources: dict, owners: bool = False) -> str:
     from urllib.parse import urlsplit
     title = _escape(article.get("title", "Source"))
     url = article.get("url", "")
     if urlsplit(url).scheme in {"http", "https"}:
         title = f'<a href="{_escape(url)}" rel="noopener">{title}</a>'
     source = sources.get(article.get("source_id"), {})
-    return f'<li>{title} <span class="hint">— {_escape(source.get("name", article.get("source_id", "Unknown source")))}</span></li>'
+    owner = f'<span class="owner">Owner: {_owner_link(source)}</span>' if owners and source.get("owner") else ""
+    return f'<li>{title} <span class="hint">— {_escape(source.get("name", article.get("source_id", "Unknown source")))}</span>{owner}</li>'
 
 
 def _document(title: str, description: str, path: str, body: str, base_url: str, wide: bool = False) -> str:
@@ -207,8 +231,9 @@ def _story_body(snapshot: dict, story: dict) -> str:
         parts.append('</section>')
     else:
         parts.append('<p class="hint">Claim-level source evidence was not recorded for this edition.</p>')
-    parts.append('<section><h2>Original reporting and records</h2><ul>' + ''.join(
-        _source_link(a, sources) for a in _snapshot_articles(snapshot, story)) + '</ul></section>')
+    articles = _snapshot_articles(snapshot, story)
+    parts.append('<section><h2>Original reporting and records</h2>' + _shared_owners(articles, sources) + '<ul>' + ''.join(
+        _source_link(a, sources, owners=True) for a in articles) + '</ul></section>')
     parts.append('<p class="hint">Coverage describes the feeds monitored for this edition, not everything an outlet published. Labels reflect that edition’s source list.</p>')
     down = snapshot.get("feeds_down", [])
     if down:
