@@ -231,4 +231,4 @@ def test_demo_edition_has_ticker(tmp_path):
     db = tmp_path / "t.db"
     pipeline_main(["run", "--fixtures", "--mock-llm", "--date", "2026-11-04", "--db", str(db)])
     ticker = load_extra(connect(db), "2026-11-04", "markets")
-    assert len(ticker) == len(markets.load_series()) and ticker[0]["label"] == "S&P 500"
+    assert len(ticker) == len(markets.load_series()) and "SP500" not in [t["id"] for t in ticker]
