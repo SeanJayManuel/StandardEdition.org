@@ -94,7 +94,7 @@ def test_edition_json_carries_what_the_page_needs(site):
     assert data["edition"] == DATE and data["sample"] is True and data["base_url"] == BASE
     assert data["data_url"] == f"{BASE}/archive/{DATE}.json"
     assert data["research_url"] == "research.json" and data["research"] is None
-    assert len(data["markets"]) == 7 and len(data["stories"]) == 17
+    assert len(data["markets"]) == 4 and len(data["stories"]) == 17
     assert all(s["id"] for s in data["stories"])
     assert json.loads((site / "archive" / f"{DATE}.json").read_text())["stories"][0]["id"] == data["stories"][0]["id"]
     assert set(data["rubric"]) == {"version", "weights", "thresholds", "coverage_cap", "min_outlets", "spotlight",
@@ -162,7 +162,8 @@ def test_page_renders_the_edition(site):
     page = open_page(site, f"{BASE}/")
     assert page["errors"] == []
     assert page["lede"].startswith("Five stories today.") and page["spotlight"] == 5
-    assert page["ticker"] == 14 and page["dataLink"]
+    assert page["ticker"] == 8 and page["dataLink"]
+    assert "uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis." in page["fredNotice"]
     assert page["feedUrl"] == f"{BASE}/feed.xml?threshold=strict"
 
 
@@ -514,6 +515,12 @@ def test_a_market_value_that_lags_shows_its_own_date(tmp_path, site):
     page = open_page(with_data(site, tmp_path, markets=markets), f"{BASE}/")
     assert page["errors"] == [] and page["tickDates"] == ["Oct 30"]
     assert page["tickerLabel"].endswith("Last close, Nov 3")
+
+
+@jsdom
+def test_the_fred_notice_goes_away_with_the_ticker(tmp_path, site):
+    page = open_page(with_data(site, tmp_path, markets=[]), f"{BASE}/")
+    assert page["errors"] == [] and page["ticker"] == 0 and page["fredNotice"] is None
 
 
 @jsdom

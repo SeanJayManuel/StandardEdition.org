@@ -43,6 +43,14 @@ jobs:
         with:
           path: data/models
           key: grouping-all-MiniLM-L6-v2
+      # Outlets' feed summaries aren't published in edition files, so the last
+      # run's are carried here. Without them a run still finishes, but it groups
+      # older articles by headline alone, so it may regroup and rewrite stories.
+      - uses: actions/cache@v4
+        with:
+          path: data/feed-text.json
+          key: feed-text-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: feed-text-
       - name: Build today's edition
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

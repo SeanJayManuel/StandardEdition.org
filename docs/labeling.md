@@ -13,7 +13,7 @@ Each source in `sources.yaml` lists:
 
 ## Where lean labels come from
 
-A label comes from cited ratings where an outlet has them. As of 2026-12-14, 24 of the 25 outlets have one, from AllSides. A hand-set lean is a provisional starting assumption. A source can list ratings from several published media-rating services:
+A label comes from cited ratings where an outlet has them. As of 2026-12-14, 23 of the 24 outlets have one, from AllSides. A hand-set lean is a provisional starting assumption. A source can list ratings from several published media-rating services:
 
 ```yaml
 - id: example
