@@ -92,12 +92,12 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Gaps:** one day has been measured (see the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on that day only about 10 stories would be written, and only 1 reached all three sides. This doesn't need a model, so it can run locally.
 - **Done when:** a week of real editions is hand-checked for wrongly merged or split stories, the settings are updated, and `docs/clustering.md` and `docs/ranking.md` record the result.
 
-### L7. Market ticker permissions ⬜ S
+### L7. Market ticker permissions 🟡 S
 
 - **Exists:** the ticker, which is hidden if FRED can't be reached. It shows the latest close FRED has, and a series that lags shows its own date. FRED has no live prices, and the edition is built before markets open, so the newest close is usually the prior trading day's. Decided (2026-11-05): stay with FRED's free closes, not live prices.
-- **Gaps:** FRED's S&P 500 and Dow series are copyrighted and say reproduction needs the owner's permission.
-- **Needs a person:** check the terms, then keep, replace or remove those series.
-- **Done when:** every series on the ticker has been checked.
+- **Checked (2026-12-14):** FRED marks the S&P 500, Dow and Nasdaq series "Copyrighted: Pre-Approval Required", so all three were removed, including from the published 2026-11-13 edition. The Treasury yields, oil and dollar series are public domain and stay. The footer now carries the notice FRED's API terms require.
+- **Gaps:** FRED's API terms also restrict storing and archiving its data, and every edition file keeps that day's closes. Reading the same public-domain numbers straight from the Treasury, the EIA and the Federal Reserve would avoid that.
+- **Done when:** the ticker reads from sources whose terms allow the numbers to be archived.
 
 ### L8. Failure handling and alerts 🟡 S
 
@@ -109,9 +109,14 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L9. Launch legal check 🟡 S
 
 - **Exists:** summaries only, with links out, and a rule against republishing full articles.
-- **Gaps:** each outlet's feed terms haven't been read. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
-- **Needs a person:** review the terms, take legal advice if in doubt, and decide when to set up the mailbox.
-- **Done when:** each outlet's terms have been checked, and the site has a contact route.
+- **Reviewed (2026-12-14):** every outlet's feed terms were read. This wasn't legal advice. What changed:
+  - Feeds are read only where the site's `robots.txt` allows it (`standardedition/robots.py`). Axios's bars all bots from its feed, so Axios was removed. No other outlet's did that day.
+  - Outlets' feed summaries are no longer published in edition files, the research file or the API. Government summaries still are. The text needed by the next run is kept in the job's Actions cache, for the current window only. That isn't published, but GitHub lets a pull request's workflow read the main branch's caches, so it isn't secret either. If that cache is lost, the next run still finishes, but it groups older articles by headline alone. In a worst-case trial on the 2026-11-13 edition, with no cache and empty feeds, 9 of its 22 stories were rewritten.
+  - The published 2026-11-13 edition was cleaned the same way. The earlier text is still in git history.
+- **Decided (2026-12-14, maintainer):** nine outlets' terms appear not to allow this use without permission. They stay in, and no permission requests are being sent.
+- **Gaps:** quotes from feeds are still published as the evidence behind each statement. Where a feed's summary is short, a quote can be all of it: 18 of the 2026-11-13 edition's 208 longer summaries still appear in full. Also, the fallback writer's bullets can be sentences from a feed. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
+- **Needs a person:** decide when to set up the mailbox.
+- **Done when:** the site has a private contact route, and the terms are re-checked when outlets are added.
 
 ### L10. Launch page basics 🟡 S
 
@@ -178,6 +183,7 @@ So today a three-outlet story on the left is dropped and the same story on the r
 ### T2. Cited ratings for every outlet 🟡 M
 
 - **Built (2026-11-15):** a rating in `sources.yaml` carries the service's label, the address of its rating page and the day it was checked. The Outlets table links each rating to its page with that date, and credits AllSides under its license. The averaging rule is in `docs/labeling.md`.
+- **Now (2026-12-14):** 12 of 24, because Axios was removed (L9).
 - **Cited (2026-11-15):** 13 of 25 outlets have an AllSides rating, read on its page by the maintainer. None changed side, so the balance weights are the same. France 24 is Not Rated there and stays unrated.
 - **Gaps:** 11 outlets still carry a starting label: NPR, The New York Times, The Guardian, CBS News, the Los Angeles Times, The Hill, BBC News, Fox News, the New York Post, The Washington Times and Al Jazeera English. There's one rater, so no disagreement can show yet. Re-checking is by hand: there's no automated way to notice a rating that changed.
 - **Needs a person:** AllSides answers automated requests with 403 and its `robots.txt` asks that its pages not be used as AI input, so a person has to open each page in a browser. The checklist is in issue #18. Ask AllSides whether it offers its ratings as data, or would allow a scheduled check, in the same email as the license question (D4). Add Ad Fontes and Media Bias/Fact Check once they give permission (D4).
@@ -190,12 +196,13 @@ So today a three-outlet story on the left is dropped and the same story on the r
 
 ### T3. A larger, balanced source list 🟡 M
 
+- **Now (2026-12-14):** 24 outlets: 7 left, 8 center, 7 right, 2 unrated. Axios was removed (L9).
 - **Exists (2026-11-13):** 25 outlets: 8 left, 8 center, 7 right, 2 unrated. Types: 17 national, 4 international, 3 regional, 1 wire. Added: Washington Post, Politico, Axios, LA Times (left); UPI, Christian Science Monitor, NewsNation, Reason, The Oregonian (center); Washington Examiner, The Dispatch, National Review, The Center Square (right); DW (center) and France 24 (unrated) as international. Each passed `check-feeds` that day. Leans follow AllSides as reported by search results; each rating page still needs opening in a browser (AllSides refuses automated requests) before it moves into `ratings` (T2). The LA Times has no AllSides page found, so its lean is hand-set. NewsNation and The Hill have the same owner (T7).
 - **Shortlist (2026-11-05):** UPI (center wire, a new type), NewsNation (center, both raters agree; check whether its owner also owns The Hill), The Oregonian (center regional). Straight Arrow News is the alternative on coverage gain. All have working feeds. AllSides ratings came from search summaries and need checking before citing, and feed terms aren't confirmed.
 - **Balance:** adding only center outlets widens the gap between sides, to left 1.08, center 0.72 and right 1.44 with those three, so pair them with right outlets. The only non-national right option found is The Center Square, rated by AllSides only.
 - **WSJ:** the feed moved to `feeds.content.dowjones.io` and works, but Dow Jones's terms may limit RSS to personal use. That needs a yes or no before using it.
 - **Ratings:** Ad Fontes labels aren't in `RATING_SCALE`, and its "Middle" spans -5.30 to +5.50, so T2 needs a mapping rule first.
-- **Gaps:** the right has 7 outlets against 8 on the left and in the center, and only one wire service is read, because Reuters and AP don't offer public feeds.
+- **Gaps:** the left and right have 7 outlets each against 8 in the center, and only one wire service is read, because Reuters and AP don't offer public feeds.
 - **Next step (2026-11-15):** grow to 100 or more outlets, in batches of 20 to 30. Each batch needs a cited rating for every outlet (T2), a feed check, and a before-and-after comparison like the one in PR #9. Hold a batch if grouping gets worse (L6). Regional outlets come first, because every side is short of them.
 - **Limits on growth:** grouping hasn't been checked at this volume, model cost rises with the number of stories, and each outlet's feed terms need reading (L9). Thousands of outlets isn't the aim: a few hundred with cited labels says more than thousands without.
 - **Done when:** the list has 100 or more outlets, each side has national, regional and international outlets, every label is cited, and each addition follows the process in `docs/labeling.md`.
@@ -231,7 +238,7 @@ The thesis rests on sources agreeing independently, so agreement should only cou
 
 Readers of commercial comparison sites can see who owns an outlet. It also fixes a gap here: two outlets with one owner aren't two independent sources (T7).
 
-- **Built (2026-12-14):** 22 of the 25 outlets have an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
+- **Built (2026-12-14):** 21 of the 24 outlets have an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
 - **Gaps:** UPI, The Washington Times and National Review have no owner yet, because their pages refuse automated requests and need opening by hand. The other owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
 - **Rule:** ownership is shown as a fact with its source. It never changes an outlet's lean label.
 - **Done when:** every outlet shows its owner and where that came from, and a story says when two of its outlets share an owner.

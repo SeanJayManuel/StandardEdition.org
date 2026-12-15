@@ -61,12 +61,12 @@ An edition file is the full public record of one day:
 - `generated_at`: when it was built
 - `rubric`, `editorial`: the rules in force that day
 - `sources`: every source that day, by id. A news outlet's `owner` has the owner's `name`, the `url` of the page that says so, and the day it was `checked`. It's `null` for official sources and for an outlet whose owner isn't confirmed, and editions from before this field don't have it. [How sources are labeled](https://github.com/SeanJayManuel/StandardEdition.org/blob/main/docs/labeling.md#who-owns-each-outlet) says which level of owner is recorded.
-- `articles`: every article read, with its outlet, link, title, summary and time
+- `articles`: every article read, with its outlet, link, title and time. `summary` is filled in for government sources only. An outlet's feed summary is its own text, so it's left blank
 - `clusters`: how articles were grouped
 - `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it.
 - `editorial.grouping`: how articles were grouped, as `method`, `model` and `threshold`. Editions from before this field don't have it.
 - `left_out`: what the rules kept out of the edition. `left_out.sports` has the `rule` in force and `groups`, each with its `titles`, `articles`, the links `from_sports_sections` and the `score` it would have had. Editions from before this rule don't have it.
-- `markets`: market closes
+- `markets`: market closes from FRED, the St. Louis Fed's data service. Only public-domain series
 - `stories`: each story, with `headline`, `bullets`, `whats_next`, `topic`, `region`, `day`, `thread_id`, `checks` (the fact-check log), `score`, and `articles`, a list of links into the `articles` list
 
 Older editions may have an earlier `format`. The current one is in `index.json` as `edition_format`.
@@ -183,6 +183,6 @@ There are no accounts or cookies. Our code doesn't store or log what you search 
 - **Docs, source lists and editorial rules:** CC BY-SA 4.0.
 - **Summaries:** they link to the original reporting, and full articles are never republished. Article titles, links and short excerpts belong to their publishers.
 
-Use the data for anything. A link back is appreciated.
+You're welcome to use our own work, such as the summaries, scores and groupings, under these terms. A link back is appreciated. We can't give you rights to the parts that belong to others: for outlets' headlines and excerpts, and for AllSides' ratings, follow their owners' terms.
 
 To cite a story, give its headline, "Standard Edition", the date, and the sources listed with it.

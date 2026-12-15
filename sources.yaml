@@ -55,14 +55,6 @@ sources:
     owner: {name: Axel Springer, url: https://www.axelspringer.com/en/brands, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/politico-media-bias, checked: 2026-11-15}
-  - id: axios
-    name: Axios
-    url: https://api.axios.com/feed/
-    lean: left
-    type: national
-    owner: {name: Cox Enterprises, url: https://www.coxenterprises.com/, checked: 2026-12-14}
-    ratings:
-      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/axios-media-bias, checked: 2026-11-15}
   - id: la-times
     name: Los Angeles Times (Nation)
     url: https://www.latimes.com/nation/rss2.0.xml

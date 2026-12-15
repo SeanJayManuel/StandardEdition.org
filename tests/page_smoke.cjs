@@ -90,6 +90,7 @@ async function main() {
     scrolledToHidden: !!(scrolledTo && scrolledTo.closest("[hidden]")),
     ticker: document.querySelectorAll("#ticker-track .tick").length,
     tickerLabel: text(byId("ticker-label")),
+    fredNotice: byId("fred-notice").hidden ? null : text(byId("fred-notice")),
     tickDates: texts("#ticker-track .tick-set:first-child .tick-date"),
     ledgerLede: text(byId("ledger-lede")),
     ledgerRows: document.querySelectorAll("#ledger-out tbody tr").length,

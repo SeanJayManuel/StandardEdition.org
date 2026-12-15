@@ -6,14 +6,10 @@
 #   index, price, fx   percent change from the previous close
 #   rate               change in percentage points
 #
-# LICENSING: FRED marks some series as copyrighted by their owners. The S&P 500
-# and Dow Jones series are owned by S&P Dow Jones Indices, and their FRED pages
-# say reproduction needs the owner's permission. Check each series' notes on
-# FRED before publishing it, and remove any you can't use.
+# LICENSING: only series FRED marks "Public Domain" belong here. The S&P 500, Dow
+# and Nasdaq are marked "Copyrighted: Pre-Approval Required", so they were removed
+# on 2026-12-14. Check a series' notes on FRED before adding it.
 series:
-  - {id: SP500,      label: "S&P 500",     kind: index, decimals: 2}
-  - {id: DJIA,       label: "Dow",         kind: index, decimals: 2}
-  - {id: NASDAQCOM,  label: "Nasdaq",      kind: index, decimals: 2}
   - {id: DGS10,      label: "10-yr Treasury", kind: rate, decimals: 2, suffix: "%"}
   - {id: DGS2,       label: "2-yr Treasury",  kind: rate, decimals: 2, suffix: "%"}
   - {id: DCOILWTICO, label: "Oil (WTI)",   kind: price, decimals: 2, prefix: "$"}
