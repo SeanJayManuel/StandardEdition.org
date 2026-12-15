@@ -201,14 +201,15 @@ def _other_days(date: str, days: list[str]) -> str:
     before, after = max((d for d in days if d < date), default=None), min((d for d in days if d > date), default=None)
     links = [f'<a rel="{rel}" href="/editions/{_escape(d)}/">{label}: {long_date(d)}</a>'
              for d, rel, label in ((before, "prev", "Previous edition"), (after, "next", "Next edition")) if d]
-    return f'<nav class="other-days" aria-label="Other editions">{"".join(links)}</nav>' if links else ""
+    return f'<div class="other-days">{"".join(links)}</div>' if links else ""
 
 
 def render_archived_edition(snapshot: dict, base_url: str, days: list[str] = ()) -> str:
     """`days` are all the published dates, so the page can link to its neighbors."""
     date = snapshot["edition"]
     other_days = _other_days(date, days)
-    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{other_days}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
+    nav = f'<nav aria-label="Other editions">{other_days}</nav>' if other_days else ""
+    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
     if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in snapshot.get("stories", [])):
         body = '<p class="note">Sample edition. These stories and outlets are invented.</p>' + body
     body += '<div class="edition-stories">'
