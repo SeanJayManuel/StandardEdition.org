@@ -15,6 +15,8 @@ async function fetchStandIn(request, init) {
   asked.push([path, (init && init.cache) || request.cache || "default"]);
   const answer = network[path] || network["*"];
   if (!answer) throw new TypeError("offline");
+  if (answer.slow) await new Promise((r) => setTimeout(r, 30));  // longer than any timer below
+  if (init && init.signal && init.signal.aborted) throw new TypeError("timed out");
   const response = new Response(answer.body, { status: answer.status || 200, headers: { "content-type": "text/html" } });
   // A real clone keeps this, but one made from a stand-in has to be told.
   const mark = (r) => {
@@ -51,8 +53,12 @@ const self = {
   clients: { claim: async () => { calls.claimed += 1; } },
   registration: { unregister: async () => { calls.unregistered += 1; } },
 };
-vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"),
-  { self, caches, fetch: fetchStandIn, Request: PageRequest, Response, URL, Promise });
+const start = (code) => vm.runInNewContext(code,
+  { self, caches, fetch: fetchStandIn, Request: PageRequest, Response, URL, Promise, AbortController,
+    // Timers run out at once, so a time limit on a slow request would show.
+    setTimeout: (f) => setTimeout(f, 0), clearTimeout, AbortSignal: { timeout: () => AbortSignal.abort() } });
+
+start(fs.readFileSync(process.argv[2], "utf8"));
 
 async function send(type, event) {
   const waits = [];
@@ -68,6 +74,7 @@ async function main() {
   for (const step of steps) {
     asked = [];
     if (step.network) network = step.network;
+    if (step.script) start(step.script);  // the next worker, over the same caches
     const row = {};
     if (step.cache) for (const name of step.cache) await caches.open(name);
     if (step.send) {

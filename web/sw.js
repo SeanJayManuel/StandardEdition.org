@@ -26,6 +26,7 @@ self.addEventListener("install", (event) => {
     const cache = await caches.open(CACHE);
     await cache.addAll(FILES.map((path) => new Request(path, { cache: "no-cache" })));
     await saveEdition(await fetch(HOME, { cache: "no-cache" }));
+    if (!await cache.match(HOME)) await keepEarlierEdition(cache);
     await self.skipWaiting();
   })());
 });
@@ -76,6 +77,15 @@ async function saveEdition(response) {
   const copy = new Response(page.replace("<html", "<html data-saved-copy"),
     { headers: { "content-type": "text/html; charset=utf-8" } });
   await (await caches.open(CACHE)).put(HOME, copy);
+}
+
+// The site answered with an error while this worker was installing. The old worker's
+// copies are about to go, so the edition it saved moves here.
+async function keepEarlierEdition(cache) {
+  for (const name of await caches.keys()) {
+    const edition = name.startsWith(PREFIX) && name !== CACHE && await (await caches.open(name)).match(HOME);
+    if (edition) return cache.put(HOME, edition);
+  }
 }
 
 async function saved(...paths) {

@@ -86,6 +86,16 @@ def test_worker_changes_with_its_files_and_not_with_the_edition():
     assert version(FILES) != version({**FILES, "/offline/": b"new words"})
 
 
+def test_worker_version_changes_with_its_own_code(tmp_path, monkeypatch):
+    """Browsers keep old copies until the version changes, so a fix to the worker needs a new one."""
+    from standardedition import render
+    before = render_service_worker(FILES)
+    (tmp_path / "sw.js").write_text((render.WEB / "sw.js").read_text() + "// a fix\n")
+    monkeypatch.setattr(render, "WEB", tmp_path)
+    found = [re.search(r'VERSION = "(\w{16})"', w).group(1) for w in (before, render_service_worker(FILES))]
+    assert found[0] != found[1]
+
+
 def test_offline_page_is_plain_and_not_in_search(site):
     page = (site / "offline/index.html").read_text()
     assert '<meta name="robots" content="noindex">' in page and "<script" not in page
@@ -106,6 +116,22 @@ def test_an_online_reader_always_gets_the_published_edition(tmp_path):
     assert online["body"] == newer and online["asked"] == [["/?topics=tech", "no-cache"]]
     assert offline["body"] == newer.replace("<html", "<html data-saved-copy")  # kept, and marked as a copy
     assert run["stored"][online["caches"][0]].count("/") == 1 and not any("topics" in p for p in sum(run["stored"].values(), []))
+
+
+def test_an_online_reader_gets_past_editions_and_stories_from_the_site(tmp_path):
+    run = run_worker(tmp_path, [{"network": ONLINE, "send": "install"}] + [
+        {"network": {path: {"body": f"page {path}"}}, "get": path}
+        for path in ("/editions/", "/editions/2026-11-04/", "/editions/2026-11-04/stories/7/")])
+    assert [s["body"] for s in run["steps"][1:]] == [
+        "page /editions/", "page /editions/2026-11-04/", "page /editions/2026-11-04/stories/7/"]
+
+
+@pytest.mark.parametrize("path", ["/", "/editions/2026-11-04/"])
+def test_a_slow_connection_still_gets_the_published_page(tmp_path, path):
+    """There's no time limit: it would show some online readers an old edition."""
+    newer = EDITION.replace("{}", '{"edition":"newer"}')
+    run = run_worker(tmp_path, [{"network": ONLINE, "send": "install"}, {"network": {path: {"body": newer, "slow": True}}, "get": path}])
+    assert run["steps"][1]["body"] == newer
 
 
 def test_the_first_visit_is_enough_to_read_offline(tmp_path):
@@ -144,6 +170,15 @@ def test_a_new_worker_takes_over_at_once_and_clears_old_copies(tmp_path):
     assert installed["skipped"] == 1 and "standard-edition-old" in installed["caches"]
     assert active["claimed"] == 1 and "standard-edition-old" not in active["caches"]
     assert "someone-elses" in active["caches"] and len(active["caches"]) == 2
+
+
+def test_a_worker_updated_during_an_outage_keeps_the_saved_edition(tmp_path):
+    first, second = render_service_worker(FILES), render_service_worker({**FILES, "/offline/": b"new words"})
+    down = {**ONLINE, "/": {"body": "Server error", "status": 500}}
+    run = run_worker(tmp_path, [{"network": ONLINE, "send": "install"}, {"send": "activate"}, {"script": second},
+                                {"network": down, "send": "install"}, {"send": "activate"}, {"network": {}, "get": "/"}], first)["steps"]
+    assert run[3].get("failed") is None and run[3]["skipped"] == 2 and len(run[4]["caches"]) == 1
+    assert run[4]["caches"] != run[1]["caches"] and run[5]["body"] == EDITION.replace("<html", "<html data-saved-copy")
 
 
 def test_a_worker_that_cannot_save_its_files_does_not_replace_the_last_one(tmp_path):
@@ -210,22 +245,32 @@ process.on('unhandledRejection',e=>{console.error(e);process.exit(1);});
 
 
 @jsdom
-def test_only_an_installed_site_reloads_when_reopened_hours_later(site):
+def test_only_an_installed_site_reloads_after_hours_away(site):
     """An installed site has no reload button. In a browser tab, reloading is the reader's choice."""
     script = r'''
 const {JSDOM,VirtualConsole}=require('jsdom'), fs=require('fs');
-const html=fs.readFileSync(process.argv[1],'utf8'), out=[];
-for(const [installed,hours] of [[true,5],[true,1],[false,5]]){
-  let reloads=0;const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(/navigation/.test(e.message))reloads++;});
-  const dom=new JSDOM(html,{url:'https://news.example/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+const html=fs.readFileSync(process.argv[1],'utf8'), out={}, wait=()=>new Promise(r=>setTimeout(r,20));
+const cases={away:{},briefly:{open:5,away:0.01},soon:{away:1},tab:{installed:false},failing:{status:500},portal:{body:'Sign in'},offline:{status:0}};
+(async()=>{for(const [name,x] of Object.entries(cases)){
+  const {installed=true,open=0,away=5,status=200,body=html}=x;
+  let reloads=0,hidden=false,clock=0;const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(/navigation/.test(e.message))reloads++;});
+  const dom=new JSDOM(html,{url:'https://news.example/#research',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+    const now=w.Date.now.bind(w.Date);w.Date.now=()=>now()+clock*3600000;
     w.scrollTo=()=>{};w.matchMedia=q=>({matches:installed&&q==='(display-mode: standalone)'});
+    w.fetch=(u)=>u==='/'&&status?Promise.resolve({ok:status===200,text:()=>Promise.resolve(body)}):Promise.reject(new Error('offline'));
+    Object.defineProperty(w.document,'hidden',{get:()=>hidden});
     Object.defineProperty(w.navigator,'serviceWorker',{value:{controller:{},register:()=>Promise.resolve()}});}});
-  const w=dom.window, now=w.Date.now();w.Date.now=()=>now+hours*3600000;
-  w.document.dispatchEvent(new w.Event('visibilitychange'));out.push(reloads);w.close();}
-console.log(JSON.stringify(out));
+  const w=dom.window, turn=(h)=>{hidden=h;w.document.dispatchEvent(new w.Event('visibilitychange'));};
+  clock=open;w.document.getElementById('lookup-q').value='judge blocks rule';
+  turn(true);clock+=away;turn(false);await wait();out[name]=[reloads,w.location.hash];w.close();}
+console.log(JSON.stringify(out));})();
 '''
     run = subprocess.run(["node", "-e", script, str(site / "index.html")], cwd=config.ROOT, capture_output=True, text=True, check=True)
-    assert json.loads(run.stdout) == [1, 0, 0]
+    found = json.loads(run.stdout)
+    assert found.pop("away") == [1, "#research?lookup=judge+blocks+rule"]  # what was typed comes back with the page
+    # Open five hours but away for seconds, away an hour, in a tab, or with no edition to load: nothing is lost.
+    assert {name: reloads for name, (reloads, _) in found.items()} == dict.fromkeys(
+        ["briefly", "soon", "tab", "failing", "portal", "offline"], 0)
 
 
 def test_local_preview_serves_the_icons_and_has_no_worker():

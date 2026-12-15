@@ -1279,10 +1279,19 @@
   // Installing is up to the reader. This stops Chrome on Android from suggesting it.
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
   // An installed site has no reload button, and a phone can reopen it on the page
-  // from yesterday. After a few hours away, coming back loads the current edition.
-  var opened = Date.now();
+  // from yesterday. After a few hours away, coming back loads the current edition, but
+  // only once the site has answered with one: a page that can be read beats an error.
+  var left = null;
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && Date.now() - opened > 4 * 3600000 && navigator.serviceWorker && navigator.serviceWorker.controller &&
-        window.matchMedia("(display-mode: standalone)").matches) location.reload();
+    if (document.hidden) { left = Date.now(); return; }
+    var away = left === null ? 0 : Date.now() - left;
+    left = null;
+    if (away < 4 * 3600000 || !navigator.serviceWorker || !navigator.serviceWorker.controller ||
+        !window.matchMedia("(display-mode: standalone)").matches) return;
+    fetch("/", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (page) {
+      if (page.indexOf("window.STANDARD_EDITION") < 0) return;
+      researchAddress();  // a search typed but not run comes back with the page
+      location.reload();
+    }).catch(function () {});
   });
 })();
