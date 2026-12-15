@@ -476,8 +476,7 @@
     if (!savedCopy) return;
     var retry = el("button", { type: "button", className: "toggle", text: "Try again" });
     retry.addEventListener("click", function () { location.reload(); });
-    [el("strong", { text: "This is a saved copy." }), " We couldn't reach the site, so this is the last edition saved on this device, from " +
-      longDate(D.edition) + ". There may be a newer one. ", retry].forEach(function (c) { box.append(c); });
+    [el("strong", { text: "This is a saved copy." }), " We couldn't reach the site, so there may be a newer edition. ", retry].forEach(function (c) { box.append(c); });
     box.hidden = false;
   }
 

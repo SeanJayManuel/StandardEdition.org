@@ -3,9 +3,7 @@
 import json
 import math
 import re
-import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -68,6 +66,8 @@ def test_the_s_is_centred_and_nothing_crops_it(name, reach):
 
 # ---------- what the exporter writes
 
+# Withdrawing the worker has to stay a one-line change, so nothing here may fail then.
+@pytest.mark.skipif(not config.OFFLINE_COPY, reason="the worker is withdrawn")
 def test_worker_names_only_files_the_site_has(site):
     worker = (site / "sw.js").read_text()
     assert "__VERSION__" not in worker and "__FILES__" not in worker
@@ -173,8 +173,7 @@ def test_a_saved_copy_says_so_without_claiming_nothing_newer_exists(site, tmp_pa
     assert open_page(site, f"{BASE}/")["savedNote"] is None
     page = open_page(saved_copy(site, tmp_path, edition="2026-10-01", sample=False), f"{BASE}/#all-stories")
     assert page["errors"] == []
-    assert page["savedNote"].startswith("This is a saved copy. We couldn't reach the site")
-    assert "Thursday, October 1, 2026. There may be a newer one." in page["savedNote"]
+    assert page["savedNote"] == "This is a saved copy. We couldn't reach the site, so there may be a newer edition. Try again"
     assert not any("out of date" in n or "hasn't been published" in n for n in page["notices"])
 
 
@@ -208,6 +207,25 @@ process.on('unhandledRejection',e=>{console.error(e);process.exit(1);});
     missing, blocked = json.loads(run.stdout)
     assert missing["errors"] == blocked["errors"] == []
     assert missing["asked"] == ["/sw.js"] and missing["lede"] == blocked["lede"] != ""
+
+
+@jsdom
+def test_only_an_installed_site_reloads_when_reopened_hours_later(site):
+    """An installed site has no reload button. In a browser tab, reloading is the reader's choice."""
+    script = r'''
+const {JSDOM,VirtualConsole}=require('jsdom'), fs=require('fs');
+const html=fs.readFileSync(process.argv[1],'utf8'), out=[];
+for(const [installed,hours] of [[true,5],[true,1],[false,5]]){
+  let reloads=0;const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(/navigation/.test(e.message))reloads++;});
+  const dom=new JSDOM(html,{url:'https://news.example/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+    w.scrollTo=()=>{};w.matchMedia=q=>({matches:installed&&q==='(display-mode: standalone)'});
+    Object.defineProperty(w.navigator,'serviceWorker',{value:{controller:{},register:()=>Promise.resolve()}});}});
+  const w=dom.window, now=w.Date.now();w.Date.now=()=>now+hours*3600000;
+  w.document.dispatchEvent(new w.Event('visibilitychange'));out.push(reloads);w.close();}
+console.log(JSON.stringify(out));
+'''
+    run = subprocess.run(["node", "-e", script, str(site / "index.html")], cwd=config.ROOT, capture_output=True, text=True, check=True)
+    assert json.loads(run.stdout) == [1, 0, 0]
 
 
 def test_local_preview_serves_the_icons_and_has_no_worker():

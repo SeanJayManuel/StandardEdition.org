@@ -446,7 +446,7 @@ A slow scrolling ticker of the latest closes under the navigation, in Source San
 - **Sample edition:** a thin `--sheet` bar at the very top, in 14px text. Required on all invented content.
 - **Failed feeds or corrections:** a plain note at the top of Today, stating what happened and linking to the details.
 - **An old edition:** the same note, starting with "This edition is out of date." in bold, with a 3px `--ink` rule on its left. When a run fails, the last good edition stays up, and this note is the first thing readers see. It isn't amber: amber only marks a side that didn't run a story.
-- **A saved copy:** when the page opens without a connection, a bar like the sample one sits at the very top of every tab, in ink. It starts with "This is a saved copy." in bold, names the edition, says there may be a newer one, and offers "Try again." It replaces the out-of-date note, because a saved copy can't know whether a newer edition is out.
+- **A saved copy:** when the page opens without a connection, a bar like the sample one sits at the very top of every tab, in ink. It starts with "This is a saved copy." in bold, says we couldn't reach the site and there may be a newer edition, and offers "Try again." It replaces the out-of-date note, because a saved copy can't know whether a newer edition is out.
 
 ### Empty and error states
 
