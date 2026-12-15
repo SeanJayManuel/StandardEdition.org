@@ -56,12 +56,6 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     corrections = load_corrections()
     written += public_api.write(out, edition, research_index, base_url, sample, corrections)
 
-    data = edition.page_data(base_url, sample=sample, data_url=data_url, corrections=corrections,
-                             research_url="research.json", research=research_index if inline_research else None)
-    (out / "index.html").write_text(render_page(data))
-    (out / "edition.json").write_text(json.dumps(data, ensure_ascii=False))
-    written += [out / "index.html", out / "edition.json"]
-
     # Every published snapshot gets permanent, readable pages, independently of
     # the rolling research index. The live edition also works before archiving.
     snapshots = {}
@@ -71,6 +65,15 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
             if snapshot.get("edition") != f.stem:
                 raise ValueError(f"Archive date does not match filename: {f.name}")
             snapshots[f.stem] = snapshot
+    days = sorted({*snapshots, edition.date})  # every day that gets a page, and no other
+
+    data = edition.page_data(base_url, sample=sample, data_url=data_url, corrections=corrections,
+                             research_url="research.json", research=research_index if inline_research else None,
+                             days=days)
+    (out / "index.html").write_text(render_page(data))
+    (out / "edition.json").write_text(json.dumps(data, ensure_ascii=False))
+    written += [out / "index.html", out / "edition.json"]
+
     if edition.date not in snapshots:
         snapshots[edition.date] = {**data, "articles": [], "stories": [
             {**s, "written_by": original.written_by} for s, original in zip(data["stories"], edition.stories)
@@ -82,7 +85,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
         folder = out / "editions" / date
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "index.html"
-        path.write_text(render_archived_edition(snapshot, base_url))
+        path.write_text(render_archived_edition(snapshot, base_url, days))
         written.append(path)
         urls.append(base_url + f"/editions/{date}/")
         for story in snapshot["stories"]:
@@ -95,7 +98,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
             story_index[str(story["id"])] = story_path(date, story["id"])
             urls.append(base_url + story_path(date, story["id"]))
     archive_index = out / "editions" / "index.html"
-    archive_index.write_text(render_archive_index(list(snapshots), base_url, sample))
+    archive_index.write_text(render_archive_index(days, base_url, sample))
     (out / "story-index.json").write_text(json.dumps(story_index, sort_keys=True))
     from xml.sax.saxutils import escape
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'

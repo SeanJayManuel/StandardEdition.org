@@ -1126,6 +1126,88 @@
     }
   }
 
+  // ---------- when the stories last changed, and the other published days
+  // The time is the reader's own, with its zone named. The date is added when it
+  // isn't the edition's, as late at night or far from UTC.
+  function renderUpdated() {
+    var when = D.updated_at ? new Date(D.updated_at) : null;
+    if (!when || isNaN(when)) return;
+    var show = { hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+    var local = [when.getFullYear(), when.getMonth() + 1, when.getDate()], day = D.edition.split("-").map(Number);
+    if (local.join() !== day.join()) { show.month = "short"; show.day = "numeric"; }
+    if (local[0] !== day[0]) show.year = "numeric";
+    $("updated").appendChild(document.createTextNode("Last updated "));
+    $("updated").appendChild(el("time", { datetime: D.updated_at, text: when.toLocaleString("en-US", show) }));
+    $("updated").hidden = false;
+  }
+
+  function renderDays() {
+    var published = D.published_days || {}, months = Object.keys(published).sort();
+    if (!months.length) return;
+    var button = $("choose-day"), panel = $("days"), pick = $("days-month"), grid = $("day-grid");
+    var earlier = $("days-earlier"), later = $("days-later");
+    function name(iso, options) {
+      options.timeZone = "UTC";
+      return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", options);
+    }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    // The same month grid as _month() in render.py.
+    function showMonth() {
+      var month = pick.value, at = month.split("-").map(Number), week;
+      var blanks = new Date(Date.UTC(at[0], at[1] - 1, 1)).getUTCDay(), last = new Date(Date.UTC(at[0], at[1], 0)).getUTCDate();
+      grid.innerHTML = "";
+      grid.appendChild(el("caption", { className: "sr-only", text: name(month + "-01", { month: "long", year: "numeric" }) }));
+      grid.appendChild(el("thead", {}, [el("tr", {}, ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(function (d) {
+        return el("th", { scope: "col", abbr: d, text: d.slice(0, 2) });
+      }))]));
+      var body = grid.appendChild(el("tbody"));
+      for (var cell = 0; cell < blanks + last; cell++) {
+        if (cell % 7 === 0) week = body.appendChild(el("tr"));
+        var n = cell - blanks + 1, iso = month + "-" + pad(n);
+        week.appendChild(n < 1 ? el("td") : el("td", {}, [published[month].indexOf(n) < 0 ? String(n) :
+          el("a", { href: "/editions/" + iso + "/", "aria-current": iso === D.edition ? "date" : null, text: String(n),
+            "aria-label": name(iso, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) })]));
+      }
+      // Not `disabled`, which would drop the keyboard's place on reaching the end.
+      earlier.setAttribute("aria-disabled", String(month === months[0]));
+      later.setAttribute("aria-disabled", String(month === months[months.length - 1]));
+    }
+    function step(by) {
+      var to = months[months.indexOf(pick.value) + by];
+      if (to) { pick.value = to; changed(); }
+    }
+    function changed() {
+      showMonth();
+      say(pick.options[pick.selectedIndex].text + ": " + plural(published[pick.value].length, "edition", "editions") + ".");
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    }
+    months.slice().reverse().forEach(function (m) {
+      pick.appendChild(el("option", { value: m, text: name(m + "-01", { month: "long", year: "numeric" }) }));
+    });
+    pick.value = published[D.edition.slice(0, 7)] ? D.edition.slice(0, 7) : months[months.length - 1];
+    pick.addEventListener("change", changed);
+    earlier.addEventListener("click", function () { step(-1); });
+    later.addEventListener("click", function () { step(1); });
+    var first = months[0] + "-" + pad(Math.min.apply(null, published[months[0]]));
+    $("days-note").textContent = "Shaded days have an edition. The first was " +
+      name(first, { month: "long", day: "numeric", year: "numeric" }) + ".";
+    button.addEventListener("click", function () { toggle(panel.hidden); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panel.hidden) { toggle(false); button.focus(); }
+    });
+    // A click or the keyboard going elsewhere closes it, so it never covers what has focus.
+    ["click", "focusin"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false);
+      });
+    });
+    showMonth();
+    button.hidden = false;
+  }
+
   // ---------- theme (light by default)
   function setTheme(dark, remember) {
     document.documentElement.classList.toggle("theme-dark", dark);
@@ -1231,6 +1313,8 @@
   if (D.research_url) $("research-file").href = D.research_url;
 
   $("dateline").textContent = longDate(D.edition);
+  renderUpdated();
+  renderDays();
   $("sample-note").hidden = !D.sample;
   if (D.contact_email) {
     var mail = $("contact-email");
