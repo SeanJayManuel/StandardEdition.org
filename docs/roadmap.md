@@ -2,7 +2,7 @@
 
 This page lists what The Standard Edition is working on and what comes after. It isn't a complete list of everything happening in the project, and it has no dates. Plans change as we learn from real editions.
 
-Last updated: 2026-11-15.
+Last updated: 2026-12-14.
 
 ## Where the project is
 
@@ -14,7 +14,7 @@ Last updated: 2026-11-15.
 
 - **Publish on a schedule.** Turn on the scheduled job so an edition goes out twice a day without anyone running it.
 - **Check real editions by hand.** Read a week of editions against their sources, and tune how articles are grouped into stories.
-- **Cite a rating for every outlet.** Each outlet's left, center or right label should point to a published rating. So far 13 of the 25 do. The rest are starting assumptions.
+- **Cite a rating for every outlet.** Each outlet's left, center or right label should point to a published rating. 24 of the 25 do, all from AllSides, which doesn't rate France 24. Next is a second rating service, so disagreement between raters shows.
 - **Review feed terms.** Confirm each outlet's terms allow its feed to be read this way.
 
 ## Next

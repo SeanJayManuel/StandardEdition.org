@@ -35,8 +35,8 @@
       : "Collection health was not fully recorded for this edition." }));
     if (windowInfo.start && windowInfo.end) box.appendChild(el("p", { text: "Collection window (UTC): " + windowInfo.start + " to " + windowInfo.end + "." }));
     if (down.length) box.appendChild(el("p", { text: "Could not read: " + down.map(function (id) { return (D.sources[id] || {}).name || id; }).join(", ") + "." }));
-    var provisional = ids.filter(function (id) { var src = D.sources[id]; return src.type !== "primary" && (!src.ratings || !Object.keys(src.ratings).length); });
-    box.appendChild(el("p", { text: provisional.length + " outlet labels are provisional starting assumptions. RSS feeds do not contain everything an outlet publishes. No match in a feed does not establish that an outlet ignored a story." }));
+    var provisional = ids.filter(function (id) { var src = D.sources[id]; return src.type !== "primary" && src.lean !== "unrated" && (!src.ratings || !Object.keys(src.ratings).length); });
+    box.appendChild(el("p", { text: (provisional.length ? plural(provisional.length, "outlet label is a provisional starting assumption", "outlet labels are provisional starting assumptions") + ". " : "") + "RSS feeds do not contain everything an outlet publishes. No match in a feed does not establish that an outlet ignored a story." }));
     box.appendChild(el("a", { href: "#how-it-works", text: "Inspect the sources and selection rules" }));
   }
 

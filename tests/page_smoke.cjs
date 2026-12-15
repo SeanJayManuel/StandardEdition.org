@@ -107,6 +107,7 @@ async function main() {
     notices: texts("#notices .notice"),
     sourceRows: [...document.querySelectorAll("#source-table tr")].map((tr) => ({
       text: tr.textContent, links: [...tr.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),
+    healthText: document.getElementById("coverage-health").textContent,
     ratingCredit: !document.getElementById("rating-credit").hidden,
     footLinks: document.querySelectorAll(".foot-links a").length,
     socialImage: document.querySelector('meta[property="og:image"]').content,
