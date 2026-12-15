@@ -71,7 +71,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 
 ### L4. Verify every live source 🟡 S
 
-- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-12-14: all 25 outlets work, and so do the White House and both Federal Register sources. Congress.gov wasn't checked, because that run had no key.
+- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-12-14: all 25 outlets then listed work (Axios has since been removed), and so do the White House and both Federal Register sources. Congress.gov wasn't checked, because that run had no key.
 - **Gaps:**
   - `wsj-world` was removed on 2026-11-13: its newest item was from January 2025. Dow Jones's new feed may be for personal use only.
   - CBC News (World) was tried on 2026-11-13 and left off: it closes the connection for our user agent, though it answers browsers.
@@ -112,7 +112,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Reviewed (2026-12-14):** every outlet's feed terms were read. This wasn't legal advice. What changed:
   - Feeds are read only where the site's `robots.txt` allows it (`standardedition/robots.py`). Axios's bars all bots from its feed, so Axios was removed. No other outlet's did that day.
   - Outlets' feed summaries are no longer published in edition files, the research file or the API. Government summaries still are. The text needed by the next run is kept in the job's Actions cache, for the current window only. That isn't published, but GitHub lets a pull request's workflow read the main branch's caches, so it isn't secret either. If that cache is lost, the next run still finishes, but it groups older articles by headline alone. In a worst-case trial on the 2026-11-13 edition, with no cache and empty feeds, 9 of its 22 stories were rewritten.
-  - The published 2026-11-13 edition was cleaned the same way. The earlier text is still in git history.
+  - The 2026-11-13 edition in `archive/` was cleaned the same way. The earlier text is still in git history, and **the live site serves the old copy until the next deploy**.
 - **Decided (2026-12-14, maintainer):** nine outlets' terms appear not to allow this use without permission. They stay in, and no permission requests are being sent.
 - **Gaps:** quotes from feeds are still published as the evidence behind each statement. Where a feed's summary is short, a quote can be all of it: 18 of the 2026-11-13 edition's 208 longer summaries still appear in full. Also, the fallback writer's bullets can be sentences from a feed. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
 - **Needs a person:** decide when to set up the mailbox.

@@ -32,7 +32,7 @@ Services the project depends on, and what they cost. "Paid personally" means the
 | --- | --- | --- |
 | Domain (.org) | The site's address | $8.50 for the first year, paid personally |
 | Cloudflare Pages | Hosting the site and custom feeds | In use since 2026-11-13, on the free plan |
-| Anthropic API | Writing and fact-checking summaries | Used for the first edition on 2026-11-13, at an estimated $0.04. Not running on a schedule yet |
+| Anthropic API | Writing and fact-checking summaries | Used for the first edition on 2026-11-13, at an estimated $0.04. That estimate isn't in the totals until it's confirmed against the Anthropic Console. Not running on a schedule yet |
 | GitHub Actions | Tests now, and the scheduled build once it's switched on | Free for public repositories |
 | Congress.gov, FRED, Federal Register, GovInfo | Government data | Free |
 
