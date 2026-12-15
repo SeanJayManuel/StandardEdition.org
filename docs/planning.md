@@ -304,10 +304,10 @@ Stories that one side covered and the others didn't.
 - **Built (2026-12-14):** "Choose a day" at the top of the page opens a calendar with the published days marked, a month at a time. Each dated page links to the previous and next edition, and `/editions/` shows a year of month calendars at a time, with a year menu, and lists every year for readers without scripts.
 - **Limit:** a dated page shows the edition before reader settings, always in light mode.
 
-### R8. A site that installs like an app ⬜ S
+### R8. A site that installs like an app 🟡 S
 
-- **Exists:** a static site with its own fonts and no runtime dependencies, which already loads quickly on a phone.
-- **Gaps:** a web app manifest and icons, so a phone or desktop can add the site to its home screen, and a small offline cache so the last edition opens without a connection. Push notifications aren't planned.
+- **Exists:** a web app manifest and icons, so a phone or desktop can add the site to its home screen. A small service worker (`web/sw.js`) keeps the last edition a reader opened, and the page says when it's showing that copy. Online readers always get the published edition. Research, past editions and older stories still need a connection, and say so.
+- **Gaps:** it has been tested in desktop Chrome only. Install it on a real iPhone and a real Android phone, and open it in airplane mode. Push notifications aren't planned.
 - **Done when:** the site can be installed on iOS, Android and desktop, and the last edition opens offline.
 
 ### R9. Email edition ⬜ M

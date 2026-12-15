@@ -4,6 +4,7 @@ reader's settings in the browser."""
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 from calendar import Calendar
@@ -68,6 +69,26 @@ def render_page(data: dict) -> str:
         .replace("/*__APP__*/", (WEB / "app.js").read_text())
         .replace('"__DATA__"', payload)
     )
+
+
+def render_service_worker(files: dict[str, bytes]) -> str:
+    """web/sw.js for these files, given as address: contents. Its version is a
+    fingerprint of the worker and the files, so the same site always gets the
+    same worker, and browsers replace theirs only when one of these changes."""
+    template = (WEB / "sw.js").read_text()
+    fingerprint = hashlib.sha256(template.encode())
+    for path, contents in sorted(files.items()):
+        fingerprint.update(path.encode() + b"\0" + hashlib.sha256(contents).digest())
+    return (template.replace('"__VERSION__"', json.dumps(fingerprint.hexdigest()[:16]))
+            .replace('["__FILES__"]', json.dumps(sorted(files))))
+
+
+def render_offline(base_url: str) -> str:
+    """What the service worker shows for a page it has no copy of."""
+    body = ('<h1>This page didn’t load</h1><p>We couldn’t reach the site, and this page isn’t saved on your device. '
+            'Check your connection and try again, or <a href="/">read the last edition you opened</a>.</p>')
+    page = _document("This page didn’t load", "Shown when a page can’t load without a connection.", "/offline/", body, base_url)
+    return page.replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"', 1)
 
 
 def story_path(date: str, story_id: int) -> str:
