@@ -5,6 +5,8 @@ Fetchers (set per source in sources.yaml with `fetcher:`):
   federal_register  Federal Register API, no key needed; filter by document type and significance
   congress          Congress.gov API, needs a free key in CONGRESS_API_KEY (api.congress.gov/sign-up);
                     keeps only bills with a meaningful action (passed, signed, vetoed...)
+
+Feeds are read only where the site's robots.txt allows it (robots.py).
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from pathlib import Path
 import feedparser
 
 from .db import Article
+from .robots import Robots
 from .sources import Source
 
 USER_AGENT = "StandardEditionBot/0.1 (daily digest; links to every source)"
@@ -77,8 +80,21 @@ def _published(entry) -> str:
     return _iso(datetime.now(timezone.utc))
 
 
-def fetch_rss(src: Source, since: datetime) -> list[Article]:
-    parsed = feedparser.parse(src.url, agent=USER_AGENT)
+class AskFirst(urllib.request.BaseHandler):
+    """Checks robots.txt before each request for a feed, including any it's redirected to."""
+
+    def __init__(self, robots: Robots):
+        self.robots = robots
+
+    def http_request(self, request):
+        self.robots.check(request.full_url)
+        return request
+
+    https_request = http_request
+
+
+def fetch_rss(src: Source, since: datetime, robots: Robots | None = None) -> list[Article]:
+    parsed = feedparser.parse(src.url, agent=USER_AGENT, handlers=[AskFirst(robots or Robots(USER_AGENT))])
     if parsed.get("bozo") and not parsed.entries:
         raise RuntimeError(str(parsed.get("bozo_exception", "unreadable feed")))
     out = []
@@ -212,12 +228,12 @@ def fetch_congress(src: Source, since: datetime) -> list[Article]:
 FETCHERS = {"rss": fetch_rss, "federal_register": fetch_federal_register, "congress": fetch_congress}
 
 
-def fetch_source(src: Source, since: datetime) -> tuple[list[Article], FeedHealth]:
+def fetch_source(src: Source, since: datetime, robots: Robots | None = None) -> tuple[list[Article], FeedHealth]:
     fn = FETCHERS.get(src.fetcher)
     if fn is None:
         return [], FeedHealth(src.id, False, 0, f"no live fetcher for {src.fetcher!r}")
     try:
-        articles = fn(src, since)
+        articles = fn(src, since, robots) if fn is fetch_rss else fn(src, since)
     except Exception as exc:  # network errors, bad URLs, missing keys
         return [], FeedHealth(src.id, False, 0, str(exc))
     newest = max((a.published_at for a in articles), default=None)
@@ -230,8 +246,9 @@ def fetch_source(src: Source, since: datetime) -> tuple[list[Article], FeedHealt
 def fetch_all(sources: dict[str, Source], since: datetime | None = None) -> tuple[list[Article], list[FeedHealth]]:
     since = since or datetime.now(timezone.utc) - timedelta(days=2)
     all_articles, health = [], []
+    robots = Robots(USER_AGENT)  # shared, so each site's file is read once
     for src in sources.values():
-        arts, h = fetch_source(src, since)
+        arts, h = fetch_source(src, since, robots)
         all_articles.extend(arts)
         health.append(h)
     return all_articles, health
