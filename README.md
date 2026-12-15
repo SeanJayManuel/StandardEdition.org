@@ -148,7 +148,7 @@ Docs, source lists and editorial rules: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt
 
 ## Quick start (demo data, no API key)
 
-The supported development baseline is Python 3.12 and Node.js 22. Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
+The supported development baseline is Python 3.12 and Node.js 22 (22.19 or later). Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -200,7 +200,6 @@ without a role is treated as a statement.
 | Federal Register significant rules | record | API | none |
 | Federal Register presidential documents | record | API (executive orders as legally published) | none |
 | White House presidential actions | statement | RSS | none |
-| Department of War news releases | statement | RSS (check-feeds flags it if it goes stale) | none |
 
 Each has a `max_items` cap in `sources.yaml` so busy days don't flood the
 edition. GovInfo publishes about 250 more official feeds (Congressional
@@ -256,9 +255,10 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `standardedition/reader.py` | Asks `web/core.js` for RSS feeds, through node |
 | `standardedition/research.py` | The 30-day index behind the Research tab |
 | `standardedition/web.py` | Local preview, FastAPI: `/`, `/feed.xml`, `/api/edition.json` |
-| `standardedition/export_static.py` | Static site export (page, data, one feed per topic) |
+| `standardedition/export_static.py` | Static site export (page, data, one feed per topic, the blind-spot feed) |
 | `web/core.js` | What readers' settings do: selection, scores, the settings list, RSS, plus the research tools. Used by the page, the feed function and Python |
 | `web/app.js` | The reader page |
+| `web/blindspots.js` | The Blind spots page, day by day |
 
 ## Reader settings (work on the page and the feed)
 
@@ -276,6 +276,12 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `recipe` | a name for this setup, up to 60 characters | none |
 
 Example: `/feed.xml?topics=economy,government&threshold=strict&exclude=ny-post`
+
+Some feeds are ready-made files that take no settings: one per category at
+`/feeds/<category>.xml`, and the stories only one side ran at
+`/feeds/blind-spots.xml`. The Blind spots page (`/#blind-spots`, or
+`/#blind-spots?side=left` for one side) lists the same stories for the last 30
+editions. Both follow [the published rule](docs/ranking.md#only-one-side-covered).
 
 ## Settings
 
@@ -339,7 +345,8 @@ which the export writes next to the page.
   and shown under the story.
 - **Edition files.** Each run writes `archive/YYYY-MM-DD.json`: every article
   read, how they were grouped, every score, the fact-check log, the rubric
-  version and hashes of the editorial files. These files are the project's
+  version, hashes of the editorial files, and when the stories last changed
+  (`updated_at`). These files are the project's
   storage (committed nightly, published at `/archive/`), and
   `python -m standardedition.archive restore` rebuilds the database from them.
 - **Developing stories.** A story that continues from the previous edition

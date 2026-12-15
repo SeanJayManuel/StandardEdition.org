@@ -112,14 +112,38 @@ a, button, input, select, summary, label { touch-action: manipulation; }
 h1, h2, h3, h4 { text-wrap: balance; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 b { font-weight: 600; }
+/* The browser's own arrow sits against the edge, so menus draw theirs further in. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2377787e' stroke-width='1.5'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 14px;
+}
 code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5px; }
 .hint { color: var(--muted); font-size: 14px; margin: 0; }
 .fine { color: var(--muted); font-size: 14px; margin: 16px 0 0; max-width: 38em; }
 
 /* ---------- Masthead */
 .mast-inner { padding-block: 12px 0; }
-.mast-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mast-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .date { font-size: 15px; margin: 0; }
+.mast-controls { display: flex; gap: 8px; }
+.mast-top { position: relative; }
+/* Opens over the page, so choosing a day doesn't push the news down. */
+.days { position: absolute; z-index: 2; top: calc(100% + 8px); right: 0; width: 346px; max-width: 100%; padding: 12px; background: var(--desk); border: 1px solid var(--control); }
+.days-month { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px; }
+.days-month button { padding: 0; border-color: transparent; display: grid; place-items: center; }
+.days-month button[aria-disabled="true"] { opacity: 0.35; cursor: default; background: none; }
+.days-month svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.days-month select { justify-self: center; field-sizing: content; font: 600 16px/1.2 var(--font); color: var(--ink); background-color: var(--desk); border: 0; border-radius: 0; padding: 0 38px 0 12px; min-height: 44px; }
+.days .hint { margin: 8px 4px 0; }
+/* A month of days, here and on /editions/. A day with an edition is a round, shaded link. */
+.month { table-layout: fixed; }
+.month th, .month td { padding: 1px; border: 0; text-align: center; vertical-align: middle; color: var(--muted); }
+.month th { font-size: 14px; padding-block: 4px; }
+.month td { height: 46px; }
+.month a { display: grid; place-items: center; width: min(44px, 100%); aspect-ratio: 1; margin-inline: auto; border-radius: 999px; color: var(--ink); font-weight: 600; text-decoration: none; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.month a:hover { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.month a[aria-current] { background: var(--ink); color: var(--desk); }
 .name {
   display: block; text-align: center; text-decoration: none; margin-top: 4px;
   font-family: var(--read); font-size: clamp(27px, 8vw, 76px); line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap;
@@ -232,11 +256,11 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .bullets li + li { margin-top: 6px; }
 .meta { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 15px; color: var(--muted); }
 .coverage { display: grid; gap: 8px; width: 100%; }
-.meta .toggle, .notice .toggle {
+.meta .toggle, .notice .toggle, .saved-note .toggle {
   font: inherit; color: var(--ink); background: none; border: 0; min-height: 44px; padding: 0; border-radius: 0;
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px;
 }
-.meta .toggle:hover, .notice .toggle:hover { text-decoration-color: currentColor; background: none; }
+.meta .toggle:hover, .notice .toggle:hover, .saved-note .toggle:hover { text-decoration-color: currentColor; background: none; }
 .sources {
   list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px;
 }
@@ -330,7 +354,7 @@ button:hover { background: var(--sheet); }
 input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; }
 @media (pointer: coarse) {
   input[type="range"] { min-height: 44px; }
-  .jump a { display: inline-flex; align-items: center; min-height: 44px; }
+  .jump a { display: inline-flex; align-items: center; gap: 0.25em; min-height: 44px; }
 }
 .recipe-name { display: grid; gap: 4px; margin: 14px 0 8px; font-weight: 600; }
 .recipe-name input {
@@ -371,9 +395,9 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .search, .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
 .search input, .filters input[type="search"], .filters select {
   flex: 1 1 200px; min-width: 0; font: 400 16px/1.2 var(--font); color: var(--ink);
-  background: var(--desk); border: 1px solid var(--control); padding: 0 12px; min-height: 44px; border-radius: 0;
+  background-color: var(--desk); border: 1px solid var(--control); padding: 0 12px; min-height: 44px; border-radius: 0;
 }
-.filters select { flex: 0 1 auto; padding-right: 8px; }
+.filters select { flex: 0 1 auto; padding-right: 38px; }
 .filters .check { margin: 0; align-self: center; flex-basis: 100%; }
 .search button { background: var(--ink); color: var(--desk); border-color: var(--ink); }
 .search button:hover { background: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -431,6 +455,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .notices:empty { display: none; }
 .notice { font-size: 15px; margin: 0; padding: 10px 14px; background: var(--sheet); }
 .notice-stale { border-left: 3px solid var(--ink); }
+.saved-note { color: var(--ink); }
+.saved-note .toggle { min-height: 0; padding-block: 12px; margin-block: -12px; }
 .closing { text-align: center; }
 .closing:empty { display: none; }
 .front { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: start; }
@@ -474,10 +500,25 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .below .sheet { border-top: 0; }
 .below .sheet-head { padding-top: 0; }
 .below .sheet-head h2 { font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
-.below .quick { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 48px; padding: 16px 0 0; }
-.below .quick .coverage { margin-top: 12px; }
-.below .quick li:has(.plate) { grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: start; }
-.below .quick li > div { display: grid; gap: 2px; min-width: 0; }
+:is(.below, .blind-day) .quick { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 48px; padding: 16px 0 0; }
+:is(.below, .blind-day) .quick .coverage { margin-top: 12px; }
+:is(.below, .blind-day) .quick li:has(.plate) { grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: start; }
+:is(.below, .blind-day) .quick li > div { display: grid; gap: 2px; min-width: 0; }
+
+/* ---------- Blind spots: the date beside what one side ran that day */
+#blind-sides a[aria-current] { color: var(--ink); font-weight: 600; }
+.blind-about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
+.blind-about details { border-top: 1px solid var(--line); padding-block: 4px; }
+.blind-about p { margin: 0 0 12px; max-width: 44em; }
+.blind-day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 8px 48px; padding: 20px 0 24px; border-top: 1px solid var(--line); }
+.blind-day:first-child { margin-top: 16px; border-top-color: var(--ink); }
+.blind-day h2 { font-family: var(--read); font-size: 21px; font-weight: 500; line-height: 1.3; margin: 0; }
+.blind-day p { color: var(--muted); margin: 4px 0 0; max-width: 44em; }
+.blind-day .quick { padding: 2px 0 0; }
+.blind-day .quick li:has(.plate) { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
+.blind-day .quick + p { margin-top: 20px; }
+.blind-day .scale-counts { white-space: nowrap; }
+#blind-days > button { margin-top: 12px; }
 
 /* ---------- One story */
 #story-page { display: grid; gap: 32px; }
@@ -555,13 +596,15 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 }
 @media (max-width: 880px) {
   :root { --gutter: 16px; }
-  .front, .sides, .story-top, .also-grid, .lead:has(.plate) { grid-template-columns: minmax(0, 1fr); }
+  .front, .sides, .story-top, .also-grid, .blind-about, .blind-day, .lead:has(.plate) { grid-template-columns: minmax(0, 1fr); }
   .lead:has(.plate) { gap: 20px; }
   .lead .plate { display: none; }
   .side-col { padding-right: 0; }
 }
 @media (max-width: 600px) {
   .address { display: none; }
+  .name { margin-top: 16px; }
+  .days { left: 0; width: auto; }
   .tabs { gap: 0 18px; justify-content: center; flex-wrap: wrap; overflow-x: visible; }
   .key div { grid-template-columns: 1fr; gap: 6px; }
   .foot-links { gap: 0 20px; }
@@ -579,6 +622,9 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 /* Forced colors drop backgrounds, and these bars are the evidence, so they keep theirs. */
 @media (forced-colors: active) {
   .scale, .meter, .track, .stack, .legend i, .weight .bar { forced-color-adjust: none; }
+  /* The shading goes, so outlines say which days have an edition and which is being read. */
+  .month a { border: 1px solid; }
+  .month a[aria-current] { border-width: 3px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sources:not([hidden]) { animation: open 160ms ease-out; }

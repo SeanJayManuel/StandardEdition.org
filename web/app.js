@@ -17,12 +17,15 @@
     standard: "Usually needs coverage from at least two of left, center and right.",
     strict: "Usually needs left, center and right, or two sides plus a government record."
   };
-  var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "ledger", "about", "story"];
+  var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "ledger", "about", "story", "blind-spots"];
   var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. A square marks a related government record. Coverage is not a measure of truth.";
 
   // Rubric and settings live in core.js, shared with the feed function.
   var lane = C.lane, scoreStory = C.scoreStory, select = C.select, spotlight = C.spotlight;
   var fromQuery = C.fromQuery, toQuery = C.toQuery;
+
+  // web/sw.js marks the copy it keeps, so the page knows when it opened from one.
+  var savedCopy = document.documentElement.hasAttribute("data-saved-copy");
 
   // What a settings link replaced, so the reader can go back to it.
   var replaced = null;
@@ -114,7 +117,9 @@
     var box = el("div", { className: "earlier", hidden: "", "aria-live": "polite" });
     var btn = el("button", { type: "button", className: "toggle earlier-toggle", "aria-expanded": "false", text: label });
     function say(text) { box.innerHTML = ""; box.appendChild(el("p", { className: "hint", text: text })); }
-    function unavailable() { say("Earlier days aren't available right now. Try again later."); }
+    function unavailable() {
+      say(savedCopy ? "Earlier days need a connection. They aren't part of the saved copy." : "Earlier days aren't available right now. Try again later.");
+    }
     function fill(idx) {
       var found = RS.earlier(idx, D.edition, s.id);
       if (!found) { unavailable(); return; }
@@ -145,11 +150,13 @@
   // ---------- stories
   // A story appears twice (Today and All stories), so only one copy, in
   // All stories, carries the story-N id. A #story-N link opens the story page.
-  function outletsBySide(articles) {
+  // A past day's story carries its own sources and gap, from that day's edition.
+  function gapOf(item) { return item.gap || C.coverageGap(item.score, prefs); }
+  function outletsBySide(articles, sources) {
     var sides = {};
     SPECTRUM.forEach(function (l) { sides[l] = []; });
     articles.forEach(function (a) {
-      var src = D.sources[a.source_id];
+      var src = (sources || D.sources)[a.source_id];
       if (!src || src.type === "primary" || !sides[src.lean]) return;
       sides[src.lean].push(a);
     });
@@ -160,7 +167,7 @@
   // nothing is striped, so what wasn't covered is as visible as what was. A side
   // we couldn't fully read is left blank, because it may have run the story.
   function scale(item) {
-    var sides = outletsBySide(item.articles), gap = C.coverageGap(item.score, prefs);
+    var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     var missing = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
     var words = "Covered by " + listWords(item.score.leans) + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
       (gap.unreadSides.length ? ". Unknown for " + listWords(gap.unreadSides) : "");
@@ -173,7 +180,7 @@
   }
   // The count under each segment, so the scale says what it shows.
   function scaleCounts(item) {
-    var sides = outletsBySide(item.articles), gap = C.coverageGap(item.score, prefs);
+    var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     return el("span", { className: "scale-counts", "aria-hidden": "true" }, SPECTRUM.map(function (l) {
       var outlets = {};
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
@@ -189,7 +196,7 @@
   // ink, because the scale beside it carries the color and the words. Amber marks
   // a gap, here as everywhere.
   function plate(item) {
-    var sides = outletsBySide(item.articles), gap = C.coverageGap(item.score, prefs), radius = 46;
+    var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item), radius = 46;
     var marks = SPECTRUM.map(function (l, i) {
       var outlets = {}, at = 'cx="' + (62 + i * 38) + '" cy="72"';
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
@@ -213,7 +220,7 @@
   }
   function gapWords(sc) {
     var gap = C.coverageGap(sc, prefs);
-    if (gap.unread.length) return "We couldn't read " + listWords(gap.unread).replace(" and ", " or ") + " today.";
+    if (gap.unreadSides.length) return C.unreadWords(gap) + ".";
     return "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds " + (gap.ours ? "we read." : "you kept.");
   }
 
@@ -286,7 +293,7 @@
                 el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
             }))
           : el("p", { className: "none", text: C.coverageGap(item.score, prefs).unreadSides.indexOf(l) >= 0
-              ? "Unknown: a " + l + " feed couldn't be read." : "No coverage found in the " + l + " feeds we read." })
+              ? (D.coverage_known === false ? "Unknown: we don't know which feeds could be read." : "Unknown: a " + l + " feed couldn't be read.") : "No coverage found in the " + l + " feeds we read." })
       ]);
     }));
   }
@@ -459,7 +466,7 @@
     var word = countWord(others.length).toLowerCase();
     var those = all ? (others.length === 1 ? "the other one" : "the other " + word) : (n === 1 ? "it" : "these");
     var gaps = others.map(function (x) { return C.coverageGap(x.score, prefs); });
-    if (gaps.some(function (g) { return g.unreadSides.length; })) return text + " We couldn't read every side for " + those + ".";
+    if (gaps.some(function (g) { return g.unreadSides.length; })) return text + (D.coverage_known === false ? " We can't say whether every side ran " : " We couldn't read every side for ") + those + ".";
     var side = gaps[0].missing.length === 1 ? gaps[0].missing[0] : null;
     var same = side && gaps.every(function (g) { return g.missing.length === 1 && g.missing[0] === side; });
     if (same) return text + " No " + side + " outlet " + (gaps[0].ours ? "we read" : "you kept") + " ran " + those + ".";
@@ -471,7 +478,8 @@
     var box = $("notices"), sayNote = function (children) { box.appendChild(el("p", { className: "notice" }, children)); };
     box.innerHTML = "";
     var age = Math.floor((Date.now() - new Date(D.edition + "T12:00:00Z").getTime()) / 86400000);
-    if (!D.sample && age >= 2) {
+    // A saved copy can't know whether a newer edition is out, so its own note covers this.
+    if (!D.sample && !savedCopy && age >= 2) {
       // A missed run leaves the last good edition up, marked as out of date.
       box.appendChild(el("p", { className: "notice notice-stale", role: "status" },
         [el("strong", { text: "This edition is out of date." }), " It's the edition of " + longDate(D.edition) + ". A newer one hasn't been published yet."]));
@@ -491,6 +499,16 @@
       });
       sayNote(["This link replaced the settings saved in this browser. ", undo]);
     }
+  }
+
+  // Above every tab, because any of them can be opened from a saved copy.
+  function renderSavedNote() {
+    var box = $("saved-note");
+    if (!savedCopy) return;
+    var retry = el("button", { type: "button", className: "toggle", text: "Try again" });
+    retry.addEventListener("click", function () { location.reload(); });
+    [el("strong", { text: "This is a saved copy." }), " We couldn't reach the site, so there may be a newer edition. ", retry].forEach(function (c) { box.append(c); });
+    box.hidden = false;
   }
 
   function renderToday(res) {
@@ -552,7 +570,8 @@
       el("ul", { className: "quick" }, rows.map(function (x) {
         return el("li", {}, [plate(x), el("div", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
           coverage(x), el("span", { text: C.blindspotWords(x.score, prefs) })])]);
-      }))
+      })),
+      el("p", { className: "meta" }, [el("a", { href: "#blind-spots", text: "See past days" })])
     ]));
   }
 
@@ -701,7 +720,7 @@
         raters.push(at ? el("a", { href: at.url, rel: "noopener", text: words }) : words);
         if (at) raters.push(" (checked " + shortDate(at.checked) + ")");
       });
-      if (!raters.length && s.type !== "primary") raters.push("Starting label");
+      if (!raters.length && s.type !== "primary") raters.push(s.lean === "unrated" ? "No rating" : "Starting label");
       tb.appendChild(el("tr", {}, [el("td", { text: s.name }),
         el("td", { text: s.type === "primary" ? "Not rated" : cap(s.lean) }),
         el("td", {}, raters),
@@ -739,6 +758,8 @@
   var RS = window.EditionCore.research;
   var researchIndex = D.research || null;
   var researchLoading = null;
+  var NO_RESEARCH = savedCopy ? "This needs a connection. The saved copy doesn't include the last 30 days of research data."
+    : "The research data didn't load. Check your connection and try again.";
 
   function loadResearch() {
     if (researchIndex) return Promise.resolve(researchIndex);
@@ -877,7 +898,7 @@
       out.appendChild(el("p", { className: "hint", text: "Matches are found by shared words, so check that each one is really about your claim." }));
     }, function () {
       out.innerHTML = "";
-      out.appendChild(el("p", { className: "empty-note", text: "The research data didn't load. Check your connection and try again." }));
+      out.appendChild(el("p", { className: "empty-note", text: NO_RESEARCH }));
     });
   }
 
@@ -912,8 +933,12 @@
                     : el("span", { className: "status" }, [el("span", { className: "badge none", text: "No coverage found in our feeds" })])
         ]));
       });
-    }, function () { count.textContent = "The records didn't load. Check your connection and try again."; });
+    }, function () { count.textContent = savedCopy ? NO_RESEARCH : "The records didn't load. Check your connection and try again."; });
   }
+
+  // ---------- blind spots, day by day
+  var blindspots = window.EditionBlindspots.create({ D: D, $: $, el: el, plural: plural, longDate: longDate,
+    load: loadResearch, plate: plate, coverage: coverage });
 
   // ---------- the story page
   // Today's stories come from the edition. A link from an earlier day falls back
@@ -1003,10 +1028,11 @@
     var body = $("story-page");
     // The reader may have moved on while this loaded.
     function stillHere() { return location.hash === "#story-" + id; }
-    function missing() {
+    function missing(failed) {
       if (!stillHere()) return;
-      $("story-title").textContent = "This story isn't available";
-      $("story-note").textContent = "Try Past editions to browse the available archive.";
+      $("story-title").textContent = failed ? "This story didn't load" : "This story isn't available";
+      $("story-note").textContent = failed ? "It isn't part of the edition on this page. Check your connection and try again."
+        : "Try Past editions to browse the available archive.";
       document.title = $("story-title").textContent + " | The Standard Edition";
       say($("story-title").textContent + ". " + $("story-note").textContent);
     }
@@ -1132,33 +1158,119 @@
   // ---------- routing
   // Moving focus to the new view's heading tells keyboard and screen-reader users
   // the page changed. The first load keeps the browser's own starting point.
-  // Back and Forward return to where the reader was on that page.
-  function route(moved, returning) {
+  // Back and Forward, which follow no link, return to where the reader was on that page.
+  function route(moved, link) {
     var parts = (location.hash || "").replace("#", "").split("?"), h = parts[0];
-    var story = /^story-(\d+)$/.exec(h), target = null;
+    var story = /^story-(\d+)$/.exec(h), target = null, returning = moved && !link;
     if (story) h = "story";
     if (h === "contact") { target = h; h = "about"; }
     else if (/^topic-/.test(h) && $(h)) { target = h; h = "all-stories"; }
     if (VIEWS.indexOf(h) < 0) h = "today";
+    var narrowed = moved && h === "blind-spots" && !$("view-blind-spots").hidden && (returning || $("blind-sides").contains(link));
     VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== h; });
     if (h === "research") {
       if (parts[1]) readResearch(parts[1]);
       renderRecords();
       if (parts[1] && $("lookup-q").value) runLookup();
     }
+    if (h === "blind-spots") blindspots.show(parts[1]);
     var name = document.querySelector('a[data-view="' + h + '"]');
     document.title = h === "today" || !name ? "The Standard Edition" : name.textContent + " | The Standard Edition";
     if (story) renderStory(Number(story[1]));
     Array.prototype.forEach.call(document.querySelectorAll(".tabs a"), function (a) {
       if (a.getAttribute("data-view") === h) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    // Choosing a side keeps the reader where they are, with focus on the link they used.
+    if (narrowed && !returning) return;
     if (target) $(target).scrollIntoView({ block: "start" });
     else window.scrollTo(0, returning ? places[location.hash || "#"] || 0 : 0);
-    if (moved) {
+    if (moved && !narrowed) {
       var heading = (target ? $(target) : $("view-" + h)).querySelector("h1, h2");
       heading.setAttribute("tabindex", "-1");
       heading.focus({ preventScroll: true });
     }
+  }
+
+  // ---------- when the stories last changed, and the other published days
+  // The time is the reader's own, with its zone named. The date is added when it
+  // isn't the edition's, as late at night or far from UTC.
+  function renderUpdated() {
+    var when = D.updated_at ? new Date(D.updated_at) : null;
+    if (!when || isNaN(when)) return;
+    var show = { hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+    var local = [when.getFullYear(), when.getMonth() + 1, when.getDate()], day = D.edition.split("-").map(Number);
+    if (local.join() !== day.join()) { show.month = "short"; show.day = "numeric"; }
+    if (local[0] !== day[0]) show.year = "numeric";
+    $("updated").appendChild(document.createTextNode("Last updated "));
+    $("updated").appendChild(el("time", { datetime: D.updated_at, text: when.toLocaleString("en-US", show) }));
+    $("updated").hidden = false;
+  }
+
+  function renderDays() {
+    var published = D.published_days || {}, months = Object.keys(published).sort();
+    if (!months.length) return;
+    var button = $("choose-day"), panel = $("days"), pick = $("days-month"), grid = $("day-grid");
+    var earlier = $("days-earlier"), later = $("days-later");
+    function name(iso, options) {
+      options.timeZone = "UTC";
+      return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", options);
+    }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    // The same month grid as _month() in render.py.
+    function showMonth() {
+      var month = pick.value, at = month.split("-").map(Number), week;
+      var blanks = new Date(Date.UTC(at[0], at[1] - 1, 1)).getUTCDay(), last = new Date(Date.UTC(at[0], at[1], 0)).getUTCDate();
+      grid.innerHTML = "";
+      grid.appendChild(el("caption", { className: "sr-only", text: name(month + "-01", { month: "long", year: "numeric" }) }));
+      grid.appendChild(el("thead", {}, [el("tr", {}, ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(function (d) {
+        return el("th", { scope: "col", abbr: d, text: d.slice(0, 2) });
+      }))]));
+      var body = grid.appendChild(el("tbody"));
+      for (var cell = 0; cell < blanks + last; cell++) {
+        if (cell % 7 === 0) week = body.appendChild(el("tr"));
+        var n = cell - blanks + 1, iso = month + "-" + pad(n);
+        week.appendChild(n < 1 ? el("td") : el("td", {}, [published[month].indexOf(n) < 0 ? String(n) :
+          el("a", { href: "/editions/" + iso + "/", "aria-current": iso === D.edition ? "date" : null, text: String(n),
+            "aria-label": name(iso, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) })]));
+      }
+      // Not `disabled`, which would drop the keyboard's place on reaching the end.
+      earlier.setAttribute("aria-disabled", String(month === months[0]));
+      later.setAttribute("aria-disabled", String(month === months[months.length - 1]));
+    }
+    function step(by) {
+      var to = months[months.indexOf(pick.value) + by];
+      if (to) { pick.value = to; changed(); }
+    }
+    function changed() {
+      showMonth();
+      say(pick.options[pick.selectedIndex].text + ": " + plural(published[pick.value].length, "edition", "editions") + ".");
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    }
+    months.slice().reverse().forEach(function (m) {
+      pick.appendChild(el("option", { value: m, text: name(m + "-01", { month: "long", year: "numeric" }) }));
+    });
+    pick.value = published[D.edition.slice(0, 7)] ? D.edition.slice(0, 7) : months[months.length - 1];
+    pick.addEventListener("change", changed);
+    earlier.addEventListener("click", function () { step(-1); });
+    later.addEventListener("click", function () { step(1); });
+    var first = months[0] + "-" + pad(Math.min.apply(null, published[months[0]]));
+    $("days-note").textContent = "Shaded days have an edition. The first was " +
+      name(first, { month: "long", day: "numeric", year: "numeric" }) + ".";
+    button.addEventListener("click", function () { toggle(panel.hidden); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panel.hidden) { toggle(false); button.focus(); }
+    });
+    // A click or the keyboard going elsewhere closes it, so it never covers what has focus.
+    ["click", "focusin"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false);
+      });
+    });
+    showMonth();
+    button.hidden = false;
   }
 
   // ---------- theme (light by default)
@@ -1236,19 +1348,21 @@
   }
   copyField("copy-feed", "feed-url", "copy-status");
   copyField("copy-recipe", "recipe-link", "recipe-status");
+  copyField("copy-blind-feed", "blind-feed-url", "blind-copy-status");
   $("recipe-name").addEventListener("input", function () {
     prefs.recipe = C.cleanName(this.value);
     updateSoon();
   });
-  var places = {}, followedLink = false;
+  var places = {}, followedLink = null;
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest('a[href^="#"]:not(#skip)')) followedLink = true;
+    var link = e.target.closest && e.target.closest('a[href^="#"]:not(#skip)');
+    if (link && link.hash !== location.hash) followedLink = link;  // the page's own address goes nowhere
   });
   window.addEventListener("hashchange", function (e) {
     places["#" + (e.oldURL.split("#")[1] || "")] = window.scrollY;
-    route(true, !followedLink);
-    followedLink = false;
+    route(true, followedLink);
+    followedLink = null;
   });
   $("skip").addEventListener("click", function (e) {
     e.preventDefault();
@@ -1266,6 +1380,8 @@
   if (D.research_url) $("research-file").href = D.research_url;
 
   $("dateline").textContent = longDate(D.edition);
+  renderUpdated();
+  renderDays();
   $("sample-note").hidden = !D.sample;
   if (D.contact_email) {
     var mail = $("contact-email");
@@ -1274,6 +1390,7 @@
     mail.appendChild(document.createTextNode("."));
     mail.hidden = false;
   }
+  renderSavedNote();
   renderNotices();
   renderHealth();
   renderLedger();
@@ -1283,4 +1400,30 @@
   renderOutlets();
   update();
   route();
+
+  // Keeps the last edition readable offline (web/sw.js). The page works the same
+  // without it: where it's missing or blocked, like a local preview, nothing happens.
+  try {
+    if (window.self === window.top && navigator.serviceWorker) {
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(function () {});
+    }
+  } catch (e) { /* blocked by the browser */ }
+  // Installing is up to the reader. This stops Chrome on Android from suggesting it.
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
+  // An installed site has no reload button, and a phone can reopen it on the page
+  // from yesterday. After a few hours away, coming back loads the current edition, but
+  // only once the site has answered with one: a page that can be read beats an error.
+  var left = null;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { left = Date.now(); return; }
+    var away = left === null ? 0 : Date.now() - left;
+    left = null;
+    if (away < 4 * 3600000 || !navigator.serviceWorker || !navigator.serviceWorker.controller ||
+        !window.matchMedia("(display-mode: standalone)").matches) return;
+    fetch("/", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (page) {
+      if (page.indexOf("window.STANDARD_EDITION") < 0) return;
+      researchAddress();  // a search typed but not run comes back with the page
+      location.reload();
+    }).catch(function () {});
+  });
 })();

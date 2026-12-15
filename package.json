@@ -4,10 +4,10 @@
   "description": "Development and deployment tooling. The reader has no runtime npm dependencies.",
   "devDependencies": {
     "jsdom": "26.1.0",
-    "wrangler": "4.160.1"
+    "wrangler": "4.173.1"
   },
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22.19 <23"
   },
   "scripts": {
     "check": "node scripts/check.mjs",

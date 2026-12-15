@@ -3,8 +3,8 @@
     python -m standardedition.export_static --out site
 
 Writes index.html (settings work in the browser), edition.json (the data),
-one ready-made feed per topic under feeds/, and the public data under api/v1/
-(standardedition/public_api.py).
+one ready-made feed per topic under feeds/, feeds/blind-spots.xml, and the
+public data under api/v1/ (standardedition/public_api.py).
 
 Custom feed addresses (/feed.xml?topics=...) are built on request by the
 Cloudflare Pages function in functions/feed.xml.js, which reads edition.json.
@@ -26,7 +26,8 @@ from .db import connect
 from .edition import Edition, NoEdition
 from .reader import feeds
 from .render import (load_corrections, render_page, render_archived_story,
-                     render_archived_edition, render_archive_index, story_path)
+                     render_archived_edition, render_archive_index, render_offline,
+                     render_service_worker, story_path)
 from .sources import load_sources
 from .topics import TOPICS
 
@@ -56,12 +57,6 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     corrections = load_corrections()
     written += public_api.write(out, edition, research_index, base_url, sample, corrections)
 
-    data = edition.page_data(base_url, sample=sample, data_url=data_url, corrections=corrections,
-                             research_url="research.json", research=research_index if inline_research else None)
-    (out / "index.html").write_text(render_page(data))
-    (out / "edition.json").write_text(json.dumps(data, ensure_ascii=False))
-    written += [out / "index.html", out / "edition.json"]
-
     # Every published snapshot gets permanent, readable pages, independently of
     # the rolling research index. The live edition also works before archiving.
     snapshots = {}
@@ -71,6 +66,15 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
             if snapshot.get("edition") != f.stem:
                 raise ValueError(f"Archive date does not match filename: {f.name}")
             snapshots[f.stem] = snapshot
+    days = sorted({*snapshots, edition.date})  # every day that gets a page, and no other
+
+    data = edition.page_data(base_url, sample=sample, data_url=data_url, corrections=corrections,
+                             research_url="research.json", research=research_index if inline_research else None,
+                             days=days)
+    (out / "index.html").write_text(render_page(data))
+    (out / "edition.json").write_text(json.dumps(data, ensure_ascii=False))
+    written += [out / "index.html", out / "edition.json"]
+
     if edition.date not in snapshots:
         snapshots[edition.date] = {**data, "articles": [], "stories": [
             {**s, "written_by": original.written_by} for s, original in zip(data["stories"], edition.stories)
@@ -82,7 +86,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
         folder = out / "editions" / date
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "index.html"
-        path.write_text(render_archived_edition(snapshot, base_url))
+        path.write_text(render_archived_edition(snapshot, base_url, days))
         written.append(path)
         urls.append(base_url + f"/editions/{date}/")
         for story in snapshot["stories"]:
@@ -95,7 +99,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
             story_index[str(story["id"])] = story_path(date, story["id"])
             urls.append(base_url + story_path(date, story["id"]))
     archive_index = out / "editions" / "index.html"
-    archive_index.write_text(render_archive_index(list(snapshots), base_url, sample))
+    archive_index.write_text(render_archive_index(days, base_url, sample))
     (out / "story-index.json").write_text(json.dumps(story_index, sort_keys=True))
     from xml.sax.saxutils import escape
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -104,14 +108,28 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base_url}/sitemap.xml\n")
     written += [archive_index, out / "story-index.json", out / "sitemap.xml", out / "robots.txt"]
 
-    # The favicon and the image a shared link previews with.
+    # The icons, the web app manifest and the image a shared link previews with.
     (out / "brand").mkdir(exist_ok=True)
     for f in sorted(BRAND.rglob("*")):
-        if f.is_file() and f.suffix in {".png", ".woff2", ".woff", ".txt"}:
+        if f.is_file() and f.suffix in {".png", ".woff2", ".woff", ".txt", ".webmanifest"}:
             target = out / "brand" / f.relative_to(BRAND)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, target)
             written.append(target)
+
+    # The last edition a reader opened stays readable without a connection.
+    offline = out / "offline" / "index.html"
+    offline.parent.mkdir(exist_ok=True)
+    offline.write_text(render_offline(base_url))
+    saved = {"/offline/": offline.read_bytes()}
+    for f in [out / "brand" / "favicon.png", *sorted((out / "brand" / "fonts").glob("*.woff"))]:
+        saved["/" + f.relative_to(out).as_posix()] = f.read_bytes()
+    (out / "sw.js").write_text(render_service_worker(saved) if config.OFFLINE_COPY
+                               else (config.ROOT / "web" / "sw-withdraw.js").read_text())
+    # A cached worker would delay a fix, so nothing between the site and the browser may keep it.
+    with (out / "_headers").open("a") as headers:
+        headers.write("/sw.js\n  Cache-Control: no-store\n")
+    written += [offline, out / "sw.js"]
 
     if cname:  # GitHub Pages custom domain
         (out / "CNAME").write_text(cname.strip() + "\n")
@@ -120,7 +138,9 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     paths = {out / "feeds" / f"{topic}.xml": f"topics={topic}" for topic in TOPICS}
     if static_feed:
         paths[out / "feed.xml"] = ""
-    for path, xml in zip(paths, feeds(data, list(paths.values()))):
+    # Blind spots get a ready-made file too: a fixed address that needs no function and
+    # that no reader's settings can change, so it always agrees with the page.
+    for path, xml in zip([*paths, out / "feeds" / "blind-spots.xml"], feeds(data, list(paths.values()), blindspots=True)):
         path.write_text(xml)
         written.append(path)
     return written

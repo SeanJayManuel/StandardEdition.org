@@ -45,7 +45,7 @@ class Source:
     max_items: int | None = None  # cap per edition (official sources can be very busy)
     role: str | None = None       # official sources only: record or statement
     ratings: dict = field(default_factory=dict, hash=False, compare=False)  # rater -> label
-    # rater -> {"url", "checked"}: the rating page, and the day a person read it there.
+    # rater -> {"url", "checked"}: the rating page, and the day it was read there.
     rating_sources: dict = field(default_factory=dict, hash=False, compare=False)
     # {"name", "url", "checked"}: who owns the outlet, and where that was read.
     # Shown to readers and nothing else: it never reaches the lean, weight or score.
