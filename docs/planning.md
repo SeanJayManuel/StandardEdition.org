@@ -54,7 +54,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L1. Accounts, hosting and secrets 🟡 S
 
 - **Built:** the Cloudflare Pages project, the domain, and the nightly workflow's deploy step. The site is live.
-- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-11-15).
+- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-12-14). The live site is still the first version, published by hand on 2026-11-13, so it reads 11 outlets and has nothing merged since.
 - **Needs a person:** create the keys and add them in the repository's Actions secrets. Never paste a key into an issue, a pull request or a chat.
 - **Done when:** a manual run of the nightly workflow builds and deploys an edition.
 
@@ -71,11 +71,11 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 
 ### L4. Verify every live source 🟡 S
 
-- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-11-05: 14 of 16 sources work.
+- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-12-14: all 25 outlets then listed work (Axios has since been removed), and so do the White House and both Federal Register sources. Congress.gov wasn't checked, because that run had no key.
 - **Gaps:**
   - `wsj-world` was removed on 2026-11-13: its newest item was from January 2025. Dow Jones's new feed may be for personal use only.
   - CBC News (World) was tried on 2026-11-13 and left off: it closes the connection for our user agent, though it answers browsers.
-  - `war-department-releases` returns 403 Access Denied to our requests. It may behave differently from GitHub, which is unknown.
+  - `war-department-releases` was removed on 2026-12-14: it has refused our requests with 403 Access Denied since November, and it refuses browsers' user agents too. It was a statement, so it never counted toward a score. Add it back if the feed opens up.
   - Each official source's `max_items` cap is a guess.
 - **Done when:** every source reports healthy or is removed, with the reason in the commit.
 
@@ -112,7 +112,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Reviewed (2026-12-14):** every outlet's feed terms were read. This wasn't legal advice. What changed:
   - Feeds are read only where the site's `robots.txt` allows it (`standardedition/robots.py`). Axios's bars all bots from its feed, so Axios was removed. No other outlet's did that day.
   - Outlets' feed summaries are no longer published in edition files, the research file or the API. Government summaries still are. The text needed by the next run is kept in the job's Actions cache, for the current window only. That isn't published, but GitHub lets a pull request's workflow read the main branch's caches, so it isn't secret either. If that cache is lost, the next run still finishes, but it groups older articles by headline alone. In a worst-case trial on the 2026-11-13 edition, with no cache and empty feeds, 9 of its 22 stories were rewritten.
-  - The published 2026-11-13 edition was cleaned the same way. The earlier text is still in git history.
+  - The 2026-11-13 edition in `archive/` was cleaned the same way. The earlier text is still in git history, and **the live site serves the old copy until the next deploy**.
 - **Decided (2026-12-14, maintainer):** nine outlets' terms appear not to allow this use without permission. They stay in, and no permission requests are being sent.
 - **Gaps:** quotes from feeds are still published as the evidence behind each statement. Where a feed's summary is short, a quote can be all of it: 18 of the 2026-11-13 edition's 208 longer summaries still appear in full. Also, the fallback writer's bullets can be sentences from a feed. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
 - **Needs a person:** decide when to set up the mailbox.
@@ -210,8 +210,9 @@ So today a three-outlet story on the left is dropped and the same story on the r
 ### T4. A public way to challenge decisions 🟡 S
 
 - **Exists:** issue forms for proposing a source, challenging a label, reporting a wrong story and suggesting a rubric change, linked from How it works.
-- **Gaps:** the `source`, `label`, `correction` and `rubric` labels need creating on GitHub. Filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
-- **Done when:** the labels exist and there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
+- **Built (2026-12-14):** the `source`, `label`, `correction` and `rubric` labels the forms apply.
+- **Gaps:** filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
+- **Done when:** there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
 
 ### T5. Checkable summaries 🟡 M
 

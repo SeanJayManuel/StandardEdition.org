@@ -2,7 +2,7 @@
 
 ## Supported baseline
 
-CI uses Python 3.12 and Node.js 22. Use those versions for reproducing a failure. Other versions may work but are not the supported baseline. The site has no browser runtime npm dependency; Node runs shared RSS logic, tests, and the locked deployment CLI.
+CI uses Python 3.12 and Node.js 22 (22.19 or later). Use those versions for reproducing a failure. Other versions may work but are not the supported baseline. The site has no browser runtime npm dependency; Node runs shared RSS logic, tests, and the locked deployment CLI.
 
 ```sh
 python3.12 -m venv .venv

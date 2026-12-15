@@ -148,7 +148,7 @@ Docs, source lists and editorial rules: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt
 
 ## Quick start (demo data, no API key)
 
-The supported development baseline is Python 3.12 and Node.js 22. Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
+The supported development baseline is Python 3.12 and Node.js 22 (22.19 or later). Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -200,7 +200,6 @@ without a role is treated as a statement.
 | Federal Register significant rules | record | API | none |
 | Federal Register presidential documents | record | API (executive orders as legally published) | none |
 | White House presidential actions | statement | RSS | none |
-| Department of War news releases | statement | RSS (check-feeds flags it if it goes stale) | none |
 
 Each has a `max_items` cap in `sources.yaml` so busy days don't flood the
 edition. GovInfo publishes about 250 more official feeds (Congressional

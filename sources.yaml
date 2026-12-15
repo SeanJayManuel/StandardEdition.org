@@ -222,15 +222,6 @@ sources:
     topic: government
     max_items: 4
 
-  - id: war-department-releases
-    name: Department of War (news releases)
-    url: https://www.war.gov/news/rss_releases2.xml
-    lean: unrated
-    type: primary
-    role: statement
-    topic: government
-    max_items: 4
-
   # More official feeds worth adding (all RSS, no key):
   #   https://www.govinfo.gov/rss/crec.xml        Congressional Record
   #   https://www.govinfo.gov/rss/bills-enr.xml   Enrolled bills (passed both chambers)
