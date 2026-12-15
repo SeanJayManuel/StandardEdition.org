@@ -328,7 +328,11 @@ All new components use these tokens. Radius is 0, apart from pill controls at fu
 
 ### Masthead
 
-The date sits top left, and the location and language controls top right, then the logo and navigation. It doesn't stick to the top of the screen, so the page stays open while reading.
+The date sits top left, with when the edition was last updated beneath it. "Choose a day" and the light or dark switch sit top right, with the location and language controls when they're built, then the logo and navigation. On a phone the buttons take their own row under the date. It doesn't stick to the top of the screen, so the page stays open while reading.
+
+**Last updated** is when the stories last changed. The main page gives it in the reader's own time zone and names the zone, and adds the date when it isn't the edition's. Pages without scripts give Eastern time. If no time was recorded, show nothing.
+
+**Choose a day** opens a calendar over the page, under its button, so the news doesn't move. It shows one month, with arrows either side of a month menu, and only goes to months with an edition. A day with an edition is a bold number in a round, lightly shaded link, 44px across (about 36px on a 320px phone, where seven don't fit); the edition being read is `--ink` with a `--desk` number. Other days are plain `--muted` numbers. Escape, a click elsewhere or tabbing out closes it. Past editions uses the same month grid, three across on a desktop, in calendar order. A year menu shows one year at a time, starting with the newest; with one year there's no menu, and without scripts every year is listed. Dated pages link to the previous and next edition by date, above and below the stories.
 
 ### Navigation
 
@@ -401,7 +405,11 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording. It ends with a link to past days.
+
+### Blind spots page
+
+Opened from the one-sided band and the footer, at `#blind-spots`. It isn't a tab, because a ninth one would wrap onto a third row on a phone. The sides are plain links with counts (`#blind-spots?side=left`), so each has its own address and Back works. Below them, each day is a row: the date on the left, its stories on the right in the band's layout. A day with none says so, and a day we can't judge says why instead of showing a gap.
 
 ### Closing
 
@@ -446,6 +454,7 @@ A slow scrolling ticker of the latest closes under the navigation, in Source San
 - **Sample edition:** a thin `--sheet` bar at the very top, in 14px text. Required on all invented content.
 - **Failed feeds or corrections:** a plain note at the top of Today, stating what happened and linking to the details.
 - **An old edition:** the same note, starting with "This edition is out of date." in bold, with a 3px `--ink` rule on its left. When a run fails, the last good edition stays up, and this note is the first thing readers see. It isn't amber: amber only marks a side that didn't run a story.
+- **A saved copy:** when the page opens without a connection, a bar like the sample one sits at the very top of every tab, in ink. It starts with "This is a saved copy." in bold, says we couldn't reach the site and there may be a newer edition, and offers "Try again." It replaces the out-of-date note, because a saved copy can't know whether a newer edition is out.
 
 ### Empty and error states
 
@@ -461,7 +470,7 @@ If an image is ever needed outside the edition, like a social preview, use the l
 
 **Icons:** prefer words. Where an icon is needed, use a simple 1.5px outline at 16 or 20px, and add a text label unless its meaning is universal. No emoji in the interface.
 
-**Favicon:** the S alone in `--ink` on white. **Social preview:** a 1200×630 image with the logo centered on white, with a rule and the tagline beneath. Both live in `web/brand/`, each with its HTML source, and need rendering again when the S is redrawn. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
+**Favicon and app icon:** the S alone in `--ink` on white. Android crops one version of the app icon to its own shape, so that one has a smaller S, inside the middle 80%. **Social preview:** a 1200×630 image with the logo centered on white, with a rule and the tagline beneath. Both live in `web/brand/`, each with its HTML source, and need rendering again when the S is redrawn. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
 
 ---
 
@@ -512,6 +521,7 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
 | **Today** | Read the day, then stop | As specified above |
 | **All stories** | See everything, by topic | Story rows under topic headings |
 | **Ledger** (from the footer) | See every dollar in and out | An opening sentence with the totals, then tables read from `LEDGER.md` |
+| **Blind spots** (from Today and the footer) | Look back at what one side alone ran | By day, narrowed by side, with the rule and the feed one click away |
 | **Outlets** | Compare what each outlet ran | Table first, plain definitions |
 | **Research** | Check a claim or record | Search leads the page. The site never says whether a claim is true |
 | **How it works** | Prove the method | Plain steps, then the formula, then live numbers |

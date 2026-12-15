@@ -85,7 +85,7 @@ def open_page(site: Path, url: str, research: str = "ok", saved: str | None = No
 def test_export_writes_the_whole_site(site):
     names = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
     assert {"index.html", "edition.json", "research.json", f"archive/{DATE}.json"} <= names
-    assert {f"feeds/{t}.xml" for t in TOPICS} <= names
+    assert {f"feeds/{t}.xml" for t in TOPICS} | {"feeds/blind-spots.xml"} <= names
     assert "feed.xml" not in names  # only with --static-feed
 
 
@@ -410,7 +410,7 @@ def test_a_link_to_a_story_we_no_longer_have(site):
 @jsdom
 def test_every_page_has_a_footer_and_a_link_preview(site):
     page = open_page(site, f"{BASE}/")
-    assert page["footLinks"] == 6 and page["socialImage"] == f"{BASE}/brand/social.png"
+    assert page["footLinks"] == 7 and page["socialImage"] == f"{BASE}/brand/social.png"
     assert (site / "brand" / "social.png").exists() and (site / "brand" / "favicon.png").exists()
 
 
@@ -576,3 +576,21 @@ def test_a_cited_rating_links_to_its_page_and_credits_the_rater(tmp_path, site):
     assert page["errors"] == [] and page["ratingCredit"] is True
     assert row["links"] == ["https://example.test/rating"]
     assert "AllSides: Lean Left (checked Nov 15, 2026)" in row["text"]
+
+
+@jsdom
+def test_only_hand_set_labels_are_called_starting_assumptions(tmp_path, site):
+    """An unrated outlet has no label to doubt, and one label is worded as one."""
+    sources = edition(site)["sources"]
+    outlets = [i for i, s in sources.items() if s["type"] != "primary" and s["lean"] != "unrated"]
+    rated = {**sources, **{i: {**sources[i], "ratings": {"AllSides": "Center"}} for i in outlets}}
+    rated["quiet"] = {**sources[outlets[0]], "name": "Quiet Gazette", "lean": "unrated", "ratings": {}}
+
+    page = open_page(with_data(site, tmp_path / "all", sources=rated), f"{BASE}/")
+    assert page["errors"] == [] and "starting assumption" not in page["healthText"]
+    row = next(r for r in page["sourceRows"] if "Quiet Gazette" in r["text"])
+    assert "No rating" in row["text"] and "Starting label" not in row["text"]
+
+    rated[outlets[0]] = sources[outlets[0]]
+    page = open_page(with_data(site, tmp_path / "one", sources=rated), f"{BASE}/")
+    assert "1 outlet label is a provisional starting assumption." in page["healthText"]

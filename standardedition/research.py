@@ -19,9 +19,12 @@ def build(conn, sources: dict[str, Source], days: int = DAYS) -> dict:
     seen_records = set()
     for d in dates:
         snapshot = load_extra(conn, d, "sources")
-        known = snapshot is not None
-        historical = snapshot if known else {sid: src.record() for sid, src in sources.items()}
-        contexts[d] = {"sources": historical, "feeds_down": load_extra(conn, d, "feeds_down", []),
+        down = load_extra(conn, d, "feeds_down")
+        # Editions from before failed feeds were recorded can't show a side was read.
+        known = snapshot is not None and down is not None
+        # Without a saved source list, today's owners would be a guess about the past.
+        historical = snapshot if snapshot is not None else {sid: {**src.record(), "owner": None} for sid, src in sources.items()}
+        contexts[d] = {"sources": historical, "feeds_down": down or [],
                        "coverage_known": known, "collection_window": load_extra(conn, d, "collection_window")}
         record_coverage = load_extra(conn, d, "record_coverage", {})
         associations, attached = {}, {}

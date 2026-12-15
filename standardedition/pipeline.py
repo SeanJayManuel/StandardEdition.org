@@ -19,8 +19,10 @@ from pathlib import Path
 
 from . import config, rubric, threads
 from .cluster import WORDS, Grouping, best_available, cluster
-from .db import Article, Story, articles_between, connect, fill_summaries, load_edition, upsert_articles
-from .edition import Edition
+from .db import (
+    Article, Story, articles_between, connect, editions, fill_summaries, load_edition, load_extra, now_iso, upsert_articles,
+)
+from .edition import Edition, story_contents
 from .inputs import FixtureInputs, LiveInputs
 from .rewrite import ClaudeWriter, LocalWriter, MockWriter, load_banned, write_story
 from .sources import load_sources
@@ -148,7 +150,9 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # A later run on the same date updates the edition; it doesn't start again.
     # A published story keeps its id, and so its link. It is written again only
     # when new reports have joined it, and it stays even if this run drops it.
-    matched, kept = match_earlier(load_edition(conn, edition_date), [g for _, g in candidates])
+    earlier = load_edition(conn, edition_date)
+    published_before = story_contents(earlier) if edition_date in editions(conn) else None
+    matched, kept = match_earlier(earlier, [g for _, g in candidates])
     written = []
     for i, (sc, group) in enumerate(candidates):
         before = matched.get(i)
@@ -200,6 +204,10 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # 7. Store, and write the public edition file
     edition = Edition(edition_date, stories, sources, ticker, [h.source_id for h in health if not h.ok])
     edition.collection_window = {"start": start, "end": end}
+    # "Last updated" is when the stories last changed. A run that changes none of
+    # them keeps the earlier time, even if that run recorded none.
+    edition.updated_at = (load_extra(conn, edition_date, "updated_at")
+                          if story_contents(stories) == published_before else now_iso())
     edition.save(conn, articles, clusters)
     print(f"Edition {edition_date}: {len(stories)} stories stored in {db_path}.")
     if archive_dir:

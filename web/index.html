@@ -7,6 +7,7 @@
 <meta name="description" content="The day's news, twice a day. 100% transparent. 100% free. Always.">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon.png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="brand/site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Standard Edition">
 <meta property="og:title" content="The Standard Edition">
@@ -18,6 +19,7 @@
 <meta property="og:image:alt" content="The Standard Edition. 100% transparent. 100% free. Always.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="The Standard Edition" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The Standard Edition: Blind spots" href="/feeds/blind-spots.xml">
 <script>
   // Light by default. Dark only if the reader chose it here, or the host app asks for it.
   (function () {
@@ -37,10 +39,26 @@
 
 <header class="masthead">
   <p class="note" id="sample-note" hidden>This is a sample edition. Every outlet, place and story in it is invented.</p>
+  <p class="note saved-note" id="saved-note" hidden></p>
   <div class="mast-inner">
     <div class="mast-top">
-      <p class="date" id="dateline"></p>
-      <button type="button" class="theme" id="theme-toggle">Dark</button>
+      <div>
+        <p class="date" id="dateline"></p>
+        <p class="hint" id="updated" hidden></p>
+      </div>
+      <div class="mast-controls">
+        <button type="button" id="choose-day" aria-expanded="false" aria-controls="days" hidden>Choose a day</button>
+        <nav class="days" id="days" aria-label="Published days" hidden>
+          <div class="days-month">
+            <button type="button" id="days-earlier" aria-label="Earlier month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <select id="days-month" aria-label="Month"></select>
+            <button type="button" id="days-later" aria-label="Later month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+          </div>
+          <table class="month" id="day-grid"></table>
+          <p class="hint" id="days-note"></p>
+        </nav>
+        <button type="button" class="theme" id="theme-toggle">Dark</button>
+      </div>
     </div>
     <a class="name" href="#today" aria-label="The Standard Edition" translate="no"><span aria-hidden="true">The <span class="initial">S</span>tandard Edition</span></a>
     <p class="address" translate="no">standardedition.org</p>
@@ -102,6 +120,11 @@
       <p class="sublede">Bias often shows up in what an outlet chooses to cover, not only in how it writes. This compares each outlet's feed today with the stories that left, center and right all covered.</p>
     </div>
     <div id="outlet-list"></div>
+    <div class="sheet prose" id="owner-note" hidden>
+      <h2>Who owns each outlet</h2>
+      <p>The owner is the highest company or organization that the outlet or its parent names on its own pages. We stop there, so a company's large shareholders aren't listed, and neither is a government that funds an outlet or owns its parent, unless those pages name it as the owner. If an outlet names a person as its owner, we list that person. If an outlet has no parent, we list the organization that runs it.</p>
+      <p>Each owner links to the page we read and shows the day we checked it. Owners change, and an outlet we couldn't confirm shows none. Ownership never changes an outlet's lean label, its weight or a story's score. The full rule is in <a href="__REPO_URL__/blob/main/docs/labeling.md#who-owns-each-outlet">how outlets are labeled</a>.</p>
+    </div>
     <div class="sheet prose">
       <h2>How this is measured</h2>
       <p>A story counts as “every side covered” when at least one left, one center and one right outlet ran it. For each outlet we count how many of those stories appeared in its RSS feed during the edition window, which is about the last 36 hours.</p>
@@ -211,14 +234,14 @@
 
     <div class="sheet prose">
       <h2>Sources and their lean</h2>
-      <p>Every source starts with a lean label. When ratings from published media-bias services are added for a source, its label becomes their average, and the raters are listed under “Rated by.” If the list has more outlets on one side than another, outlets are weighted so each side counts equally toward coverage; “Counts as” shows each outlet's weight. You can turn any source off in Your feed.</p>
+      <p>A source without published ratings has a lean label we set, or is unrated. When ratings from published media-bias services are added for a source, its label becomes their average, and the raters are listed under “Rated by.” If the list has more outlets on one side than another, outlets are weighted so each side counts equally toward coverage; “Counts as” shows each outlet's weight. You can turn any source off in Your feed.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Sources and their lean">
         <table>
           <thead><tr><th>Source</th><th>Lean</th><th>Rated by</th><th>Counts as</th><th>Kind</th></tr></thead>
           <tbody id="source-table"></tbody>
         </table>
       </div>
-      <p class="hint" id="rating-credit" hidden><a href="https://www.allsides.com/media-bias/ratings" rel="noopener">AllSides Media Bias Ratings</a> by AllSides.com are used under a <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">Creative Commons Attribution-NonCommercial 4.0</a> license.</p>
+      <p class="hint" id="rating-credit" hidden><a href="https://www.allsides.com/media-bias/media-bias-ratings" rel="noopener">AllSides Media Bias Ratings™</a> by AllSides.com are licensed under a <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">Creative Commons Attribution-NonCommercial 4.0 International License</a>. These ratings may be used for research or noncommercial purposes with attribution.</p>
       <details class="market-details"><summary>Market closes</summary>
   <div class="ticker" id="ticker" hidden>
     <div class="ticker-inner">
@@ -309,6 +332,7 @@
         <button type="button" id="copy-feed">Copy feed address</button>
       </div>
       <p class="hint" id="copy-status" role="status"></p>
+      <p>Stories only one side ran also have <a href="#blind-spots">their own page and feed</a>.</p>
     </div>
 
     <details class="sheet prose"><summary>Build a feed by hand</summary>
@@ -415,7 +439,7 @@
       <div class="qa"><h3>Are you biased?</h3>
       <p>Every system has biases, and that includes ours. The difference is that you can inspect ours: the <a href="#how-it-works">source list, labels and scoring</a> are all public, and <a href="#your-feed">your settings</a> can change them for you.</p></div>
       <div class="qa"><h3>Why is an outlet labeled the way it is?</h3>
-      <p>Every outlet starts with a left, center or right label. When ratings from published media-bias services are added, the label becomes their average. You can see each label in <a href="#how-it-works">How it works</a>.</p></div>
+      <p>An outlet without published ratings has a left, center or right label we set, or is unrated. When ratings from published media-bias services are added, the label becomes their average. You can see each label in <a href="#how-it-works">How it works</a>.</p></div>
       <div class="qa"><h3>Why was a story left out?</h3>
       <p>A published rule decides which stories get written, and your settings decide which of those you see. Today lists anything your settings hid, and why.</p></div>
       <div class="qa"><h3>Does this tell me what's true?</h3>
@@ -425,6 +449,40 @@
       <div class="qa"><h3>How do I challenge a decision?</h3>
       <p><a href="__REPO_URL__/issues/new/choose">Open a public issue</a> to challenge a label, report a wrong story, or propose a source or rule change. Corrections appear in <a href="#how-it-works">How it works</a>.</p></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Blind spots: what only one side ran, day by day. Opened from Today and the footer -->
+  <section class="view" id="view-blind-spots" data-view="blind-spots" hidden>
+    <div class="intro">
+      <h1 class="title">Blind spots</h1>
+      <p class="sublede">Stories only one side ran, among the outlets we read, day by day. A gap isn't proof of anything. It's worth a second look.</p>
+      <nav class="jump" id="blind-sides" aria-label="Show stories from">
+        <a href="#blind-spots">Any side <span class="n"></span></a>
+        <a href="#blind-spots?side=left">Only left outlets <span class="n"></span></a>
+        <a href="#blind-spots?side=center">Only center outlets <span class="n"></span></a>
+        <a href="#blind-spots?side=right">Only right outlets <span class="n"></span></a>
+      </nav>
+    </div>
+    <div class="blind-about">
+      <details><summary>The rule and its limits</summary>
+        <p>A story is listed when at least <span id="blind-min"></span> rated outlets on one side ran it and no rated outlet on the other sides did. It counts outlets, so the score plays no part. The rule is the same for left, center and right.</p>
+        <p>Each day uses its own source list and labels. If a feed on a missing side failed that day, we leave the story out, because we can't say whether that side ran it. If an edition has no record of which feeds failed, we list nothing for it.</p>
+        <p>This is a fact about our list, not about anyone's reasons. Some feeds reach back only a few hours, so a story can look one-sided because a feed had moved on. Sports are left out. Your settings don't change this page.</p>
+        <p><a href="__REPO_URL__/blob/main/docs/ranking.md#only-one-side-covered">Read the full published rule</a></p>
+      </details>
+      <details><summary>Get blind spots by RSS</summary>
+        <p>Add this address to any feed reader. It carries the latest edition's blind spots under the same rule, and your settings don't change it.</p>
+        <div class="feed">
+          <input id="blind-feed-url" type="url" readonly autocomplete="off" spellcheck="false" aria-label="Blind-spot feed address">
+          <button type="button" id="copy-blind-feed">Copy feed address</button>
+        </div>
+        <p class="hint" id="blind-copy-status" role="status"></p>
+      </details>
+    </div>
+    <div>
+      <p class="showing" id="blind-status" role="status"></p>
+      <div id="blind-days"></div>
     </div>
   </section>
 
@@ -447,6 +505,7 @@
       <a href="#about">About us</a>
       <a href="#how-it-works">How it works</a>
       <a href="#your-feed">Your feed</a>
+      <a href="#blind-spots" data-view="blind-spots">Blind spots</a>
       <a href="#ledger" data-view="ledger">Public ledger</a>
       <a href="__REPO_URL__">Source code</a>
       <a href="#contact">Contact us</a>
@@ -465,6 +524,9 @@ window.STANDARD_EDITION = "__DATA__";
 </script>
 <script>
 /*__EVIDENCE__*/
+</script>
+<script>
+/*__BLINDSPOTS__*/
 </script>
 <script>
 /*__SETTINGS__*/

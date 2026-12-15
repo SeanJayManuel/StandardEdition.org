@@ -20,7 +20,7 @@ Everything is under `/api/v1/`. Start with the index.
 | `api/v1/index.json` | Every edition with its address, the latest date, the format versions, bulk downloads and corrections |
 | `api/v1/latest.json` | The newest edition file |
 | `api/v1/editions/YYYY-MM-DD.json` | One edition file per day |
-| `api/v1/sources.json` | Every outlet and government source (name, lean, type, role, weight, ratings, and where each rating was read) and the rubric that scores coverage |
+| `api/v1/sources.json` | Every outlet and government source (name, lean, type, role, weight, ratings, where each rating was read, and owner) and the rubric that scores coverage |
 | `api/v1/research.json` | The last 30 days of stories and government records, in one file |
 | `api/v1/bulk/YYYY-MM.zip` | Every edition file for that month |
 
@@ -60,12 +60,13 @@ An edition file is the full public record of one day:
 
 - `format`: the edition file format
 - `edition`: the date
-- `generated_at`: when it was built
+- `generated_at`: when it was built. The day's second run rebuilds the file, so this is the latest run, even if no story changed
+- `updated_at`: when the stories last changed: one was added, rewritten or gained a report. A run that changes none of them keeps the earlier time. New market closes or feed problems alone don't move it. Both times are ISO 8601 in UTC. It's null when the time wasn't recorded, and editions from before this field don't have it
 - `rubric`, `editorial`: the rules in force that day
-- `sources`: every source that day, by id
+- `sources`: every source that day, by id. A news outlet's `owner` has the owner's `name`, the `url` of the page that says so, and the day it was `checked`. It's `null` for official sources and for an outlet whose owner isn't confirmed, and editions from before this field don't have it. [How sources are labeled](https://github.com/SeanJayManuel/StandardEdition.org/blob/main/docs/labeling.md#who-owns-each-outlet) says which level of owner is recorded.
 - `articles`: every article read, with its outlet, link, title and time. `summary` is filled in for government sources only. An outlet's feed summary is its own text, so it's left blank
 - `clusters`: how articles were grouped
-- `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it.
+- `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it, and that means unknown, not that every source was read.
 - `editorial.grouping`: how articles were grouped, as `method`, `model` and `threshold`. Editions from before this field don't have it.
 - `left_out`: what the rules kept out of the edition. `left_out.sports` has the `rule` in force and `groups`, each with its `titles`, `articles`, the links `from_sports_sections` and the `score` it would have had. Editions from before this rule don't have it.
 - `markets`: market closes from FRED, the St. Louis Fed's data service. Only public-domain series
@@ -106,7 +107,7 @@ Other clients ask for the same address, sometimes under "remote" or "Streamable 
 | `get_edition` | `date` (optional, default latest), `limit` (1 to 100) | One day's stories with sources and scores, highest score first |
 | `search_coverage` | `query` (required, up to 500 characters), `limit` (1 to 20, default 5) | Who covered a claim, headline or link, and which rated outlets didn't run it |
 | `search_records` | `q`, `source`, `role`, `uncovered`, `from`, `to`, `limit` (1 to 50, default 20) | Government records and statements, newest first |
-| `list_sources` | none | Outlets, leans, weights, ratings and the rubric |
+| `list_sources` | none | Outlets, leans, weights, ratings, owners and the rubric |
 
 `search_coverage` matches on shared words, so check that each result is really about your claim. `strength` is how much of your wording matched. It says nothing about whether the claim is true.
 
