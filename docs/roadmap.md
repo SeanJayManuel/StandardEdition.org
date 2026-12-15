@@ -24,7 +24,6 @@ Last updated: 2026-12-14.
 - **Blind-spot page.** A page and a feed for stories only one side covered.
 - **Installable site.** Add the site to a phone's home screen and read the last edition offline.
 - **Email edition.** Under discussion, because it means storing email addresses.
-- **Past editions.** A date picker for earlier days.
 - **More open summaries.** Show what each summary left out, and everything that was read that day.
 
 ## Later
