@@ -11,6 +11,8 @@ if _old:
     raise SystemExit(f"Settings now start with SE_, not BN_. Rename: {', '.join(_old)}.")
 
 DB_PATH = Path(os.environ.get("SE_DB", ROOT / "data" / "standardedition.db"))
+# Outlets' feed summaries from the last run, for the next one. Never commit or publish it.
+FEED_TEXT_PATH = ROOT / "data" / "feed-text.json"
 ARCHIVE_DIR = Path(os.environ.get("SE_ARCHIVE", ROOT / "archive"))
 CORRECTIONS_PATH = ROOT / "corrections.yaml"
 LEDGER_PATH = ROOT / "LEDGER.md"

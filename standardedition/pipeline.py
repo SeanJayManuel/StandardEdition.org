@@ -11,13 +11,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
 
 from . import config, rubric, threads
 from .cluster import WORDS, Grouping, best_available, cluster
-from .db import Story, articles_between, connect, load_edition, upsert_articles
+from .db import Article, Story, articles_between, connect, fill_summaries, load_edition, upsert_articles
 from .edition import Edition
 from .inputs import FixtureInputs, LiveInputs
 from .rewrite import ClaudeWriter, LocalWriter, MockWriter, load_banned, write_story
@@ -29,6 +31,24 @@ def edition_window(edition_date: str, lookback_hours: int) -> tuple[str, str]:
     end = datetime.combine(d, time(23, 59, 59), tzinfo=timezone.utc)
     start = end - timedelta(hours=lookback_hours)
     return start.isoformat(), end.isoformat()
+
+
+def recall_feed_text(path: Path) -> dict[str, str]:
+    """Outlets' feed summaries from the last run, by URL. Empty if there's no usable file."""
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def remember_feed_text(path: Path, articles: list[Article], official_ids: frozenset[str]) -> None:
+    """Keep this window's feed summaries for the next run, and nothing older. Edition files
+    don't hold them, and a busy feed drops an article within hours, so a later run would
+    group and check it by its headline alone. This file is never published."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({a.url: a.summary for a in articles
+                                if a.summary and a.source_id not in official_ids}, ensure_ascii=False))
 
 
 def match_earlier(earlier: list[Story], groups: list[list]) -> tuple[dict[int, Story], list[Story]]:
@@ -81,11 +101,12 @@ def run_blockers(mock: bool, fixtures: bool) -> list[str]:
 
 
 def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_writer: bool = False,
-        grouping: Grouping = WORDS) -> Edition:
+        grouping: Grouping = WORDS, feed_text: Path | None = None) -> Edition:
     """Build, store and (with archive_dir) publish the edition for a date.
     `inputs` is a LiveInputs or FixtureInputs; `writer` is None for the fallback writer.
     With `require_writer`, stops before storing if the writer produced nothing: a bad
-    key, an outage or a model that rejects the request all look like this."""
+    key, an outage or a model that rejects the request all look like this.
+    `feed_text` is a private file that carries feed summaries from run to run."""
     sources = inputs.sources
     conn = connect(db_path)
     banned = load_banned(config.BANNED_WORDS_PATH)
@@ -100,11 +121,15 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
         elif h.stale:
             print(f"  source looks stale: {h.source_id}: newest item {h.newest}")
     added = upsert_articles(conn, fetched)
+    if feed_text:
+        fill_summaries(conn, recall_feed_text(feed_text))
     print(f"Ingested {len(fetched)} articles ({added} new).")
 
     # 2. Cluster this edition's window
     articles = [a for a in articles_between(conn, start, end) if a.source_id in sources]
     official_ids = frozenset(sid for sid, s in sources.items() if s.type == "primary")
+    if feed_text:
+        remember_feed_text(feed_text, articles, official_ids)
     clusters = cluster(articles, grouping, config.CLUSTER_WINDOW_HOURS, separate=official_ids)
     print(f"{len(articles)} articles in window -> {len(clusters)} clusters, grouped by {grouping.method}.")
 
@@ -243,7 +268,8 @@ def main(argv=None) -> int:
     archive_dir = args.archive or (None if args.fixtures else str(config.ARCHIVE_DIR))
     run(inputs, pick_writer(args.mock_llm), args.db, args.date or datetime.now(timezone.utc).date().isoformat(),
         None if args.no_archive else archive_dir, args.require_writer,
-        WORDS if args.fixtures else best_available())
+        WORDS if args.fixtures else best_available(),
+        None if args.fixtures else config.FEED_TEXT_PATH)
     return 0
 
 

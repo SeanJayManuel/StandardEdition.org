@@ -9,7 +9,9 @@ An edition file holds everything needed to check or reproduce an edition:
   - the rubric (version, weights, thresholds) and hashes of the style guide
     and banned-word list in force that day
   - every source with its lean, weight and role
-  - every article read in the edition window
+  - every article read in the edition window: its outlet, headline, link and time.
+    An outlet's own feed summary is left blank, because that text isn't ours to
+    republish. Government sources keep theirs
   - how articles were grouped into stories, each story's id, score parts and
     fact-check log, and which writer produced it
   - what the rules left out, and the rule that did it, under `left_out`
@@ -31,7 +33,8 @@ from .reposts import reposts
 from .sources import Source
 from .topics import LEGACY, TOPIC_DESCRIPTIONS, TOPICS
 
-FORMAT = 3  # 3 adds article action identities and collection context; reads formats 1 and 2.
+# 4 leaves outlets' feed summaries blank; 3 added article action identities and collection context. Reads 1 to 3.
+FORMAT = 4
 
 
 class NoEdition(LookupError):
@@ -50,15 +53,30 @@ def _rubric() -> dict:
     }
 
 
-def _page_articles(articles: list[Article]) -> list[dict]:
-    copies = reposts(articles)
+def _page_articles(articles: list[Article], copies: dict[str, str]) -> list[dict]:
+    source = {a.url: a.source_id for a in articles}
     return [{"source_id": a.source_id, "title": a.title, "url": a.url, "published_at": a.published_at,
-             "copy_of": copies[a.url].source_id if a.url in copies else None} for a in articles]
+             "copy_of": source.get(copies.get(a.url))} for a in articles]
 
 
-def article_record(a: Article) -> dict:
+def article_record(a: Article, sources: dict) -> dict:
+    """What's kept and published about an article. `sources` is the edition's source records.
+    Only a government source's summary is included; an outlet's is its own text."""
+    official = sources.get(a.source_id, {}).get("type") == "primary"
     return {"key": a.key, "source_id": a.source_id, "url": a.url, "event_id": a.event_id,
-            "title": a.title, "summary": a.summary, "published_at": a.published_at}
+            "title": a.title, "summary": a.summary if official else "", "published_at": a.published_at}
+
+
+def _find_reposts(stories: list[Story], known: dict) -> dict:
+    """Each story's repeated reports, as {story id: {url: the url it repeats}}. Finding one
+    can need feed summaries, which edition files don't hold, so what an earlier run
+    found (`known`) is kept for the articles still in the story."""
+    out = {}
+    for s in stories:
+        urls = {a.url for a in s.articles}
+        before = {url: first for url, first in known.get(str(s.id), {}).items() if {url, first} <= urls}
+        out[str(s.id)] = {**before, **{url: first.url for url, first in reposts(s.articles).items()}}
+    return out
 
 
 def _record_coverage(clusters: list[list[Article]], sources: dict) -> dict:
@@ -92,6 +110,7 @@ class Edition:
 
     collection_window: dict | None = None
     coverage_known: bool = True
+    reposts: dict = field(default_factory=dict)  # set by save(), because it needs story ids
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -105,17 +124,20 @@ class Edition:
         snapshot = db.load_extra(conn, date, "sources")
         return cls(date, db.load_edition(conn, date), sources_from_records(snapshot) if snapshot is not None else sources,
                    db.load_extra(conn, date, "markets", []), db.load_extra(conn, date, "feeds_down", []),
-                   db.load_extra(conn, date, "collection_window"), snapshot is not None)
+                   db.load_extra(conn, date, "collection_window"), snapshot is not None,
+                   db.load_extra(conn, date, "reposts", {}))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
         db.replace_edition(conn, self.date, self.stories)
+        self.reposts = _find_reposts(self.stories, db.load_extra(conn, self.date, "reposts", {}))
+        db.save_extra(conn, self.date, "reposts", self.reposts)
         db.save_extra(conn, self.date, "markets", self.markets)
         db.save_extra(conn, self.date, "feeds_down", self.feeds_down)
         db.save_extra(conn, self.date, "sources", _sources(self.sources))
         db.save_extra(conn, self.date, "collection_window", self.collection_window)
         if articles is not None:
-            db.save_extra(conn, self.date, "articles", [article_record(a) for a in articles])
+            db.save_extra(conn, self.date, "articles", [article_record(a, _sources(self.sources)) for a in articles])
         if clusters is not None:
             db.save_extra(conn, self.date, "record_coverage", _record_coverage(clusters, _sources(self.sources)))
 
@@ -154,7 +176,7 @@ class Edition:
                     "written_by": s.written_by,
                     "day": s.day,
                     "sides": s.sides,
-                    "articles": _page_articles(s.articles),
+                    "articles": _page_articles(s.articles, self.reposts.get(str(s.id), {})),
                 }
                 for s in self.stories
             ],
@@ -196,7 +218,7 @@ class Edition:
                 "grouping": grouping,  # how articles were grouped: method, model and threshold
             },
             "sources": _sources(self.sources),
-            "articles": [article_record(a) for a in articles],
+            "articles": [article_record(a, _sources(self.sources)) for a in articles],
             "clusters": [[a.key for a in g] for g in clusters],
             "collection_window": self.collection_window,
             "left_out": self._left_out(sports),
@@ -209,7 +231,7 @@ class Edition:
                     "topic": s.topic, "region": s.region, "written_by": s.written_by,
                     "checks": s.checks, "thread_id": s.thread_id, "day": s.day, "sides": s.sides,
                     "articles": [a.key for a in s.articles],
-                    "reposts": {url: first.url for url, first in reposts(s.articles).items()},
+                    "reposts": self.reposts.get(str(s.id), {}),
                     "score": rubric.score(self.sources[a.source_id] for a in s.articles
                                           if a.source_id in self.sources).to_dict(),
                 }
@@ -261,7 +283,10 @@ def _restore_file(conn, data: dict) -> None:
     db.save_extra(conn, data["edition"], "feeds_down", data.get("feeds_down", []))
     if "sources" in data:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
-    db.save_extra(conn, data["edition"], "articles", [article_record(a) for a in by_key.values()])
+    db.save_extra(conn, data["edition"], "articles",
+                  [article_record(a, data.get("sources", {})) for a in by_key.values()])
+    db.save_extra(conn, data["edition"], "reposts",
+                  _find_reposts(stories, {str(s.get("id")): s.get("reposts", {}) for s in data["stories"]}))
     db.save_extra(conn, data["edition"], "collection_window", data.get("collection_window"))
     if "clusters" in data:
         groups = [[by_key[key] for key in group if key in by_key] for group in data["clusters"]]

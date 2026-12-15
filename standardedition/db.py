@@ -137,15 +137,27 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def upsert_articles(conn: sqlite3.Connection, articles: list[Article]) -> int:
-    """Insert new articles, ignore already stored URL/action versions. Returns count inserted."""
-    before = conn.total_changes
+    """Insert new articles, ignore already stored URL/action versions. Returns count inserted.
+    One restored from an edition file has no summary, so a fresh fetch fills that in."""
+    def count() -> int:
+        return conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+
+    before = count()
     conn.executemany(
-        "INSERT OR IGNORE INTO articles (source_id, url, title, summary, published_at, fetched_at, event_id) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO articles (source_id, url, title, summary, published_at, fetched_at, event_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (url, event_id) DO UPDATE SET summary = excluded.summary "
+        "WHERE articles.summary = ''",
         [(a.source_id, a.url, a.title, a.summary, a.published_at, now_iso(), a.event_id) for a in articles],
     )
     conn.commit()
-    return conn.total_changes - before
+    return count() - before
+
+
+def fill_summaries(conn: sqlite3.Connection, summaries: dict[str, str]) -> None:
+    """Give stored articles their feed summaries back, by URL, where they have none."""
+    with conn:
+        conn.executemany("UPDATE articles SET summary = ? WHERE url = ? AND event_id = '' AND summary = ''",
+                         [(text, url) for url, text in summaries.items()])
 
 
 def article_ids(conn: sqlite3.Connection, urls: list[str]) -> dict[str, int]:
