@@ -255,9 +255,10 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `standardedition/reader.py` | Asks `web/core.js` for RSS feeds, through node |
 | `standardedition/research.py` | The 30-day index behind the Research tab |
 | `standardedition/web.py` | Local preview, FastAPI: `/`, `/feed.xml`, `/api/edition.json` |
-| `standardedition/export_static.py` | Static site export (page, data, one feed per topic) |
+| `standardedition/export_static.py` | Static site export (page, data, one feed per topic, the blind-spot feed) |
 | `web/core.js` | What readers' settings do: selection, scores, the settings list, RSS, plus the research tools. Used by the page, the feed function and Python |
 | `web/app.js` | The reader page |
+| `web/blindspots.js` | The Blind spots page, day by day |
 
 ## Reader settings (work on the page and the feed)
 
@@ -275,6 +276,12 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `recipe` | a name for this setup, up to 60 characters | none |
 
 Example: `/feed.xml?topics=economy,government&threshold=strict&exclude=ny-post`
+
+Some feeds are ready-made files that take no settings: one per category at
+`/feeds/<category>.xml`, and the stories only one side ran at
+`/feeds/blind-spots.xml`. The Blind spots page (`/#blind-spots`, or
+`/#blind-spots?side=left` for one side) lists the same stories for the last 30
+editions. Both follow [the published rule](docs/ranking.md#only-one-side-covered).
 
 ## Settings
 

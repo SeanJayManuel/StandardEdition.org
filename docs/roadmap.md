@@ -21,7 +21,6 @@ Last updated: 2026-12-14.
 - **More outlets.** Grow from 24 to 100 or more, with regional outlets first.
 - **Keeping ratings current.** A person or an AI agent reads each rating page today. Find a way to re-check them on a schedule that the rating services allow.
 - **Outlet ownership.** Show who owns each outlet, and say when two outlets in a story share an owner.
-- **Blind-spot page.** A page and a feed for stories only one side covered.
 - **Installable site.** Add the site to a phone's home screen and read the last edition offline.
 - **Email edition.** Under discussion, because it means storing email addresses.
 - **More open summaries.** Show what each summary left out, and everything that was read that day.

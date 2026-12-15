@@ -18,6 +18,7 @@
 <meta property="og:image:alt" content="The Standard Edition. 100% transparent. 100% free. Always.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="The Standard Edition" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The Standard Edition: Blind spots" href="/feeds/blind-spots.xml">
 <script>
   // Light by default. Dark only if the reader chose it here, or the host app asks for it.
   (function () {
@@ -324,6 +325,7 @@
         <button type="button" id="copy-feed">Copy feed address</button>
       </div>
       <p class="hint" id="copy-status" role="status"></p>
+      <p>Stories only one side ran also have <a href="#blind-spots">their own page and feed</a>.</p>
     </div>
 
     <details class="sheet prose"><summary>Build a feed by hand</summary>
@@ -443,6 +445,40 @@
     </div>
   </section>
 
+  <!-- Blind spots: what only one side ran, day by day. Opened from Today and the footer -->
+  <section class="view" id="view-blind-spots" data-view="blind-spots" hidden>
+    <div class="intro">
+      <h1 class="title">Blind spots</h1>
+      <p class="sublede">Stories only one side ran, among the outlets we read, day by day. A gap isn't proof of anything. It's worth a second look.</p>
+      <nav class="jump" id="blind-sides" aria-label="Show stories from">
+        <a href="#blind-spots">Any side <span class="n"></span></a>
+        <a href="#blind-spots?side=left">Only left outlets <span class="n"></span></a>
+        <a href="#blind-spots?side=center">Only center outlets <span class="n"></span></a>
+        <a href="#blind-spots?side=right">Only right outlets <span class="n"></span></a>
+      </nav>
+    </div>
+    <div class="blind-about">
+      <details><summary>The rule and its limits</summary>
+        <p>A story is listed when at least <span id="blind-min"></span> rated outlets on one side ran it and no rated outlet on the other sides did. It counts outlets, so the score plays no part. The rule is the same for left, center and right.</p>
+        <p>Each day uses its own source list and labels. If a feed on a missing side failed that day, we leave the story out, because we can't say whether that side ran it. If an edition has no record of which feeds failed, we list nothing for it.</p>
+        <p>This is a fact about our list, not about anyone's reasons. Some feeds reach back only a few hours, so a story can look one-sided because a feed had moved on. Sports are left out. Your settings don't change this page.</p>
+        <p><a href="__REPO_URL__/blob/main/docs/ranking.md#only-one-side-covered">Read the full published rule</a></p>
+      </details>
+      <details><summary>Get blind spots by RSS</summary>
+        <p>Add this address to any feed reader. It carries the latest edition's blind spots under the same rule, and your settings don't change it.</p>
+        <div class="feed">
+          <input id="blind-feed-url" type="url" readonly autocomplete="off" spellcheck="false" aria-label="Blind-spot feed address">
+          <button type="button" id="copy-blind-feed">Copy feed address</button>
+        </div>
+        <p class="hint" id="blind-copy-status" role="status"></p>
+      </details>
+    </div>
+    <div>
+      <p class="showing" id="blind-status" role="status"></p>
+      <div id="blind-days"></div>
+    </div>
+  </section>
+
   <!-- One story: opened by every #story-N link -->
   <section class="view" id="view-story" data-view="story" hidden>
     <div class="intro">
@@ -462,6 +498,7 @@
       <a href="#about">About us</a>
       <a href="#how-it-works">How it works</a>
       <a href="#your-feed">Your feed</a>
+      <a href="#blind-spots" data-view="blind-spots">Blind spots</a>
       <a href="#ledger" data-view="ledger">Public ledger</a>
       <a href="__REPO_URL__">Source code</a>
       <a href="#contact">Contact us</a>
@@ -480,6 +517,9 @@ window.STANDARD_EDITION = "__DATA__";
 </script>
 <script>
 /*__EVIDENCE__*/
+</script>
+<script>
+/*__BLINDSPOTS__*/
 </script>
 <script>
 /*__SETTINGS__*/

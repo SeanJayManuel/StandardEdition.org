@@ -63,6 +63,7 @@ def render_page(data: dict) -> str:
         .replace("/*__CSS__*/", (WEB / "style.css").read_text())
         .replace("/*__CORE__*/", (WEB / "core.js").read_text())
         .replace("/*__EVIDENCE__*/", (WEB / "evidence.js").read_text())
+        .replace("/*__BLINDSPOTS__*/", (WEB / "blindspots.js").read_text())
         .replace("/*__SETTINGS__*/", (WEB / "settings.js").read_text())
         .replace("/*__APP__*/", (WEB / "app.js").read_text())
         .replace('"__DATA__"', payload)

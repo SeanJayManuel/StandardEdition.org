@@ -3,8 +3,8 @@
     python -m standardedition.export_static --out site
 
 Writes index.html (settings work in the browser), edition.json (the data),
-one ready-made feed per topic under feeds/, and the public data under api/v1/
-(standardedition/public_api.py).
+one ready-made feed per topic under feeds/, feeds/blind-spots.xml, and the
+public data under api/v1/ (standardedition/public_api.py).
 
 Custom feed addresses (/feed.xml?topics=...) are built on request by the
 Cloudflare Pages function in functions/feed.xml.js, which reads edition.json.
@@ -123,7 +123,9 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     paths = {out / "feeds" / f"{topic}.xml": f"topics={topic}" for topic in TOPICS}
     if static_feed:
         paths[out / "feed.xml"] = ""
-    for path, xml in zip(paths, feeds(data, list(paths.values()))):
+    # Blind spots get a ready-made file too: a fixed address that needs no function and
+    # that no reader's settings can change, so it always agrees with the page.
+    for path, xml in zip([*paths, out / "feeds" / "blind-spots.xml"], feeds(data, list(paths.values()), blindspots=True)):
         path.write_text(xml)
         written.append(path)
     return written
