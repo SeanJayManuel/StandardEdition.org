@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import html
 import json
+from calendar import Calendar
 from datetime import date as Date, datetime, timezone
 from itertools import groupby
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -116,7 +117,8 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 .archive-reading summary {{ cursor:pointer; padding-block:12px; }}
 .archive-reading .other-days {{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 32px; margin-block:16px; border-block:1px solid var(--line); }}
 .archive-reading .other-days a {{ display:inline-flex; align-items:center; min-height:44px; }}
-.archive-reading .day-list li {{ margin:0; }}
+.archive-reading .months {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(322px,100%),1fr)); gap:32px 32px; align-items:start; }}
+.archive-reading .month caption {{ font:600 16px/1.5 var(--font); text-align:left; padding:0 0 4px; }}
 @media (min-width: 1040px) {{
   .archive-reading .edition-stories {{ column-count:2; column-gap:48px; }}
   .archive-reading .edition-stories article {{ break-inside:avoid; }}
@@ -228,12 +230,34 @@ def render_archived_edition(snapshot: dict, base_url: str, days: list[str] = ())
                      f"/editions/{date}/", body, base_url, wide=True)
 
 
+def _month(days: list[Date]) -> str:
+    """One month as a calendar, with a link on each day that has an edition. The
+    reader page draws the same grid in renderDays()."""
+    first, published = days[0], {d.day: d for d in days}
+
+    def cell(n: int) -> str:
+        if n not in published:
+            return f"<td>{n or ''}</td>"
+        d = published[n]
+        return f'<td><a href="/editions/{d}/" aria-label="{long_date(str(d))}">{n}</a></td>'
+
+    heads = "".join(f'<th scope="col" abbr="{d}">{d[:2]}</th>' for d in
+                    ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"))
+    weeks = "".join(f"<tr>{''.join(map(cell, week))}</tr>"
+                    for week in Calendar(firstweekday=6).monthdayscalendar(first.year, first.month))
+    return f"<table class=\"month\"><caption>{first:%B}</caption><thead><tr>{heads}</tr></thead><tbody>{weeks}</tbody></table>"
+
+
 def render_archive_index(dates: list[str], base_url: str, sample: bool = False) -> str:
-    body = '<h1>Past editions</h1><p>Permanent editions and story links. No account or JavaScript needed.</p>'
-    for _, month in groupby(sorted(dates, reverse=True), key=lambda d: d[:7]):
-        month = [Date.fromisoformat(d) for d in month]
-        body += f'<h2>{month[0]:%B %Y}</h2><ul class="day-list">'
-        body += ''.join(f'<li><a href="/editions/{d}/">{d:%a}, {d:%b} {d.day}</a></li>' for d in month) + '</ul>'
+    """Every edition on calendars: the newest year first, and each year in calendar order."""
+    days = [Date.fromisoformat(d) for d in sorted(dates)]
+    body = "<h1>Past editions</h1>"
+    if days:
+        body += f"<p>Shaded days have an edition. The first was {long_date(str(days[0]))}.</p>"
+    years = [(year, list(group)) for year, group in groupby(days, key=lambda d: d.year)]
+    for year, group in reversed(years):
+        months = "".join(_month(list(m)) for _, m in groupby(group, key=lambda d: d.month))
+        body += f'<h2>{year}</h2><div class="months">{months}</div>'
     if sample:
         body = '<p class="note">Sample archive. Stories and outlets are invented.</p>' + body
     return _document("Past editions", "Browse the complete Standard Edition archive.", "/editions/", body, base_url, wide=True)

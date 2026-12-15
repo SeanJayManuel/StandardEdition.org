@@ -150,16 +150,20 @@ LOOK = r"""
 const {JSDOM}=require('jsdom'), fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(process.argv[1],'utf8'), {url:'https://news.example/',runScripts:'dangerously',pretendToBeVisual:true,
  beforeParse(w){w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};}});
-const w=dom.window, d=w.document, $=id=>d.getElementById(id), button=$('choose-day'), panel=$('days'), month=$('days-month');
-const links=()=>[...d.querySelectorAll('#day-list a')].map(a=>a.getAttribute('href'));
+const w=dom.window, d=w.document, $=id=>d.getElementById(id), button=$('choose-day'), panel=$('days'), month=$('days-month'), earlier=$('days-earlier'), later=$('days-later');
+const links=()=>[...d.querySelectorAll('#day-grid a')].map(a=>a.getAttribute('href'));
 const out={updated:$('updated').hidden?null:$('updated').textContent, offered:!button.hidden, closed:panel.hidden,
- note:$('days-note').textContent, pickMonth:!$('days-month-field').hidden, months:[...month.options].map(o=>o.textContent)};
+ note:$('days-note').textContent, months:[...month.options].map(o=>o.textContent)};
 button.focus(); button.click();
 out.opened=!panel.hidden&&button.getAttribute('aria-expanded')==='true';
-out.first=links(); out.current=[...d.querySelectorAll('#day-list [aria-current]')].map(a=>a.textContent);
-out.all=[...month.options].flatMap(o=>{month.value=o.value;month.dispatchEvent(new w.Event('change'));return links();});
+out.first=links(); out.current=[...d.querySelectorAll('#day-grid [aria-current]')].map(a=>a.getAttribute('aria-label'));
+out.weeks=[...d.querySelectorAll('#day-grid tbody tr')].map(r=>[...r.children].map(c=>c.textContent));
+out.noLater=later.getAttribute('aria-disabled'); later.click(); out.stayed=month.value===month.options[0].value;
+out.all=links(); while(earlier.getAttribute('aria-disabled')==='false'){earlier.click(); out.all.unshift(...links());}
 out.said=$('announce').textContent;
-d.querySelector('#day-list a').focus();
+month.value=month.options[0].value; month.dispatchEvent(new w.Event('change')); out.picked=links();
+d.body.click(); out.clickedAway=panel.hidden; button.click();
+d.querySelector('#day-grid a').focus();
 d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
 out.escaped=panel.hidden&&d.activeElement===button&&button.getAttribute('aria-expanded')==='false';
 console.log(JSON.stringify(out)); w.close();
@@ -190,19 +194,33 @@ def test_the_main_page_shows_the_readers_own_time(tmp_path, zone, shown):
     assert re.sub(r"\s", " ", look(page(tmp_path, [DATE]), zone)["updated"]) == shown
 
 
-def test_one_edition_is_offered_without_a_month_to_choose(tmp_path):
+def test_one_edition_is_marked_on_its_month(tmp_path):
     seen = look(page(tmp_path, [DATE]))
-    assert seen["offered"] and seen["closed"] and seen["opened"] and not seen["pickMonth"]
+    assert seen["offered"] and seen["closed"] and seen["opened"] and seen["clickedAway"]
     assert seen["first"] == seen["all"] == [f"/editions/{DATE}/"]
-    assert seen["note"] == "This is the only edition so far."
+    assert seen["weeks"][0] == list("1234567") and seen["weeks"][-1] == ["29", "30"]
+    assert seen["note"] == "Shaded days have an edition. The first was November 4, 2026."
+
+
+@pytest.mark.parametrize("day, week, length", [
+    ("2026-10-30", ["", "", "", "", "1", "2", "3"], 31), ("2028-02-29", ["", "", "1", "2", "3", "4", "5"], 29),
+    ("2026-02-01", list("1234567"), 28), ("2026-08-31", ["", "", "", "", "", "", "1"], 31),
+])
+def test_both_calendars_put_each_day_under_its_weekday(tmp_path, day, week, length):
+    weeks = look(page(tmp_path, [day], edition=day))["weeks"]
+    assert weeks[0] == week and weeks[-1][-1] == str(length)
+    body = re.search(r"<tbody>(.*?)</tbody>", render_archive_index([day], "https://news.example")).group(1)
+    rows = [[re.sub("<.*?>", "", c) for c in re.findall(r"<td>(.*?)</td>", row)] for row in body.split("</tr>")[:-1]]
+    assert rows[0] == week and [c for r in rows for c in r if c] == [c for r in weeks for c in r if c]
 
 
 def test_hundreds_of_editions_stay_a_month_at_a_time_and_skip_missing_days(tmp_path):
     days = [str(date(2026, 11, 4) - timedelta(days=n)) for n in range(800) if n % 9 != 4]
     seen = look(page(tmp_path, days))
-    assert seen["all"] == [f"/editions/{d}/" for d in days]
-    assert len(seen["first"]) <= 31 and seen["months"][0] == "November 2026" and seen["pickMonth"]
-    assert seen["current"] == ["Wed, Nov 4"] and seen["escaped"] and "editions." in seen["said"]
+    assert seen["all"] == [f"/editions/{d}/" for d in reversed(days)]
+    assert seen["first"] == seen["picked"] == [f"/editions/{d}/" for d in reversed(days) if d > "2026-11"]
+    assert seen["months"][0] == "November 2026" and seen["noLater"] == "true" and seen["stayed"]
+    assert seen["current"] == ["Wednesday, November 4, 2026"] and seen["escaped"] and "editions." in seen["said"]
 
 
 def test_years_of_editions_barely_add_to_the_page(tmp_path):
@@ -248,10 +266,16 @@ def test_dated_pages_link_to_the_nearest_published_days():
     assert neighbors("2026-11-04", ["2026-11-04"]) == {}
 
 
-def test_the_index_groups_days_by_month_newest_first():
-    html = render_archive_index(["2026-10-30", "2026-11-04", "2026-11-03"], "https://news.example")
-    assert re.findall(r"<h2>(.*?)</h2>", html) == ["November 2026", "October 2026"]
-    assert re.findall(r'href="/editions/([\d-]+)/"', html) == ["2026-11-04", "2026-11-03", "2026-10-30"]
+def test_the_index_is_calendars_with_the_newest_year_first():
+    html = render_archive_index(["2027-01-02", "2026-12-30", "2026-11-04", "2026-11-03"], "https://news.example")
+    assert re.findall(r"<h2>(.*?)</h2>", html) == ["2027", "2026"]
+    assert re.findall(r"<caption>(.*?)</caption>", html) == ["January", "November", "December"]
+    assert re.findall(r'href="/editions/([\d-]+)/"', html) == ["2027-01-02", "2026-11-03", "2026-11-04", "2026-12-30"]
+    assert "The first was Tuesday, November 3, 2026." in html
+
+
+def test_the_index_with_no_editions_still_opens():
+    assert "<h1>Past editions</h1>" in render_archive_index([], "https://news.example")
 
 
 def test_days_are_grouped_by_month():
