@@ -58,7 +58,8 @@ An edition file is the full public record of one day:
 
 - `format`: the edition file format
 - `edition`: the date
-- `generated_at`: when it was built
+- `generated_at`: when it was built. The day's second run rebuilds the file, so this is the latest run, even if no story changed
+- `updated_at`: when the stories last changed: one was added, rewritten or gained a report. A run that changes none of them keeps the earlier time. New market closes or feed problems alone don't move it. Both times are ISO 8601 in UTC. It's null when the time wasn't recorded, and editions from before this field don't have it
 - `rubric`, `editorial`: the rules in force that day
 - `sources`: every source that day, by id
 - `articles`: every article read, with its outlet, link, title and time. `summary` is filled in for government sources only. An outlet's feed summary is its own text, so it's left blank

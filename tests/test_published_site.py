@@ -576,3 +576,21 @@ def test_a_cited_rating_links_to_its_page_and_credits_the_rater(tmp_path, site):
     assert page["errors"] == [] and page["ratingCredit"] is True
     assert row["links"] == ["https://example.test/rating"]
     assert "AllSides: Lean Left (checked Nov 15, 2026)" in row["text"]
+
+
+@jsdom
+def test_only_hand_set_labels_are_called_starting_assumptions(tmp_path, site):
+    """An unrated outlet has no label to doubt, and one label is worded as one."""
+    sources = edition(site)["sources"]
+    outlets = [i for i, s in sources.items() if s["type"] != "primary" and s["lean"] != "unrated"]
+    rated = {**sources, **{i: {**sources[i], "ratings": {"AllSides": "Center"}} for i in outlets}}
+    rated["quiet"] = {**sources[outlets[0]], "name": "Quiet Gazette", "lean": "unrated", "ratings": {}}
+
+    page = open_page(with_data(site, tmp_path / "all", sources=rated), f"{BASE}/")
+    assert page["errors"] == [] and "starting assumption" not in page["healthText"]
+    row = next(r for r in page["sourceRows"] if "Quiet Gazette" in r["text"])
+    assert "No rating" in row["text"] and "Starting label" not in row["text"]
+
+    rated[outlets[0]] = sources[outlets[0]]
+    page = open_page(with_data(site, tmp_path / "one", sources=rated), f"{BASE}/")
+    assert "1 outlet label is a provisional starting assumption." in page["healthText"]

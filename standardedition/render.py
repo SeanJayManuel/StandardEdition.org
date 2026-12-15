@@ -6,6 +6,10 @@ from __future__ import annotations
 
 import html
 import json
+from calendar import Calendar
+from datetime import date as Date, datetime, timezone
+from itertools import groupby
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
@@ -21,13 +25,32 @@ def load_corrections() -> list[dict]:
     return [{k: str(v) for k, v in c.items()} for c in (data.get("corrections") or [])]
 
 
+def long_date(day: str) -> str:
+    d = Date.fromisoformat(day)
+    return f"{d:%A, %B} {d.day}, {d.year}"
+
+
+def updated_line(updated_at: str | None) -> str:
+    """When the stories last changed, for pages without scripts. They can't know
+    the reader's time zone, so the time names its own. Empty if none was recorded."""
+    if not updated_at:
+        return ""
+    when = datetime.fromisoformat(updated_at)
+    try:
+        when, zone = when.astimezone(ZoneInfo("America/New_York")), "Eastern time"
+    except ZoneInfoNotFoundError:  # no time zone data, as on a bare Windows install
+        when, zone = when.astimezone(timezone.utc), "UTC"
+    return (f'<p class="hint">Last updated <time datetime="{_escape(updated_at)}">{when:%B} {when.day}, {when.year}, '
+            f'{when.hour % 12 or 12}:{when:%M} {"AM" if when.hour < 12 else "PM"} {zone}</time></p>')
+
+
 def render_page(data: dict) -> str:
     template = (WEB / "index.html").read_text()
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     # Progressive fallback: the daily news remains readable when scripts fail
     # or are disabled. Interactive filtering is an enhancement.
     import re
-    fallback = '<noscript><main class="page"><h1>Edition of ' + html.escape(data["edition"]) + '</h1>'
+    fallback = '<noscript><main class="page"><h1>Edition of ' + long_date(data["edition"]) + '</h1>' + updated_line(data.get("updated_at"))
     fallback += '<p>Showing the published edition. Reader settings need JavaScript.</p>'
     for story in data.get("stories", []):
         fallback += '<article class="story"><h2><a href="' + story_path(data["edition"], story["id"]) + '">' + html.escape(story["headline"]) + '</a></h2><ul>'
@@ -66,8 +89,9 @@ def _source_link(article: dict, sources: dict) -> str:
     return f'<li>{title} <span class="hint">— {_escape(source.get("name", article.get("source_id", "Unknown source")))}</span></li>'
 
 
-def _document(title: str, description: str, path: str, body: str, base_url: str) -> str:
-    """A complete reading surface, with no JavaScript or external asset dependency."""
+def _document(title: str, description: str, path: str, body: str, base_url: str, wide: bool = False) -> str:
+    """A complete reading surface, which needs no JavaScript or external asset.
+    `wide` uses the full page width, for pages that list things rather than tell one story."""
     css = (WEB / "style.css").read_text()
     canonical = _escape(base_url.rstrip("/") + path)
     return f'''<!doctype html>
@@ -83,6 +107,7 @@ def _document(title: str, description: str, path: str, body: str, base_url: str)
 <meta property="og:image" content="{_escape(base_url.rstrip('/'))}/brand/social.png">
 <link rel="icon" href="/brand/favicon.png"><style>{css}
 .archive-reading {{ max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }}
+.archive-reading.wide {{ max-width: 1180px; padding-inline: var(--gutter); }}
 .archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; }}
 .archive-reading h2 {{ font: 500 26px/1.3 var(--read); }}
 .archive-reading article {{ padding-block: 24px; border-bottom: 1px solid var(--line); }}
@@ -91,7 +116,17 @@ def _document(title: str, description: str, path: str, body: str, base_url: str)
 .archive-reading li {{ margin-block:8px; overflow-wrap:anywhere; }}
 .archive-reading details {{ margin-block:24px; }}
 .archive-reading summary {{ cursor:pointer; padding-block:12px; }}
-</style></head><body><div class="archive-reading">
+.archive-reading .other-days {{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 32px; margin-block:16px; border-block:1px solid var(--line); }}
+.archive-reading .other-days a {{ display:inline-flex; align-items:center; min-height:44px; }}
+.archive-reading .pick-year {{ display:flex; align-items:center; gap:12px; margin-block:24px; }}
+.archive-reading .pick-year select {{ font:600 16px/1.2 var(--font); color:var(--ink); background-color:var(--desk); border:1px solid var(--control); border-radius:0; padding:0 38px 0 12px; min-height:44px; }}
+.archive-reading .months {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(322px,100%),1fr)); gap:32px 32px; align-items:start; }}
+.archive-reading .month caption {{ font:600 16px/1.5 var(--font); text-align:left; padding:0 0 4px; }}
+@media (min-width: 1040px) {{
+  .archive-reading .edition-stories {{ column-count:2; column-gap:48px; }}
+  .archive-reading .edition-stories article {{ break-inside:avoid; }}
+}}
+</style></head><body><div class="archive-reading{' wide' if wide else ''}">
 <header><a href="/" class="headline">The Standard Edition</a><nav class="archive-nav" aria-label="Sections"><a href="/">Today</a><a href="/editions/">Past editions</a><a href="/#how-it-works">How it works</a></nav></header>
 <main id="main">{body}</main><footer><p>100% transparent. 100% free. Always.</p></footer>
 </div></body></html>'''
@@ -166,26 +201,87 @@ def render_archived_story(snapshot: dict, story: dict, base_url: str) -> str:
                      story_path(snapshot["edition"], story["id"]), _story_body(snapshot, story), base_url)
 
 
-def render_archived_edition(snapshot: dict, base_url: str) -> str:
+def _other_days(date: str, days: list[str]) -> str:
+    """Links to the published days on either side of this one. Days with no edition are passed over."""
+    before, after = max((d for d in days if d < date), default=None), min((d for d in days if d > date), default=None)
+    links = [f'<a rel="{rel}" href="/editions/{_escape(d)}/">{label}: {long_date(d)}</a>'
+             for d, rel, label in ((before, "prev", "Previous edition"), (after, "next", "Next edition")) if d]
+    return f'<div class="other-days">{"".join(links)}</div>' if links else ""
+
+
+def render_archived_edition(snapshot: dict, base_url: str, days: list[str] = ()) -> str:
+    """`days` are all the published dates, so the page can link to its neighbors."""
     date = snapshot["edition"]
-    body = f'<h1>Edition of {_escape(date)}</h1><p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
+    other_days = _other_days(date, days)
+    nav = f'<nav aria-label="Other editions">{other_days}</nav>' if other_days else ""
+    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
     if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in snapshot.get("stories", [])):
         body = '<p class="note">Sample edition. These stories and outlets are invented.</p>' + body
+    body += '<div class="edition-stories">'
     for story in snapshot.get("stories", []):
         heading = _escape(story["headline"])
         if story.get("id") is not None:
             heading = f'<a href="{story_path(date, story["id"])}">{heading}</a>'
         body += f'<article><h2>{heading}</h2>'
         body += '<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul></article>'
+    body += '</div>'
     if not snapshot.get("stories"):
         body += '<p>No stories were published in this edition.</p>'
-    return _document(f"Edition of {date}", "The complete daily edition and its original sources.", f"/editions/{date}/", body, base_url)
+    else:
+        body += other_days  # again at the end, where a reader finishes
+    return _document(f"Edition of {long_date(date)}", "The complete daily edition and its original sources.",
+                     f"/editions/{date}/", body, base_url, wide=True)
+
+
+def _month(days: list[Date]) -> str:
+    """One month as a calendar, with a link on each day that has an edition. The
+    reader page draws the same grid in renderDays()."""
+    first, published = days[0], {d.day: d for d in days}
+
+    def cell(n: int) -> str:
+        if n not in published:
+            return f"<td>{n or ''}</td>"
+        d = published[n]
+        return f'<td><a href="/editions/{d}/" aria-label="{long_date(str(d))}">{n}</a></td>'
+
+    heads = "".join(f'<th scope="col" abbr="{d}">{d[:2]}</th>' for d in
+                    ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"))
+    weeks = "".join(f"<tr>{''.join(map(cell, week))}</tr>"
+                    for week in Calendar(firstweekday=6).monthdayscalendar(first.year, first.month))
+    return f"<table class=\"month\"><caption>{first:%B}</caption><thead><tr>{heads}</tr></thead><tbody>{weeks}</tbody></table>"
+
+
+# Shows one year at a time, from a menu. The address keeps the year, so Back and a shared
+# link work. Without scripts there's no menu and every year is on the page, newest first.
+YEAR_MENU = """<script>(function () {
+  var pick = document.getElementById("year"), years = document.querySelectorAll(".year");
+  function show() {
+    pick.value = new URLSearchParams(location.search).get("year") || years[0].id;
+    if (!pick.value) pick.value = years[0].id;  // not a year we have
+    years.forEach(function (y) { y.hidden = y.id !== pick.value; y.querySelector("h2").className = "sr-only"; });
+  }
+  pick.addEventListener("change", function () { history.pushState(null, "", "?year=" + pick.value); show(); });
+  addEventListener("popstate", show);
+  show();
+  pick.parentNode.hidden = false;
+})();</script>"""
 
 
 def render_archive_index(dates: list[str], base_url: str, sample: bool = False) -> str:
-    body = '<h1>Past editions</h1><p>Permanent editions and story links. No account or JavaScript needed.</p><ul>'
-    body += ''.join(f'<li><a href="/editions/{_escape(d)}/">{_escape(d)}</a></li>' for d in sorted(dates, reverse=True))
-    body += '</ul>'
+    """Every edition on calendars, a year at a time, each year in calendar order."""
+    days = [Date.fromisoformat(d) for d in sorted(dates)]
+    body = "<h1>Past editions</h1>"
+    if days:
+        body += f"<p>Shaded days have an edition. The first was {long_date(str(days[0]))}.</p>"
+    years = [(year, list(group)) for year, group in groupby(days, key=lambda d: d.year)]
+    if len(years) > 1:
+        options = "".join(f"<option>{year}</option>" for year, _ in reversed(years))
+        body += f'<p class="pick-year" hidden><label for="year">Year</label><select id="year" autocomplete="off">{options}</select></p>'
+    for year, group in reversed(years):
+        months = "".join(_month(list(m)) for _, m in groupby(group, key=lambda d: d.month))
+        body += f'<section class="year" id="{year}"><h2>{year}</h2><div class="months">{months}</div></section>'
+    if len(years) > 1:
+        body += YEAR_MENU
     if sample:
         body = '<p class="note">Sample archive. Stories and outlets are invented.</p>' + body
-    return _document("Past editions", "Browse the complete Standard Edition archive.", "/editions/", body, base_url)
+    return _document("Past editions", "Browse the complete Standard Edition archive.", "/editions/", body, base_url, wide=True)
