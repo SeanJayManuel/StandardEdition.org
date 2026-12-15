@@ -148,7 +148,7 @@ Docs, source lists and editorial rules: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt
 
 ## Quick start (demo data, no API key)
 
-The supported development baseline is Python 3.12 and Node.js 22. Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
+The supported development baseline is Python 3.12 and Node.js 22 (22.19 or later). Node runs RSS generation and the tests; the reader has no runtime npm dependencies.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -200,7 +200,6 @@ without a role is treated as a statement.
 | Federal Register significant rules | record | API | none |
 | Federal Register presidential documents | record | API (executive orders as legally published) | none |
 | White House presidential actions | statement | RSS | none |
-| Department of War news releases | statement | RSS (check-feeds flags it if it goes stale) | none |
 
 Each has a `max_items` cap in `sources.yaml` so busy days don't flood the
 edition. GovInfo publishes about 250 more official feeds (Congressional
@@ -290,14 +289,14 @@ name is published with each story), `SE_LOOKBACK_HOURS`,
 ## Market ticker
 
 The strip at the top of the page shows the previous trading day's closes
-(stock indexes, Treasury yields, oil and the US dollar) from FRED, the St. Louis
+(Treasury yields, oil and the US dollar) from FRED, the St. Louis
 Fed's data service. Edit `markets.yaml` to change the list. It updates once a
 day with the edition; if FRED can't be reached the ticker is hidden and the
 edition still publishes.
 
-Before launch, check each series' notes on FRED: the S&P 500 and Dow series
-are copyrighted by S&P Dow Jones Indices and FRED says reproducing them needs
-the owner's permission. Remove any series you can't use.
+Only series FRED marks as public domain belong in the list. The S&P 500, Dow and
+Nasdaq series need their owners' permission, so they aren't shown. FRED's terms
+also require the notice in the site's footer.
 
 ## Research tools
 
@@ -354,7 +353,13 @@ The reader itself has no runtime npm dependencies. See the [development guide](d
 
 ## Notes
 
-- Only titles and short summaries from feeds are stored; pages show original
-  summaries and link out. Never republish full articles.
+- Feeds are read only where the site's `robots.txt` allows it.
+- Titles and short summaries from feeds are read to group, write and check
+  stories. Edition files and the API publish titles, links and times, but not
+  outlets' feed summaries. The quotes behind each statement are published, and
+  when a feed's summary is short a quote can be all of it. The summaries
+  are kept for the next run in `data/feed-text.json`, which is never committed
+  or published, and only for the current 36-hour window.
+- Never republish full articles.
 - A lean label without a cited rating is a starting assumption. Publish the labels and revisit quarterly.
 - Reuters and AP do not offer public RSS feeds.

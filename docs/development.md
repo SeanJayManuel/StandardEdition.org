@@ -2,7 +2,7 @@
 
 ## Supported baseline
 
-CI uses Python 3.12 and Node.js 22. Use those versions for reproducing a failure. Other versions may work but are not the supported baseline. The site has no browser runtime npm dependency; Node runs shared RSS logic, tests, and the locked deployment CLI.
+CI uses Python 3.12 and Node.js 22 (22.19 or later). Use those versions for reproducing a failure. Other versions may work but are not the supported baseline. The site has no browser runtime npm dependency; Node runs shared RSS logic, tests, and the locked deployment CLI.
 
 ```sh
 python3.12 -m venv .venv
@@ -55,6 +55,18 @@ Update dependencies in a focused PR. Resolve in a clean Python 3.12 environment,
 Exercise Today, All stories, settings, a story, Research, and historical pages. Review 320px, 390px, and desktop widths; keyboard focus and Back/Forward; light/dark appearance; long text; no results and failed requests. Check for horizontal page overflow. jsdom tests execute behavior but do not measure layout, contrast, touch, or screen-reader quality. Include real-browser evidence in the PR and name untested states.
 
 Tests use temporary databases and stand-in network services. One writer test binds localhost; sandboxed environments must permit that local socket. No production integration keys are needed.
+
+## Checking how stories are grouped
+
+`scripts/check_grouping.py` measures grouping on a day's real articles, with no writer and no keys. Run it when changing anything in [clustering](clustering.md), or daily during a check week. Keep its files under `data/`, which Git ignores, because the articles belong to their outlets.
+
+```sh
+python scripts/check_grouping.py fetch data/grouping/articles.json   # reads each feed once
+python scripts/check_grouping.py sheet data/grouping/articles.json > data/grouping/sheet.txt
+python scripts/check_grouping.py score data/grouping/articles.json data/grouping/labels.json
+```
+
+Read the sheet and write `labels.json` before scoring; `--help` shows the format. The labels carry the code on the sheet's first line, so they can't be scored against another day's articles. Say who judged the labels when you report a result. `--sources` scores the same articles with another source list.
 
 ## Performance regression checks
 

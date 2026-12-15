@@ -94,7 +94,7 @@ def test_edition_json_carries_what_the_page_needs(site):
     assert data["edition"] == DATE and data["sample"] is True and data["base_url"] == BASE
     assert data["data_url"] == f"{BASE}/archive/{DATE}.json"
     assert data["research_url"] == "research.json" and data["research"] is None
-    assert len(data["markets"]) == 7 and len(data["stories"]) == 17
+    assert len(data["markets"]) == 4 and len(data["stories"]) == 17
     assert all(s["id"] for s in data["stories"])
     assert json.loads((site / "archive" / f"{DATE}.json").read_text())["stories"][0]["id"] == data["stories"][0]["id"]
     assert set(data["rubric"]) == {"version", "weights", "thresholds", "coverage_cap", "min_outlets", "spotlight",
@@ -162,7 +162,8 @@ def test_page_renders_the_edition(site):
     page = open_page(site, f"{BASE}/")
     assert page["errors"] == []
     assert page["lede"].startswith("Five stories today.") and page["spotlight"] == 5
-    assert page["ticker"] == 14 and page["dataLink"]
+    assert page["ticker"] == 8 and page["dataLink"]
+    assert "uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis." in page["fredNotice"]
     assert page["feedUrl"] == f"{BASE}/feed.xml?threshold=strict"
 
 
@@ -517,6 +518,12 @@ def test_a_market_value_that_lags_shows_its_own_date(tmp_path, site):
 
 
 @jsdom
+def test_the_fred_notice_goes_away_with_the_ticker(tmp_path, site):
+    page = open_page(with_data(site, tmp_path, markets=[]), f"{BASE}/")
+    assert page["errors"] == [] and page["ticker"] == 0 and page["fredNotice"] is None
+
+
+@jsdom
 def test_market_values_on_one_day_show_no_extra_dates(site):
     assert open_page(site, f"{BASE}/")["tickDates"] == []
 
@@ -569,3 +576,21 @@ def test_a_cited_rating_links_to_its_page_and_credits_the_rater(tmp_path, site):
     assert page["errors"] == [] and page["ratingCredit"] is True
     assert row["links"] == ["https://example.test/rating"]
     assert "AllSides: Lean Left (checked Nov 15, 2026)" in row["text"]
+
+
+@jsdom
+def test_only_hand_set_labels_are_called_starting_assumptions(tmp_path, site):
+    """An unrated outlet has no label to doubt, and one label is worded as one."""
+    sources = edition(site)["sources"]
+    outlets = [i for i, s in sources.items() if s["type"] != "primary" and s["lean"] != "unrated"]
+    rated = {**sources, **{i: {**sources[i], "ratings": {"AllSides": "Center"}} for i in outlets}}
+    rated["quiet"] = {**sources[outlets[0]], "name": "Quiet Gazette", "lean": "unrated", "ratings": {}}
+
+    page = open_page(with_data(site, tmp_path / "all", sources=rated), f"{BASE}/")
+    assert page["errors"] == [] and "starting assumption" not in page["healthText"]
+    row = next(r for r in page["sourceRows"] if "Quiet Gazette" in r["text"])
+    assert "No rating" in row["text"] and "Starting label" not in row["text"]
+
+    rated[outlets[0]] = sources[outlets[0]]
+    page = open_page(with_data(site, tmp_path / "one", sources=rated), f"{BASE}/")
+    assert "1 outlet label is a provisional starting assumption." in page["healthText"]

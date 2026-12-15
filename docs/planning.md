@@ -54,7 +54,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L1. Accounts, hosting and secrets 🟡 S
 
 - **Built:** the Cloudflare Pages project, the domain, and the nightly workflow's deploy step. The site is live.
-- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-11-15).
+- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-12-14). The live site is still the first version, published by hand on 2026-11-13, so it reads 11 outlets and has nothing merged since.
 - **Needs a person:** create the keys and add them in the repository's Actions secrets. Never paste a key into an issue, a pull request or a chat.
 - **Done when:** a manual run of the nightly workflow builds and deploys an edition.
 
@@ -71,11 +71,11 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 
 ### L4. Verify every live source 🟡 S
 
-- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-11-05: 14 of 16 sources work.
+- **Exists:** `python -m standardedition.pipeline check-feeds`, and tests for the failure paths. Checked live on 2026-12-14: all 25 outlets then listed work (Axios has since been removed), and so do the White House and both Federal Register sources. Congress.gov wasn't checked, because that run had no key.
 - **Gaps:**
   - `wsj-world` was removed on 2026-11-13: its newest item was from January 2025. Dow Jones's new feed may be for personal use only.
   - CBC News (World) was tried on 2026-11-13 and left off: it closes the connection for our user agent, though it answers browsers.
-  - `war-department-releases` returns 403 Access Denied to our requests. It may behave differently from GitHub, which is unknown.
+  - `war-department-releases` was removed on 2026-12-14: it has refused our requests with 403 Access Denied since November, and it refuses browsers' user agents too. It was a statement, so it never counted toward a score. Add it back if the feed opens up.
   - Each official source's `max_items` cap is a guess.
 - **Done when:** every source reports healthy or is removed, with the reason in the commit.
 
@@ -89,15 +89,16 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L6. Tune grouping and ranking on real news 🟡 M
 
 - **Exists:** grouping by embeddings and shared names, with a word-based fallback (`docs/clustering.md`). Hand-labeled on one day: 0 wrong published groups, down from 4. Edition files record every grouping and the method used.
-- **Gaps:** one day has been measured (see the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on that day only about 10 stories would be written, and only 1 reached all three sides. This doesn't need a model, so it can run locally.
+- **Checked again (2026-12-14):** 508 articles from all 25 outlets, judged by an AI agent and not by a person. 3 of 54 stories from two or more outlets joined separate events, all in the main list and all about the G20 summit that day. 19 events were split. 36 stories reached the main list at the standard threshold, and 7 were really covered by all three sides. Results are in `docs/clustering.md`, and `scripts/check_grouping.py` repeats the check.
+- **Gaps:** two unusual days have been measured (the first is in the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on the first day only about 10 stories would be written, and only 1 reached all three sides. Official records joining news stories is still untested, and needs the Congress key. This doesn't need a model, so it can run locally.
 - **Done when:** a week of real editions is hand-checked for wrongly merged or split stories, the settings are updated, and `docs/clustering.md` and `docs/ranking.md` record the result.
 
-### L7. Market ticker permissions ⬜ S
+### L7. Market ticker permissions 🟡 S
 
 - **Exists:** the ticker, which is hidden if FRED can't be reached. It shows the latest close FRED has, and a series that lags shows its own date. FRED has no live prices, and the edition is built before markets open, so the newest close is usually the prior trading day's. Decided (2026-11-05): stay with FRED's free closes, not live prices.
-- **Gaps:** FRED's S&P 500 and Dow series are copyrighted and say reproduction needs the owner's permission.
-- **Needs a person:** check the terms, then keep, replace or remove those series.
-- **Done when:** every series on the ticker has been checked.
+- **Checked (2026-12-14):** FRED marks the S&P 500, Dow and Nasdaq series "Copyrighted: Pre-Approval Required", so all three were removed, including from the published 2026-11-13 edition. The Treasury yields, oil and dollar series are public domain and stay. The footer now carries the notice FRED's API terms require.
+- **Gaps:** FRED's API terms also restrict storing and archiving its data, and every edition file keeps that day's closes. Reading the same public-domain numbers straight from the Treasury, the EIA and the Federal Reserve would avoid that.
+- **Done when:** the ticker reads from sources whose terms allow the numbers to be archived.
 
 ### L8. Failure handling and alerts 🟡 S
 
@@ -109,9 +110,14 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L9. Launch legal check 🟡 S
 
 - **Exists:** summaries only, with links out, and a rule against republishing full articles.
-- **Gaps:** each outlet's feed terms haven't been read. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
-- **Needs a person:** review the terms, take legal advice if in doubt, and decide when to set up the mailbox.
-- **Done when:** each outlet's terms have been checked, and the site has a contact route.
+- **Reviewed (2026-12-14):** every outlet's feed terms were read. This wasn't legal advice. What changed:
+  - Feeds are read only where the site's `robots.txt` allows it (`standardedition/robots.py`). Axios's bars all bots from its feed, so Axios was removed. No other outlet's did that day.
+  - Outlets' feed summaries are no longer published in edition files, the research file or the API. Government summaries still are. The text needed by the next run is kept in the job's Actions cache, for the current window only. That isn't published, but GitHub lets a pull request's workflow read the main branch's caches, so it isn't secret either. If that cache is lost, the next run still finishes, but it groups older articles by headline alone. In a worst-case trial on the 2026-11-13 edition, with no cache and empty feeds, 9 of its 22 stories were rewritten.
+  - The 2026-11-13 edition in `archive/` was cleaned the same way. The earlier text is still in git history, and **the live site serves the old copy until the next deploy**.
+- **Decided (2026-12-14, maintainer):** nine outlets' terms appear not to allow this use without permission. They stay in, and no permission requests are being sent.
+- **Gaps:** quotes from feeds are still published as the evidence behind each statement. Where a feed's summary is short, a quote can be all of it: 18 of the 2026-11-13 edition's 208 longer summaries still appear in full. Also, the fallback writer's bullets can be sentences from a feed. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
+- **Needs a person:** decide when to set up the mailbox.
+- **Done when:** the site has a private contact route, and the terms are re-checked when outlets are added.
 
 ### L10. Launch page basics 🟡 S
 
@@ -178,18 +184,21 @@ So today a three-outlet story on the left is dropped and the same story on the r
 ### T2. Cited ratings for every outlet 🟡 M
 
 - **Built (2026-11-15):** a rating in `sources.yaml` carries the service's label, the address of its rating page and the day it was checked. The Outlets table links each rating to its page with that date, and credits AllSides under its license. The averaging rule is in `docs/labeling.md`.
+- **Now (2026-12-14):** 23 of 24 outlets have an AllSides rating, because Axios was removed (L9) the day the last 11 were added.
 - **Cited (2026-11-15):** 13 of 25 outlets have an AllSides rating, read on its page by the maintainer. None changed side, so the balance weights are the same. France 24 is Not Rated there and stays unrated.
-- **Gaps:** 11 outlets still carry a starting label: NPR, The New York Times, The Guardian, CBS News, the Los Angeles Times, The Hill, BBC News, Fox News, the New York Post, The Washington Times and Al Jazeera English. There's one rater, so no disagreement can show yet. Re-checking is by hand: there's no automated way to notice a rating that changed.
-- **Needs a person:** AllSides answers automated requests with 403 and its `robots.txt` asks that its pages not be used as AI input, so a person has to open each page in a browser. The checklist is in issue #18. Ask AllSides whether it offers its ratings as data, or would allow a scheduled check, in the same email as the license question (D4). Add Ad Fontes and Media Bias/Fact Check once they give permission (D4).
-- **Expect:** an outlet whose AllSides label differs from its starting label changes side, which moves the balance weights. The pull request that adds the ratings should compare the same day's edition before and after.
+- **Cited (2026-12-14):** the other 11, so 24 of the 25 outlets read at the time had an AllSides rating. An AI agent opened each page in a browser and saved a screenshot. At the maintainer's request, an agent also did the second check, against the screenshots and the live pages, and all 11 matched. No person has checked them. Ten matched their starting labels. Al Jazeera English moved from unrated to left (AllSides: Lean Left, low or initial confidence), which makes 8 left, 8 center and 7 right without Axios, so a left or center outlet counts 0.96 and a right outlet 1.10. On that day's articles, with Axios still on the list, one of 47 stories changed: it moved up into the main list.
+- **License (read 2026-12-14):** AllSides' [terms](https://www.allsides.com/terms-of-use) allow its ratings "for research or noncommercial purposes with attribution", and offer them as a CSV or JSON file on request. The site's credit uses the wording in its [trademark guidelines](https://www.allsides.com/trademark-guidelines).
+- **Access:** AllSides answers plain automated requests with 403. Its `robots.txt` allowed the rating pages on 2026-12-14 and asked only that they not be used for AI training. Check it again before each review.
+- **Gaps:** there's one rater, so no disagreement can show yet. Add Ad Fontes and Media Bias/Fact Check once they give permission (D4). Some ratings have low confidence at AllSides; `sources.yaml` notes it, but the site doesn't show it. Nothing notices a rating that changed.
 - **To do, keeping ratings current:** checking by hand won't hold at 100 outlets with a review every quarter. Options, in order of preference:
-  1. Ask AllSides whether a free, open-source project can get its ratings as data, or be allowed a scheduled check.
+  1. Ask AllSides for its ratings as a CSV or JSON file, which its terms offer, and whether it can be refreshed each quarter.
   2. Add raters that permit automated access. Ad Fontes and Media Bias/Fact Check need written permission first (D4). A second rater also lets the site show disagreement.
   3. Make the manual pass quick: a local form that lists each outlet with its link and writes the `sources.yaml` entries.
 - **Done when:** every outlet has cited ratings, disagreements between raters show on the site, and ratings are re-checked on a schedule.
 
 ### T3. A larger, balanced source list 🟡 M
 
+- **Now (2026-12-14):** 24 outlets: 8 left, 8 center, 7 right, 1 unrated. Axios was removed (L9) and Al Jazeera English moved to left (T2).
 - **Exists (2026-11-13):** 25 outlets: 8 left, 8 center, 7 right, 2 unrated. Types: 17 national, 4 international, 3 regional, 1 wire. Added: Washington Post, Politico, Axios, LA Times (left); UPI, Christian Science Monitor, NewsNation, Reason, The Oregonian (center); Washington Examiner, The Dispatch, National Review, The Center Square (right); DW (center) and France 24 (unrated) as international. Each passed `check-feeds` that day. Leans follow AllSides as reported by search results; each rating page still needs opening in a browser (AllSides refuses automated requests) before it moves into `ratings` (T2). The LA Times has no AllSides page found, so its lean is hand-set. NewsNation and The Hill have the same owner (T7).
 - **Shortlist (2026-11-05):** UPI (center wire, a new type), NewsNation (center, both raters agree; check whether its owner also owns The Hill), The Oregonian (center regional). Straight Arrow News is the alternative on coverage gain. All have working feeds. AllSides ratings came from search summaries and need checking before citing, and feed terms aren't confirmed.
 - **Balance:** adding only center outlets widens the gap between sides, to left 1.08, center 0.72 and right 1.44 with those three, so pair them with right outlets. The only non-national right option found is The Center Square, rated by AllSides only.
@@ -203,8 +212,9 @@ So today a three-outlet story on the left is dropped and the same story on the r
 ### T4. A public way to challenge decisions 🟡 S
 
 - **Exists:** issue forms for proposing a source, challenging a label, reporting a wrong story and suggesting a rubric change, linked from How it works.
-- **Gaps:** the `source`, `label`, `correction` and `rubric` labels need creating on GitHub. Filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
-- **Done when:** the labels exist and there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
+- **Built (2026-12-14):** the `source`, `label`, `correction` and `rubric` labels the forms apply.
+- **Gaps:** filing an issue needs a GitHub account. No written review schedule beyond "quarterly".
+- **Done when:** there's a written review schedule, and readers without a GitHub account have a way in. This is the first practical step on the open question about becoming a gatekeeper.
 
 ### T5. Checkable summaries 🟡 M
 
@@ -445,7 +455,11 @@ Goal: journalists and researchers can use the data without asking.
 - **Exists:** sentence embeddings with a shared-name check and average linkage, with a word-based fallback. `SE_EMBEDDING_SIMILARITY` and `SE_WORD_SIMILARITY` configure the two methods.
 - **Tested (2026-11-05):** sentence embeddings with a shared-name check and average linkage, at 0.60, gave no wrong multi-outlet groups and 16 clean ones, against 4 that would publish wrongly and 9 clean today. Embeddings alone are worse, merging by topic. They find about the same number of matches as word matching, so the gain is fewer wrong stories.
 - **Cost:** about 110 MB of packages, a 90 MB model to cache in CI, and seconds to run. If that's too much, average linkage on word matching at 0.14 needs no new dependency and separates the Johnson and Jeffries stories, but it leaves wrong multi-outlet groups.
-- **Gaps:** 0.60 was picked on one unusual day, so test it on a normal week first. It also won't link stories with no shared name, and same-official-source rules were barely exercised.
+- **Tested again (2026-12-14, AI-judged, all 25 outlets):** 0.60 was still the best of 0.50 to 0.70, with 3 wrong multi-outlet stories out of 54. The word fallback had 9 out of 56. The larger list didn't make grouping worse on the articles both lists share.
+- **To try next, on a normal week:**
+  1. Keep news briefs out, as live blogs are. That removes one of the 3 wrong stories and changes nothing else.
+  2. Soften the shared-name rule. Today one article with no shared name blocks two groups from joining. Lowering such a pair's similarity by 0.10 instead rejoined one split story that day and two from the 2026-11-13 edition, but it also merged two wrong G20 stories into one larger wrong one.
+- **Gaps:** 0.60 has been tested on two unusual days, so test it on a normal week. One big event with many separate stories inside it is the weak spot, and no setting fixed it. Same-official-source rules were barely exercised.
 - **Done when:** real editions measurably improve, on the week of checks from L6. A wrong merge publishes a false story, so this should come before launch.
 
 ---

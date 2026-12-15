@@ -90,6 +90,7 @@ async function main() {
     scrolledToHidden: !!(scrolledTo && scrolledTo.closest("[hidden]")),
     ticker: document.querySelectorAll("#ticker-track .tick").length,
     tickerLabel: text(byId("ticker-label")),
+    fredNotice: byId("fred-notice").hidden ? null : text(byId("fred-notice")),
     tickDates: texts("#ticker-track .tick-set:first-child .tick-date"),
     ledgerLede: text(byId("ledger-lede")),
     ledgerRows: document.querySelectorAll("#ledger-out tbody tr").length,
@@ -108,6 +109,7 @@ async function main() {
     savedNote: byId("saved-note").hidden ? null : text(byId("saved-note")),
     sourceRows: [...document.querySelectorAll("#source-table tr")].map((tr) => ({
       text: tr.textContent, links: [...tr.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),
+    healthText: document.getElementById("coverage-health").textContent,
     ratingCredit: !document.getElementById("rating-credit").hidden,
     footLinks: document.querySelectorAll(".foot-links a").length,
     socialImage: document.querySelector('meta[property="og:image"]').content,

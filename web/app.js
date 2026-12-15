@@ -684,7 +684,7 @@
         raters.push(at ? el("a", { href: at.url, rel: "noopener", text: words }) : words);
         if (at) raters.push(" (checked " + shortDate(at.checked) + ")");
       });
-      if (!raters.length && s.type !== "primary") raters.push("Starting label");
+      if (!raters.length && s.type !== "primary") raters.push(s.lean === "unrated" ? "No rating" : "Starting label");
       tb.appendChild(el("tr", {}, [el("td", { text: s.name }),
         el("td", { text: s.type === "primary" ? "Not rated" : cap(s.lean) }),
         el("td", {}, raters),
@@ -1110,6 +1110,7 @@
     });
     box.addEventListener("focusout", function () { box.querySelector(".ticker-window").scrollLeft = 0; });
     box.hidden = false;
+    $("fred-notice").hidden = false;
   }
 
   // ---------- routing

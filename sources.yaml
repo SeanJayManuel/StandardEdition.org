@@ -3,9 +3,9 @@
 # lean:  left | center | right | unrated   (unrated outlets count toward coverage, not breadth)
 # type:  wire | national | regional | international | primary
 #
-# Lean labels are starting assumptions based on public media-bias ratings
-# (e.g. AllSides, Ad Fontes). They are editable on purpose and are published
-# on the "How we choose" page. Review quarterly.
+# Lean labels come from each outlet's cited `ratings`, when it has any. An
+# outlet without one keeps a hand-set `lean`, which is a starting assumption.
+# They are published on the "How it works" page. Review quarterly.
 #
 # Feed URLs are unverified until `python -m standardedition.pipeline check-feeds`
 # reports them healthy. Reuters and AP do not offer public RSS feeds.
@@ -17,21 +17,30 @@ sources:
     url: https://feeds.npr.org/1001/rss.xml
     lean: left
     type: national
+    ratings:
+      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/npr-media-bias, checked: 2026-12-14}
   - id: nyt-us
     name: The New York Times (U.S.)
     url: https://rss.nytimes.com/services/xml/rss/nyt/US.xml
     lean: left
     type: national
+    ratings:
+      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/new-york-times-news-media-bias, checked: 2026-12-14}
   - id: guardian-us
     name: The Guardian (U.S.)
     url: https://www.theguardian.com/us-news/rss
     lean: left
     type: national
+    # AllSides gives this rating low or initial confidence.
+    ratings:
+      AllSides: {label: Left, url: https://www.allsides.com/news-source/guardian-media-bias, checked: 2026-12-14}
   - id: cbs
     name: CBS News
     url: https://www.cbsnews.com/latest/rss/main
     lean: left
     type: national
+    ratings:
+      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/cbs-news-online-media-bias, checked: 2026-12-14}
   - id: washington-post
     name: The Washington Post (National)
     url: https://feeds.washingtonpost.com/rss/national
@@ -46,19 +55,14 @@ sources:
     type: national
     ratings:
       AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/politico-media-bias, checked: 2026-11-15}
-  - id: axios
-    name: Axios
-    url: https://api.axios.com/feed/
-    lean: left
-    type: national
-    ratings:
-      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/axios-media-bias, checked: 2026-11-15}
   - id: la-times
     name: Los Angeles Times (Nation)
     url: https://www.latimes.com/nation/rss2.0.xml
     lean: left
     type: regional
-    # No AllSides page found yet. Hand-set lean, provisional.
+    # AllSides gives this rating low or initial confidence.
+    ratings:
+      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/los-angeles-times-media-bias, checked: 2026-12-14}
 
   # ---- center ----
   - id: the-hill
@@ -66,11 +70,15 @@ sources:
     url: https://thehill.com/news/feed/
     lean: center
     type: national
+    ratings:
+      AllSides: {label: Center, url: https://www.allsides.com/news-source/hill-media-bias, checked: 2026-12-14}
   - id: bbc-world
     name: BBC News (World)
     url: https://feeds.bbci.co.uk/news/world/rss.xml
     lean: center
     type: international
+    ratings:
+      AllSides: {label: Center, url: https://www.allsides.com/news-source/bbc-news-media-bias, checked: 2026-12-14}
   - id: upi
     name: United Press International
     url: https://rss.upi.com/news/top_news.rss
@@ -116,16 +124,22 @@ sources:
     url: https://moxie.foxnews.com/google-publisher/politics.xml
     lean: right
     type: national
+    ratings:
+      AllSides: {label: Right, url: https://www.allsides.com/news-source/fox-news-media-bias, checked: 2026-12-14}
   - id: ny-post
     name: New York Post
     url: https://nypost.com/feed/
     lean: right
     type: national
+    ratings:
+      AllSides: {label: Right, url: https://www.allsides.com/news-source/new-york-post-news-media-bias, checked: 2026-12-14}
   - id: washington-times
     name: The Washington Times
     url: https://www.washingtontimes.com/rss/headlines/news/politics/
     lean: right
     type: national
+    ratings:
+      AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/washington-times-media-bias, checked: 2026-12-14}
   - id: washington-examiner
     name: Washington Examiner
     url: https://www.washingtonexaminer.com/feed/
@@ -160,8 +174,11 @@ sources:
   - id: al-jazeera
     name: Al Jazeera English
     url: https://www.aljazeera.com/xml/rss/all.xml
-    lean: unrated
+    lean: left
     type: international
+    # AllSides gives this rating low or initial confidence.
+    ratings:
+      AllSides: {label: Lean Left, url: https://www.allsides.com/news-source/al-jazeera-media-bias, checked: 2026-12-14}
   - id: dw
     name: DW (Deutsche Welle)
     url: https://rss.dw.com/rdf/rss-en-all
@@ -226,15 +243,6 @@ sources:
     lean: unrated
     type: primary
     role: record
-    topic: government
-    max_items: 4
-
-  - id: war-department-releases
-    name: Department of War (news releases)
-    url: https://www.war.gov/news/rss_releases2.xml
-    lean: unrated
-    type: primary
-    role: statement
     topic: government
     max_items: 4
 
