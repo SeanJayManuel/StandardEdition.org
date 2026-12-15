@@ -189,13 +189,17 @@ async function need(env, origin, ...paths) {
 
 const SEARCH = "/internal/search/";
 
-// A list or row file. Each starts with its own name: anything else is the wrong
-// page or a broken file, and must not read as "no coverage found".
-async function lines(env, origin, path) {
-  const res = await env.ASSETS.fetch(new URL(path, origin));
-  const text = res.ok ? await res.text() : "";
-  if (!text.startsWith(`${path.slice(SEARCH.length)}\n`)) throw new Error(`Can't read ${path}`);
-  return text;
+// Reads the list and row files of one split, by its id. A file starts with its own
+// name and that id, and ends with "end". Anything else is the wrong page, a file
+// from another export or one cut short, and must not read as "no coverage found".
+function linesOf(id) {
+  return async (env, origin, path) => {
+    const res = await env.ASSETS.fetch(new URL(path, origin));
+    const text = res.ok ? await res.text() : "";
+    const whole = id && text.startsWith(`${path.slice(SEARCH.length)} ${id}\n`) && text.endsWith("\nend\n");
+    if (!whole) throw new Error(`Can't read ${path}`);
+    return text.slice(0, -"end\n".length);
+  };
 }
 
 function fileName(name, n, width) {
@@ -220,7 +224,7 @@ function positions(text, key) {
 }
 
 // Looks up every key, reading each list file once. `first` is the first key in each file.
-async function lists(env, origin, name, first, keys) {
+async function lists(env, origin, id, name, first, keys) {
   const found = new Map(), files = new Map();
   for (const key of keys) {
     const written = JSON.stringify(key).slice(1, -1);
@@ -228,18 +232,18 @@ async function lists(env, origin, name, first, keys) {
     if (n >= 0) files.set(n, [...(files.get(n) || []), [key, written]]);
   }
   await Promise.all([...files].map(async ([n, wanted]) => {
-    const text = await shared(env, origin, fileName(name, n, 2), lines);
+    const text = await shared(env, origin, fileName(name, n, 2), linesOf(id));
     for (const [key, written] of wanted) found.set(key, positions(text, written));
   }));
   return (key) => found.get(key) || [];
 }
 
 // The stories or records at these positions, reading each file once and parsing only the lines asked for.
-async function rows(env, origin, name, size, at) {
+async function rows(env, origin, id, name, size, at) {
   const files = new Map();
   for (const i of at) {
     const n = Math.floor(i / size);
-    if (!files.has(n)) files.set(n, lines(env, origin, fileName(name, n, 3)));
+    if (!files.has(n)) files.set(n, linesOf(id)(env, origin, fileName(name, n, 3)));
   }
   await Promise.all(files.values());
   return Promise.all(at.map(async (i) => {
@@ -283,12 +287,12 @@ async function searchCoverage(args, env, origin) {
   const [index, sources] = await need(env, origin, `${SEARCH}stories.json`, "/api/v1/sources.json");
   const asked = plan(args.query);
   // A link's words only matter when no story cites it, so don't read both kinds of file at once.
-  const link = await lists(env, origin, "story-links", index.links, asked.link === null ? [] : [asked.link]);
+  const link = await lists(env, origin, index.id, "story-links", index.links, asked.link === null ? [] : [asked.link]);
   const cited = asked.link !== null && link(asked.link).length > 0;
-  const word = await lists(env, origin, "story-words", index.words, cited ? [] : asked.words);
+  const word = await lists(env, origin, index.id, "story-words", index.words, cited ? [] : asked.words);
   const dates = index.dates.flatMap(([date, count]) => Array(count).fill(date));
   const found = find({ count: index.count, date: (i) => dates[i], link, word }, asked, { limit: args.limit || 5 });
-  const stories = await rows(env, origin, "stories", index.a_file, found.matches.map((m) => m.at));
+  const stories = await rows(env, origin, index.id, "stories", index.a_file, found.matches.map((m) => m.at));
   const editions = {}, monitored = new Map(); // most days share one source list
   for (const { date } of stories) {
     const edition = index.editions[date];
@@ -337,10 +341,10 @@ async function searchCoverage(args, env, origin) {
 async function searchRecords(args, env, origin) {
   const { recordPlan, findRecords } = globalThis.EditionCore.research;
   const [index] = await need(env, origin, `${SEARCH}records.json`, "/api/v1/sources.json");
-  const word = await lists(env, origin, "record-words", index.words, recordPlan(args) || []);
+  const word = await lists(env, origin, index.id, "record-words", index.words, recordPlan(args) || []);
   const found = findRecords({ count: index.count, word, item: (i) => index.kinds[index.kind[i]] }, args);
   const limit = args.limit || 20;
-  const records = await rows(env, origin, "records", index.a_file, found.slice(0, limit));
+  const records = await rows(env, origin, index.id, "records", index.a_file, found.slice(0, limit));
   return {
     total: found.length,
     returned: Math.min(found.length, limit),

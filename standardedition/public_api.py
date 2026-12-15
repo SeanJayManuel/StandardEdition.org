@@ -57,6 +57,9 @@ _HEADERS = """\
 /api/docs.md
   Cache-Control: public, max-age=3600
   Content-Type: text/plain; charset=utf-8
+
+/internal/*
+  X-Robots-Tag: noindex
 """
 
 # With no top-level 404.html, Pages answers every missing path with 200 and the

@@ -12,9 +12,11 @@
 //   stories-NNN.txt       the parts of each story an answer needs
 //   records.json, record-words-NN.txt, records-NNN.txt    the same for government records
 //
-// A .txt file starts with its own name, so a stand-in page can't pass for it. List
+// A .txt file starts with its own name and the index's id, and ends with "end", so
+// a stand-in page, a file from another export or one cut short can't pass for it. List
 // files are sorted by key, one key a line, then a tab and its positions: base 36,
 // each as the distance from the one before.
+const { createHash } = require("node:crypto");
 require("./core.js");
 
 // Cloudflare's free plan allows 50 subrequests, and its docs don't say whether
@@ -42,12 +44,12 @@ function table() {
   } };
 }
 
-function split(index) {
+function split(index, id) {
   const { stories, records } = globalThis.EditionCore.research.searchable(index);
   const files = {};
   const write = (name, n, width, lines) => {
     const file = `${name}-${String(n).padStart(width, "0")}.txt`;
-    files[file] = `${file}\n${lines.join("")}`;
+    files[file] = `${file} ${id}\n${lines.join("")}end\n`;
   };
 
   // About the same size each. Returns the first key in each file.
@@ -93,7 +95,7 @@ function split(index) {
     articles: s.articles.map((a) => ({ source_id: a.source_id, title: a.title, url: a.url })),
   })));
   files["stories.json"] = JSON.stringify({
-    note: NOTE, count: stories.count, a_file: storiesAFile, dates, editions, monitored: monitored.rows, sources: sources.rows,
+    note: NOTE, id, count: stories.count, a_file: storiesAFile, dates, editions, monitored: monitored.rows, sources: sources.rows,
     words: lists("story-words", STORY_WORD_FILES, stories.words()),
     links: lists("story-links", STORY_LINK_FILES, stories.links()),
   });
@@ -104,7 +106,7 @@ function split(index) {
   rows("records", size, records.sorted.map((r) => ({ ...r, source: recordSources.number(r.source) })));
   const kind = records.sorted.map((r) => kinds.number({ date: r.date, source_id: r.source_id, role: r.role, outlets: r.outlets }));
   files["records.json"] = JSON.stringify({
-    note: NOTE, count: records.count, a_file: size, sources: recordSources.rows, kinds: kinds.rows, kind,
+    note: NOTE, id, count: records.count, a_file: size, sources: recordSources.rows, kinds: kinds.rows, kind,
     words: lists("record-words", RECORD_WORD_FILES, records.words()),
   });
   return files;
@@ -112,4 +114,7 @@ function split(index) {
 
 let input = "";
 process.stdin.on("data", (chunk) => { input += chunk; });
-process.stdin.on("end", () => { console.log(JSON.stringify(split(JSON.parse(input)))); });
+process.stdin.on("end", () => { 
+  const id = createHash("sha256").update(input).digest("hex").slice(0, 16);
+  console.log(JSON.stringify(split(JSON.parse(input), id)));
+});

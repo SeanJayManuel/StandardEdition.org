@@ -369,10 +369,11 @@
     return SEARCHABLE.get(index);
   }
 
+  function once(words) { return words.filter(function (w, i) { return words.indexOf(w) === i; }); }
   // What a claim, headline or link asks for: the words to look up, and the link if it is one.
   function plan(query) {
     var q = String(query || "").trim(), link = isUrl(q) ? linkKey(q) : null;
-    var words = tokens(link === null ? q : urlWords(q)).filter(function (t, i, a) { return a.indexOf(t) === i; });
+    var words = once(tokens(link === null ? q : urlWords(q)));
     return { empty: !q, link: link, words: words };
   }
 
@@ -430,7 +431,7 @@
 
   // The words a records filter asks for. Null means only stop words: nothing to search for.
   function recordPlan(f) {
-    var words = tokens(f.q || "");
+    var words = once(tokens(f.q || ""));
     return String(f.q || "").trim() && !words.length ? null : words;
   }
 

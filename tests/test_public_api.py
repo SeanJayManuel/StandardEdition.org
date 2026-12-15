@@ -229,6 +229,10 @@ def test_headers_open_the_api_to_browsers(site):
             assert len(matches) == 1, url
 
 
+def test_search_engines_are_asked_to_skip_internal_files(site):
+    assert header_rules(site)["/internal/*"] == {"X-Robots-Tag": "noindex"}
+
+
 def test_missing_paths_are_a_real_404(site):
     """Without a top-level 404.html, Pages answers any missing path with 200 and the home page."""
     assert (site / "404.html").is_file()
@@ -653,7 +657,17 @@ def test_tools_explain_a_missing_site(runner, tmp_path, mode, name, arguments):
     assert out["isError"] is True and "published" in out["data"]["error"]
 
 
-@pytest.mark.parametrize("damage", ["{ broken", None])
+DAMAGE = {
+    "broken": lambda data: b"{ broken",
+    "missing": lambda data: None,
+    "first line only": lambda data: data.splitlines(keepends=True)[0],
+    "cut at a line end": lambda data: b"".join(data.splitlines(keepends=True)[:-1]),
+    "cut mid-line": lambda data: data[:len(data) * 2 // 3],
+    "from another export": lambda data: re.sub(rb"[0-9a-f]{16}", b"0" * 16, data, count=1),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE)
 @pytest.mark.parametrize("mode", ["plain", "spa"])
 @pytest.mark.parametrize("files, name, arguments", [
     ("records.json", "search_records", {}), ("record-words-*", "search_records", {"q": "voter"}), ("records-*", "search_records", {}),
@@ -667,7 +681,10 @@ def test_a_broken_or_missing_data_file_is_a_tool_error(site, runner, tmp_path, f
     broken = list((copy / "internal/search").glob(files))
     assert broken
     for f in broken:
-        f.unlink() if damage is None else f.write_text(damage)
+        left = DAMAGE[damage](f.read_bytes())
+        if f.suffix == ".json" and damage == "first line only":
+            left = left[:-1]  # it has one line
+        f.unlink() if left is None else f.write_bytes(left)
     assert tool(runner, copy, name, arguments, mode=mode)["isError"] is True
 
 

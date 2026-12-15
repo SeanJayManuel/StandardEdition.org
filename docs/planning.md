@@ -438,7 +438,7 @@ Goal: journalists and researchers can use the data without asking.
 
 - **Built:** a versioned static JSON API, and a read-only remote MCP server (`functions/mcp.js`) with `get_edition`, `search_coverage`, `search_records` and `list_sources`. No accounts or keys. Documented in [`api.md`](api.md).
 - **Deployed:** the API and the MCP server answer on the live domain (checked 2026-11-15).
-- **Gaps:** no real MCP client has been tried against it. There's no rate limit, which the MCP spec requires and which needs a Cloudflare rule on the live domain. The free plan allows a request 10 ms of CPU. In local tests a typical first search on a new copy of the function now takes about 3 ms, down from 77 ms at 25 outlets and 276 ms at 100. The heaviest possible search takes 7 to 10 ms at 100 outlets, too close to the limit to count on. Live CPU time hasn't been checked. The free plan's 100,000 daily requests are shared with `/feed.xml`, so heavy MCP use could stop custom feeds.
+- **Gaps:** no real MCP client has been tried against it. There's no rate limit, which the MCP spec requires and which needs a Cloudflare rule on the live domain. The free plan allows a request 10 ms of CPU. In local tests a typical first search on a new copy of the function now takes about 3 ms, down from 77 ms at 25 outlets and 276 ms at 100. The heaviest search we tried takes 5 ms at 25 outlets. At 100 it takes 7 to 13 ms, which is at or over the limit. Live CPU time hasn't been checked. The free plan's 100,000 daily requests are shared with `/feed.xml`, so heavy MCP use could stop custom feeds.
 - **Done when:** a real client works against the live server, and a rate limit is in place.
 
 ### O3. Research beyond 30 days ⬜ M

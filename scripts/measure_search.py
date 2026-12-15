@@ -101,12 +101,18 @@ def queries(index, sources):
     middle = index["stories"][len(index["stories"]) // 2]
     seldom = min((r["title"].split()[3] for r in index["records"]), key=lambda w: abs(50 - sum(
         w in (r["title"] + " " + r["summary"]).split() for r in index["records"][::4]) * 4))
+    in_records = {}
+    for r in index["records"]:
+        for w in set((r["title"] + " " + r["summary"]).lower().split()):
+            in_records[w] = in_records.get(w, 0) + 1
+    repeated = max(sorted(w for w in in_records if len(w) == 3), key=in_records.get)
     return {
         "coverage: a headline": ("search_coverage", {"query": middle["headline"]}),
         "coverage: a link": ("search_coverage", {"query": middle["articles"][0]["url"]}),
         "coverage: one common word, limit 20": ("search_coverage", {"query": common[0], "limit": 20}),
         "coverage: 500 characters of common words": ("search_coverage", {"query": longest, "limit": 20}),
         "records: a word": ("search_records", {"q": seldom}),
+        "records: one common word, repeated": ("search_records", {"q": " ".join([repeated] * 500)[:500].rsplit(" ", 1)[0]}),
         "records: no filter": ("search_records", {}),
         "records: a scattered word, limit 50": ("search_records", {"q": seldom, "limit": 50}),
     }

@@ -100,7 +100,9 @@ def test_answers_match_a_search_of_the_whole_index(tmp_path):
 def test_the_largest_searches_stay_within_the_subrequest_limit(tmp_path):
     """The free plan allows 50 a request. Each call here starts with nothing read."""
     index, sources = synthetic(outlets=25, agencies=4, stories=60, records=60)
-    wordy = "-".join(sorted({w for s in index["stories"][:300] for w in s["headline"].lower().split()}))[:400]
+    # Words from all over the alphabet, so reading a known link's words too would take every word file.
+    used = sorted({w for s in index["stories"][:300] for w in s["headline"].lower().split()})
+    wordy = "-".join(used[:: len(used) // 60 + 1])[:400]
     daily, everywhere = f"https://agency.example/daily/{wordy}", f"https://agency.example/everywhere/{wordy}"
     for n, s in enumerate(index["stories"]):  # one official page, cited once a day, and one cited all the time
         for url in [daily] * (s["id"] == 7) + [everywhere] * (n % 30 == 0):
@@ -139,3 +141,11 @@ def test_an_empty_index_finds_nothing(tmp_path, index):
     out = compare(folder, [["search_coverage", {"query": "water"}], ["search_coverage", {"query": "https://a.example/b"}],
                            ["search_records", {}], ["search_records", {"q": "water"}]])
     assert out["different"] == []
+
+
+def test_a_repeated_word_is_looked_up_once():
+    """Each lookup reads a list again, so 500 characters of one word would take several times the work."""
+    script = 'require("./web/core.js"); const r = EditionCore.research;' \
+        'console.log(JSON.stringify([r.recordPlan({q: "Court court ruling COURT"}), r.plan("Court court ruling COURT").words]))'
+    done = subprocess.run([NODE, "-e", script], cwd=config.ROOT, capture_output=True, encoding="utf-8", check=True)
+    assert json.loads(done.stdout) == [["court", "ruling"]] * 2
