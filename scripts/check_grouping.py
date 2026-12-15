@@ -8,9 +8,10 @@ No model writes anything and no edition is stored, so it costs nothing. Keep the
 output under data/, which Git ignores: the articles belong to their outlets.
 docs/development.md shows a run.
 
-Labels are a JSON file of events. Articles are named by their number in the sheet:
+Labels are a JSON file: the code on the sheet's first line, which ties them to those
+articles, and the events. Articles are named by their number in the sheet:
 
-    {"comet landing": {"same": [4, 17, 20], "related": [31]}}
+    {"articles": "3f9c2a71b0de", "events": {"comet landing": {"same": [4, 17, 20], "related": [31]}}}
 
 `same`     reports of this one event
 `related`  a follow-up or neighbour that wouldn't make the story false if joined
@@ -25,6 +26,7 @@ An article nobody labeled is an event of its own. A group is judged
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import Counter
@@ -153,6 +155,18 @@ def sheet(articles: list[Article], similarity: np.ndarray) -> str:
                      for i in order)
 
 
+def code(path: Path) -> str:
+    """Names one set of frozen articles, so labels for another day can't be scored against it."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def load_labels(path: Path, articles: Path) -> dict:
+    found = json.loads(Path(path).read_text())
+    if found.get("articles") != code(articles):
+        raise SystemExit(f"{path} isn't labels for {articles}, whose code is {code(articles)}. Make a new sheet and label that.")
+    return found["events"]
+
+
 def load_articles(path: Path) -> list[Article]:
     return [Article(**a) for a in json.loads(Path(path).read_text())]
 
@@ -185,11 +199,12 @@ def main(argv=None) -> int:
 
     articles = load_articles(args.articles)
     if args.cmd == "sheet":
+        print(f"articles {code(args.articles)}")
         print(sheet(articles, best_available().similarity(articles)))
         return 0
 
     # Numbers in the labels point into the whole file, so labels come before any filter.
-    labels = Labels(json.loads(args.labels.read_text()), articles)
+    labels = Labels(load_labels(args.labels, args.articles), articles)
     articles = [a for a in articles if a.source_id in sources]
     rows = [measure(articles, g, sources, labels) for g in settings(articles)]
     print(f"{len(articles)} articles from {len({a.source_id for a in articles})} sources\n\n{table(rows)}")

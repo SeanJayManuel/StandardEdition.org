@@ -87,14 +87,25 @@ def test_score_compares_every_setting(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(check, "best_available", lambda: embedded(same_for_all, "stand-in"))
     frozen, events, out = tmp_path / "a.json", tmp_path / "l.json", tmp_path / "o.json"
     frozen.write_text(json.dumps([vars(a) for a in FIVE]))
-    events.write_text(json.dumps({"talks": {"same": [0, 1, 2, 3, 4]}}))
+    events.write_text(json.dumps({"articles": check.code(frozen), "events": {"talks": {"same": [0, 1, 2, 3, 4]}}}))
     assert check.main(["score", str(frozen), str(events), "--sources", str(config.FIXTURE_SOURCES_PATH), "--out", str(out)]) == 0
     rows = json.loads(out.read_text())
     assert len(rows) == len(check.EMBEDDING_SETTINGS) + len(check.WORD_SETTINGS)
     assert rows[0]["right"] == rows[0]["three_sided"] == 1 and rows[0]["split"] == 0
     assert "| embeddings | 0.6 |" in capsys.readouterr().out
     assert check.main(["sheet", str(frozen)]) == 0
-    assert len(capsys.readouterr().out.splitlines()) == len(FIVE)
+    first, *listed = capsys.readouterr().out.splitlines()
+    assert first == f"articles {check.code(frozen)}" and len(listed) == len(FIVE)
+
+
+def test_labels_for_other_articles_are_refused(tmp_path):
+    """The docs reuse one path for each day, and old numbers would point at the new day's articles."""
+    frozen, events = tmp_path / "a.json", tmp_path / "l.json"
+    frozen.write_text(json.dumps([vars(a) for a in FIVE]))
+    events.write_text(json.dumps({"articles": check.code(frozen), "events": {"talks": {"same": [0, 1]}}}))
+    frozen.write_text(json.dumps([vars(a) for a in reversed(FIVE)]))
+    with pytest.raises(SystemExit, match="isn't labels for"):
+        check.main(["score", str(frozen), str(events), "--sources", str(config.FIXTURE_SOURCES_PATH)])
 
 
 def test_score_stops_if_the_model_didnt_load(monkeypatch):

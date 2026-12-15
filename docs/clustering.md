@@ -37,7 +37,7 @@ The edition still runs, grouped by words (TF-IDF, average linkage, at least 0.14
 
 ## Second check, 14 December 2026
 
-508 articles from one fetch of all 25 outlets, covering 36 hours. **An AI agent judged every group and looked for missed matches. No person has checked them.** It was also an unusual day: the G20 summit in Florida filled the news. No setting was changed.
+508 articles from one fetch of the 25 outlets then listed, covering 36 hours. Axios has since been removed, and without it the same articles give 52 stories from two or more outlets instead of 54. **An AI agent judged every group and looked for missed matches. No person has checked them.** It was also an unusual day: the G20 summit in Florida filled the news. No setting was changed.
 
 | Method | Stories from 2+ outlets | Join separate events | Events split | Split events with no story from 2+ outlets |
 | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ The edition still runs, grouped by words (TF-IDF, average linkage, at least 0.14
 - **0.60 held up.** Lower joins more separate events, and higher loses more real stories.
 - **Wrong merges still reach the main list.** All 3 were about the G20, and none of the 43 other stories had one. One paired two NPR news briefs with an unrelated item. Another looked as if all three sides had covered it, because of one stray video. Raising the setting to 0.70 removes only the first.
 - **The shared-name rule is stricter than it sounds.** One article that shares no rare name with part of another group keeps the two groups apart, however alike the rest are. This split the day's biggest story, on Vladimir Putin's G20 speech, in two.
-- **More outlets didn't make it worse.** On the articles the old 11-outlet list also had, the 25-outlet run made 1 false pair against 2, and found more true ones.
+- **More outlets didn't make it worse.** On the articles the old 11-outlet list also had, the 25-outlet run made 1 false pair against 2, and found 90 true ones against 84. Pairs that were only loosely related rose from 19 to 30.
 - **Records are still untested.** Only two were in the window, and no outlet covered either.
 
 To repeat this on another day, see [development](development.md#checking-how-stories-are-grouped).

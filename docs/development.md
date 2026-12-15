@@ -58,7 +58,7 @@ python scripts/check_grouping.py sheet data/grouping/articles.json > data/groupi
 python scripts/check_grouping.py score data/grouping/articles.json data/grouping/labels.json
 ```
 
-Read the sheet and write `labels.json` before scoring; `--help` shows the format. Say who judged the labels when you report a result. `--sources` scores the same articles with another source list.
+Read the sheet and write `labels.json` before scoring; `--help` shows the format. The labels carry the code on the sheet's first line, so they can't be scored against another day's articles. Say who judged the labels when you report a result. `--sources` scores the same articles with another source list.
 
 ## Performance regression checks
 
