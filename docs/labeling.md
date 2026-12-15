@@ -51,10 +51,11 @@ An owner without a name, an https address and a date is rejected. An outlet whos
 **The rule:** record the highest company or organization that the outlet or its parent names as owner on its own pages, and stop there.
 
 - **Large shareholders, controlling families and founders aren't recorded.** Fox News is listed under Fox Corporation and the New York Post under News Corp. They are separate public companies, so the site doesn't say they share an owner, even though [one Murdoch family company leads the voting in both](https://www.businesswire.com/news/home/20250908174511/en).
-- **Subsidiaries are passed over for the parent.** The Hill and NewsNation are both listed under Nexstar Media Group, so a story that both ran says they have the same owner. The Oregonian is listed under Advance, not Advance Local.
+- **Subsidiaries are passed over for the parent.** The Hill and NewsNation are both listed under Nexstar Media Group, so a story that both ran says they have the same owner. The Oregonian is listed under Advance, not Advance Local, and the Washington Examiner under The Anschutz Corporation, not Clarity Media Group.
 - **A person is recorded only when the outlet names a person as its owner.** The Washington Post says it is owned by Jeff Bezos.
 - **An outlet with no parent shows the organization that runs it.** This covers NPR, the BBC, DW and The Dispatch.
-- **Funding isn't ownership.** A government or a donor that pays for an outlet isn't its owner. France 24 is listed under France Médias Monde and Al Jazeera English under Al Jazeera Media Network, and neither entry mentions the state that funds it.
+- **Funding isn't ownership.** A government or a donor that pays for an outlet isn't its owner for that reason. Al Jazeera English is listed under Al Jazeera Media Network, which says it isn't owned by Qatar, the state that funds it.
+- **A state that owns the parent is recorded only if those pages name it.** France 24 is listed under France Médias Monde. [The French state owns that group](https://statemediamonitor.com/2026/09/france-medias-monde-fmm/), but the group's own pages that we read don't say so, and the entry stops there.
 - **A nonprofit or church that owns an outlet is its owner.** Reason is listed under Reason Foundation, and The Christian Science Monitor under The First Church of Christ, Scientist.
 
 Cite the outlet's own page or its parent's when there is one. Wikidata is a good place to start, but its entries go out of date, so don't cite it alone.

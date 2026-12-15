@@ -257,6 +257,7 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .owner { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .owner .when { white-space: nowrap; }
 .outlet .owner { margin-top: 4px; }
+.side-col .owner, .sources .owner { padding-block: 4px 10px; }  /* keeps two links from sharing one tap */
 .ratio { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 15px; }
 .track { flex: none; width: 120px; height: 8px; background: var(--line); overflow: hidden; }
 .track i { display: block; height: 100%; background: var(--lean, var(--ink)); }

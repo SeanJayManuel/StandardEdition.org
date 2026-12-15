@@ -1,6 +1,7 @@
 """Who owns each outlet: cited, shown as a fact, and never part of a score."""
 
 import json
+import shutil
 from dataclasses import replace
 
 import pytest
@@ -58,6 +59,13 @@ def test_an_owner_carries_its_page_and_the_day_it_was_checked(tmp_path):
 def test_an_owner_without_evidence_is_rejected(tmp_path, owner, missing):
     with pytest.raises(ValueError, match=missing):
         write_owner(tmp_path, owner)
+
+
+def test_an_official_source_has_no_owner(tmp_path):
+    p = tmp_path / "s.yaml"
+    p.write_text("sources:\n  - {id: x, name: X, url: x, type: primary, owner: {name: M, url: 'https://e.test/x', checked: 2026-11-01}}\n")
+    with pytest.raises(ValueError, match="not official sources"):
+        load_sources(p)
 
 
 def test_the_published_list_cites_every_owner_it_names():
@@ -159,6 +167,35 @@ def test_an_edition_from_before_owners_shows_none(tmp_path, built):
     assert page["errors"] == [] and page["storyTitle"] == both["headline"]
     assert page["ownerNote"] is False and page["storyOwners"] == [] and page["sharedOwners"] == []
     assert page["outlets"] and all(r["owner"] is None for r in page["outlets"])
+
+
+@jsdom
+def test_an_unrated_outlet_shows_its_owner_on_a_story(tmp_path, built):
+    data = page_data(built)
+    one = story_with(data, "capital-wire", without=["national-courier"])
+    data["sources"]["capital-wire"]["lean"] = "unrated"
+    page = open_page(with_data(built, tmp_path, sources=data["sources"]), f"{BASE}/#story-{one['id']}")
+    assert page["errors"] == [] and "Owner: Meridian Press Group" in page["storyOwners"]
+
+
+@jsdom
+@pytest.mark.parametrize("then", ["Old Meridian", None])
+def test_a_past_story_shows_that_days_owners_and_never_todays(tmp_path, built, then):
+    """Both outlets have today's owner on today's list, whatever the older edition recorded."""
+    copy = shutil.copytree(built, tmp_path / "site")
+    index, day, pair = json.loads((copy / "research.json").read_text()), "2026-01-02", ("capital-wire", "national-courier")
+    past = next(s for s in index["stories"] if set(pair) <= {a["source_id"] for a in s["articles"]})
+    sources = {sid: {**s, "owner": then and {"name": then, "url": "https://example.org/then", "checked": "2026-01-01"}}
+               for sid, s in index["editions"][DATE]["sources"].items() if sid in pair}
+    index["days"].append(day)
+    index["editions"][day] = {**index["editions"][DATE], "sources": sources}
+    index["stories"].append({**past, "id": 9001, "key": f"{day}-9001", "date": day,
+                             "articles": [a for a in past["articles"] if a["source_id"] in pair]})
+    (copy / "research.json").write_text(json.dumps(index))
+    page = open_page(copy, f"{BASE}/#story-9001")
+    assert page["errors"] == [] and page["storyTitle"] == past["headline"] and "January 2, 2026" in page["storyNote"]
+    assert set(page["storyOwners"]) == ({f"Owner: {then}"} if then else set())
+    assert len(page["sharedOwners"]) == (1 if then else 0) and "Meridian Press Group" not in str(page["sharedOwners"])
 
 
 # ---------------------------------------------------------------- permanent pages

@@ -145,7 +145,7 @@ sources:
     url: https://www.washingtonexaminer.com/feed/
     lean: right
     type: national
-    owner: {name: Clarity Media Group, url: https://www.washingtonexaminer.com/about/, checked: 2026-12-14}
+    owner: {name: The Anschutz Corporation, url: https://www.washingtonexaminer.com/policies-and-standards/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/washington-examiner-media-bias, checked: 2026-11-15}
   - id: the-dispatch

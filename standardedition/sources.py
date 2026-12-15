@@ -133,6 +133,8 @@ def load_sources(path: Path) -> dict[str, Source]:
             raise ValueError(f"{src.id}: unknown type {src.type!r} (use one of {TYPES})")
         if src.fetcher not in FETCHERS:
             raise ValueError(f"{src.id}: unknown fetcher {src.fetcher!r} (use one of {FETCHERS})")
+        if src.owner and src.type == "primary":
+            raise ValueError(f"{src.id}: owners are recorded for news outlets, not official sources")
         if src.role is not None and src.role not in ROLES:
             raise ValueError(f"{src.id}: unknown role {src.role!r} (use one of {ROLES})")
         if src.id in out:
