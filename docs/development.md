@@ -72,6 +72,8 @@ Read the sheet and write `labels.json` before scoring; `--help` shows the format
 
 `npm run check` enforces a 100 KB gzip budget for the fixture homepage, a 400 KB total local-font budget, and deferred research loading. Recipe-name edits must preserve the existing news DOM. Run `python scripts/measure_site.py` for a temporary 365-edition static export; `--days` changes the synthetic history length. This measures artifact size and export time, not network latency or Core Web Vitals. The history repeats fixture content with distinct dates and story IDs; it is not a realistic year of news or a search-quality benchmark. Capture browser performance under a representative mobile connection before launch.
 
+For the MCP server's search, run `python scripts/measure_search.py`. It builds an invented 30 days at 25 and 100 outlets and times the first search in a new node process; `--ref origin/main` times the function from another commit on the same data. Compare its numbers with each other. They aren't Cloudflare CPU time, which only the live dashboard shows.
+
 ## Publication recovery rehearsal
 
 CI builds two fictional editions, uploads the complete publication, and downloads it on a fresh runner. The recovery job verifies SHA-256 fingerprints, restores a new SQLite database using the saved archives, exports again, and requires every published file to match byte for byte. It has read-only repository permissions and uses no secrets.

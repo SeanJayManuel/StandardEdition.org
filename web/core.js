@@ -366,42 +366,97 @@
     } catch (e) { return q; }
   }
 
+  // Both searches run over lists of positions: which stories or records hold a
+  // word or a link. The page gathers the lists from the index it downloaded. The
+  // export saves the same lists in small files (web/search_cli.cjs), so the MCP
+  // function can answer without the index. `find` and `findRecords` hold the rules
+  // for both.
+  function gather(items, keysOf) {
+    var at = new Map();
+    items.forEach(function (item, i) {
+      keysOf(item).forEach(function (k) {
+        var list = at.get(k);
+        if (!list) at.set(k, [i]);
+        else if (list[list.length - 1] !== i) list.push(i);
+      });
+    });
+    return at;
+  }
+  function lazy(make) { var made; return function () { return made || (made = make()); }; }
+  function listed(map) { return function (k) { return map().get(k) || []; }; }
+  function linkKey(url) { return url.replace(/\/$/, ""); }
+  function storyWords(s) {
+    return tokens([s.headline].concat(s.bullets, s.articles.map(function (a) { return a.title; })).join(" "));
+  }
+  function recordWords(r) { return tokens(r.title + " " + r.summary + " " + r.story_headline); }
+  function newest(a, b) { return a.published_at < b.published_at ? 1 : a.published_at > b.published_at ? -1 : 0; }
+
+  // The lists for a whole index, kept so a second search doesn't read every word again.
+  var SEARCHABLE = new WeakMap();
+  function searchable(index) {
+    if (!SEARCHABLE.has(index)) {
+      var records = index.records ? index.records.slice().sort(newest) : [];
+      var links = lazy(function () {
+        return gather(index.stories, function (s) { return s.articles.map(function (a) { return linkKey(a.url); }); });
+      });
+      var words = lazy(function () { return gather(index.stories, storyWords); });
+      var recordsWords = lazy(function () { return gather(records, recordWords); });
+      SEARCHABLE.set(index, {
+        stories: { count: index.stories ? index.stories.length : 0, date: function (i) { return index.stories[i].date; },
+                   links: links, words: words, link: listed(links), word: listed(words) },
+        records: { count: records.length, sorted: records, item: function (i) { return records[i]; },
+                   words: recordsWords, word: listed(recordsWords) }
+      });
+    }
+    return SEARCHABLE.get(index);
+  }
+
+  function once(words) { return words.filter(function (w, i) { return words.indexOf(w) === i; }); }
+  // What a claim, headline or link asks for: the words to look up, and the link if it is one.
+  function plan(query) {
+    var q = String(query || "").trim(), link = isUrl(q) ? linkKey(q) : null;
+    var words = once(tokens(link === null ? q : urlWords(q)));
+    return { empty: !q, link: link, words: words };
+  }
+
+  // Positions of the stories that match, best first. `stories` has count, date(i), link(key) and word(w).
+  function find(stories, asked, opts) {
+    opts = opts || {};
+    if (asked.empty) return { matches: [], how: "empty" };
+    var exact = asked.link === null ? [] : stories.link(asked.link);
+    if (exact.length) return { matches: exact.map(function (i) { return { at: i, strength: 1 }; }), how: "link" };
+    if (!asked.words.length) return { matches: [], how: "words" };
+    var total = 0, hits = new Float64Array(stories.count);
+    asked.words.forEach(function (w) {
+      var at = stories.word(w), idf = Math.log((stories.count + 1) / (at.length + 0.5));
+      total += idf;
+      for (var n = 0; n < at.length; n++) hits[at[n]] += idf;
+    });
+    // Strongest first, then newest, then last in the index. A common word can match
+    // thousands, so only the best few are kept in order, never the whole list sorted.
+    var min = opts.min || 0.4, limit = opts.limit || 5, best = [];
+    function before(a, b) {
+      if (a.strength !== b.strength) return a.strength > b.strength;
+      var x = stories.date(a.at), y = stories.date(b.at);
+      return x === y ? a.at > b.at : x > y;
+    }
+    for (var i = 0; i < hits.length; i++) {
+      if (!hits[i]) continue;
+      var m = { at: i, strength: Math.round((hits[i] / (total || 1)) * 100) / 100 };
+      if (m.strength < min || (best.length === limit && !before(m, best[limit - 1]))) continue;
+      var place = best.length;
+      while (place && before(m, best[place - 1])) place--;
+      best.splice(place, 0, m);
+      if (best.length > limit) best.pop();
+    }
+    return { matches: best, how: "words" };
+  }
+
   // Find stories in the index that match a claim, headline or link.
   function lookup(index, query, opts) {
-    opts = opts || {};
-    var q = String(query || "").trim();
-    if (!q || !index) return { matches: [], how: "empty" };
-    if (isUrl(q)) {
-      var exact = index.stories.filter(function (s) {
-        return s.articles.some(function (a) { return a.url.replace(/\/$/, "") === q.replace(/\/$/, ""); });
-      });
-      if (exact.length) return { matches: exact.map(function (s) { return { story: s, strength: 1 }; }), how: "link" };
-      q = urlWords(q);
-    }
-    var qt = tokens(q).filter(function (t, i, a) { return a.indexOf(t) === i; });
-    if (!qt.length) return { matches: [], how: "words" };
-    // Kept on the index, so a long-lived copy (the MCP function) only tokenizes once.
-    var docs = index._docs || (index._docs = index.stories.map(function (s) {
-      var set = Object.create(null);  // a plain object already "has" words like constructor
-      tokens([s.headline].concat(s.bullets, s.articles.map(function (a) { return a.title; })).join(" "))
-        .forEach(function (t) { set[t] = true; });
-      return set;
-    }));
-    var n = docs.length;
-    var idf = {};
-    qt.forEach(function (t) {
-      var df = docs.filter(function (d) { return d[t]; }).length;
-      idf[t] = Math.log((n + 1) / (df + 0.5));
-    });
-    var total = qt.reduce(function (sum, t) { return sum + idf[t]; }, 0) || 1;
-    var min = opts.min || 0.4;
-    var matches = index.stories.map(function (s, i) {
-      var hit = qt.reduce(function (sum, t) { return sum + (docs[i][t] ? idf[t] : 0); }, 0);
-      return { story: s, strength: Math.round((hit / total) * 100) / 100 };
-    }).filter(function (m) { return m.strength >= min; })
-      .sort(function (a, b) { return b.strength - a.strength || (a.story.date < b.story.date ? 1 : -1); })
-      .slice(0, opts.limit || 5);
-    return { matches: matches, how: "words" };
+    if (!index) return { matches: [], how: "empty" };
+    var found = find(searchable(index).stories, plan(query), opts);
+    return { how: found.how, matches: found.matches.map(function (m) { return { story: index.stories[m.at], strength: m.strength }; }) };
   }
 
   // The earlier days of a story, oldest first. Null when the index can't say: it
@@ -416,32 +471,44 @@
     return { days: days, missing: Math.max(0, (me.day || 1) - 1 - days.length) };
   }
 
-  // A record's words, kept so typing in the search box doesn't tokenize every record again.
-  var RECORD_WORDS = new WeakMap();
-  function recordWords(r) {
-    if (!RECORD_WORDS.has(r)) RECORD_WORDS.set(r, tokens(r.title + " " + r.summary + " " + r.story_headline));
-    return RECORD_WORDS.get(r);
+  // The words a records filter asks for. Null means only stop words: nothing to search for.
+  function recordPlan(f) {
+    var words = once(tokens(f.q || ""));
+    return String(f.q || "").trim() && !words.length ? null : words;
   }
 
-  // Filter government records. Every search word must appear (in any order).
+  // Positions of the records that pass the filter, newest first. Every search word
+  // must appear (in any order). `records` is already newest first, and has count,
+  // word(w) and item(i): at least the record's source_id, role, outlets and date.
+  function findRecords(records, f) {
+    var words = recordPlan(f), found = [];
+    if (!words) return found;
+    function keep(i) {
+      var r = records.item(i);
+      if (f.source && r.source_id !== f.source) return;
+      if (f.role && r.role !== f.role) return;
+      if (f.uncovered && r.outlets > 0) return;
+      if (f.from && r.date < f.from) return;
+      if (f.to && r.date > f.to) return;
+      found.push(i);
+    }
+    if (!words.length) {
+      for (var i = 0; i < records.count; i++) keep(i);
+      return found;
+    }
+    words.map(records.word).reduce(function (a, b) {
+      var both = new Set(b);
+      return a.filter(function (i) { return both.has(i); });
+    }).forEach(keep);
+    return found;
+  }
+
+  // Filter government records.
   function searchRecords(index, f) {
-    f = f || {};
-    var qt = tokens(f.q || "");
-    if (String(f.q || "").trim() && !qt.length) return [];  // only stop words: nothing to search for
-    return (index ? index.records : []).filter(function (r) {
-      if (f.source && r.source_id !== f.source) return false;
-      if (f.role && r.role !== f.role) return false;
-      if (f.uncovered && r.outlets > 0) return false;
-      if (f.from && r.date < f.from) return false;
-      if (f.to && r.date > f.to) return false;
-      if (qt.length) {
-        var have = recordWords(r);
-        if (!qt.every(function (t) { return have.indexOf(t) >= 0; })) return false;
-      }
-      return true;
-    }).sort(function (a, b) { return a.published_at < b.published_at ? 1 : a.published_at > b.published_at ? -1 : 0; });
+    if (!index) return [];
+    var records = searchable(index).records;
+    return findRecords(records, f || {}).map(records.item);
   }
-
 
   // Edition-specific evidence; an absent source is never inferred to be silent.
   function coverageContext(index, story, currentSources) {
@@ -480,6 +547,9 @@
     storyPath: storyPath, BLINDSPOT_FEED: BLINDSPOT_FEED,
     create: create, DEFAULTS: DEFAULTS, SETTINGS: SETTINGS, SPECTRUM: SPECTRUM,
     WEIGHT_PARTS: WEIGHT_PARTS, REASONS: REASONS,
-    research: { coverageContext: coverageContext, tokens: tokens, lookup: lookup, searchRecords: searchRecords, earlier: earlier, blindspotDays: blindspotDays }
+    research: {
+      coverageContext: coverageContext, tokens: tokens, lookup: lookup, searchRecords: searchRecords, earlier: earlier, blindspotDays: blindspotDays,
+      searchable: searchable, plan: plan, find: find, recordPlan: recordPlan, findRecords: findRecords
+    }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

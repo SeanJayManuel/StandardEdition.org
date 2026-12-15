@@ -10,7 +10,8 @@ Custom feed addresses (/feed.xml?topics=...) are built on request by the
 Cloudflare Pages function in functions/feed.xml.js, which reads edition.json.
 Pass --static-feed to also write a fixed feed.xml for hosts without functions
 (GitHub Pages, any plain file host); that file ignores feed settings.
-functions/mcp.js serves /mcp from the files under api/v1/.
+functions/mcp.js serves /mcp from the files under api/v1/ and internal/search/
+(standardedition/search_index.py).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import config, public_api, research
+from . import config, public_api, research, search_index
 from .db import connect
 from .edition import Edition, NoEdition
 from .reader import feeds
@@ -56,6 +57,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
 
     corrections = load_corrections()
     written += public_api.write(out, edition, research_index, base_url, sample, corrections)
+    written += search_index.write(out, research_index)
 
     # Every published snapshot gets permanent, readable pages, independently of
     # the rolling research index. The live edition also works before archiving.

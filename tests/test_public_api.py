@@ -229,6 +229,10 @@ def test_headers_open_the_api_to_browsers(site):
             assert len(matches) == 1, url
 
 
+def test_search_engines_are_asked_to_skip_internal_files(site):
+    assert header_rules(site)["/internal/*"] == {"X-Robots-Tag": "noindex"}
+
+
 def test_missing_paths_are_a_real_404(site):
     """Without a top-level 404.html, Pages answers any missing path with 200 and the home page."""
     assert (site / "404.html").is_file()
@@ -631,12 +635,15 @@ def test_list_sources_takes_no_arguments(site, runner):
     assert "extra" in refused(runner, site, "list_sources", {"extra": 1})
 
 
-def test_searches_read_the_big_file_once_per_isolate(site, runner):
-    """Free-plan CPU is 10 ms a request, and parsing the index can use all of it."""
-    search = modern("tools/call", {"name": "search_records", "arguments": {"q": "voter"}})
+@pytest.mark.parametrize("name, arguments", [("search_records", {"q": "voter"}), ("search_coverage", {"query": "voter rule"})])
+def test_searches_never_read_the_whole_index_and_keep_what_they_share(site, runner, name, arguments):
+    """Free-plan CPU is 10 ms a request, and parsing the whole index uses more than that."""
+    search = modern("tools/call", {"name": name, "arguments": arguments})
     result = run(runner, site, (search, search, search))
-    assert result["assets"].count("/api/v1/research.json") == 1
-    assert all("result" in body(r) for r in result["out"])
+    assert all(body(r)["result"]["isError"] is False for r in result["out"])
+    assert "/api/v1/research.json" not in result["assets"]
+    shared = [a for a in result["assets"] if a.endswith(".json") or "-words-" in a]
+    assert shared and len(shared) == len(set(shared))  # once per isolate
 
 
 # ---------- MCP before anything is published
@@ -650,11 +657,43 @@ def test_tools_explain_a_missing_site(runner, tmp_path, mode, name, arguments):
     assert out["isError"] is True and "published" in out["data"]["error"]
 
 
-def test_a_broken_data_file_is_a_tool_error(site, runner, tmp_path):
+DAMAGE = {
+    "broken": lambda data: b"{ broken",
+    "missing": lambda data: None,
+    "first line only": lambda data: data.splitlines(keepends=True)[0],
+    "cut at a line end": lambda data: b"".join(data.splitlines(keepends=True)[:-1]),
+    "cut mid-line": lambda data: data[:len(data) * 2 // 3],
+    "from another export": lambda data: re.sub(rb"[0-9a-f]{16}", b"0" * 16, data, count=1),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE)
+@pytest.mark.parametrize("mode", ["plain", "spa"])
+@pytest.mark.parametrize("files, name, arguments", [
+    ("records.json", "search_records", {}), ("record-words-*", "search_records", {"q": "voter"}), ("records-*", "search_records", {}),
+    ("stories.json", "search_coverage", {"query": "voter"}), ("story-words-*", "search_coverage", {"query": "voter"}),
+    ("story-links-*", "search_coverage", {"query": "https://example.com/liberty-daily/water-bill-farms"}),
+    ("stories-*", "search_coverage", {"query": "voter rule"})])
+def test_a_broken_or_missing_data_file_is_a_tool_error(site, runner, tmp_path, files, name, arguments, mode, damage):
+    """Never an empty answer, which would read as "no coverage found"."""
     copy = tmp_path / "site"
     shutil.copytree(site, copy)
-    (copy / "api/v1/research.json").write_text("{ broken")
-    assert tool(runner, copy, "search_records")["isError"] is True
+    broken = list((copy / "internal/search").glob(files))
+    assert broken
+    for f in broken:
+        left = DAMAGE[damage](f.read_bytes())
+        if f.suffix == ".json" and damage == "first line only":
+            left = left[:-1]  # it has one line
+        f.unlink() if left is None else f.write_bytes(left)
+    assert tool(runner, copy, name, arguments, mode=mode)["isError"] is True
+
+
+@pytest.mark.parametrize("name, arguments", [("search_records", {}), ("search_coverage", {"query": "voter"})])
+def test_searches_need_the_source_list(site, runner, tmp_path, name, arguments):
+    copy = tmp_path / "site"
+    shutil.copytree(site, copy)
+    (copy / "api/v1/sources.json").unlink()
+    assert "published" in refused(runner, copy, name, arguments)
 
 
 def test_handshake_works_with_nothing_published(runner, tmp_path):

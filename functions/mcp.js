@@ -1,9 +1,10 @@
 // Cloudflare Pages Function: a read-only MCP server at /mcp.
 //
 // Stateless Streamable HTTP over POST, with no SDK. It reads the files that
-// `python -m standardedition.export_static` publishes under /api/v1/ and answers with
-// the same code the page uses (web/core.js). No sessions, and nothing about a
-// request is stored or logged here. docs/api.md is the public description.
+// `python -m standardedition.export_static` publishes under /api/v1/ and
+// /internal/search/, and answers with the same code the page uses (web/core.js).
+// No sessions, and nothing about a request is stored or logged here. docs/api.md
+// is the public description.
 //
 // It speaks both eras of the protocol. 2026-07-28 has no handshake: each request
 // carries its version in _meta and mirrors key fields in headers. Older clients
@@ -160,27 +161,97 @@ async function published(env, origin, path) {
   }
 }
 
-// The two files every search needs, parsed once per isolate. A deployment's files
-// never change and a new deployment gets new isolates, so this can't go stale.
-// Parsing the research index alone can use the free plan's 10 ms of CPU.
+// Files a search may need again, kept once per isolate. A deployment's files never
+// change and a new deployment gets new isolates, so this can't go stale.
 const parsed = new Map();
 
-async function shared(env, origin, path) {
+async function shared(env, origin, path, read = published) {
   if (!parsed.has(path)) {
-    const data = await published(env, origin, path);
+    const data = await read(env, origin, path);
     if (!data) return null;
     parsed.set(path, data);
   }
   return parsed.get(path);
 }
 
-async function researchData(env, origin) {
-  const [index, sources] = await Promise.all([
-    shared(env, origin, "/api/v1/research.json"),
-    shared(env, origin, "/api/v1/sources.json"),
-  ]);
-  if (!index || !sources) throw new ToolError("The research data hasn't been published yet.");
-  return { index, sources };
+async function need(env, origin, ...paths) {
+  const files = await Promise.all(paths.map((path) => shared(env, origin, path)));
+  if (!files.every(Boolean)) throw new ToolError("The research data hasn't been published yet.");
+  return files;
+}
+
+// ---------- the split research index
+//
+// Reading and tokenizing the whole index takes many times the free plan's 10 ms of
+// CPU. web/search_cli.cjs splits it at export, and describes the files. A search
+// reads a short summary, the list files its words fall in, and the stories or
+// records it returns. The rules stay in web/core.js.
+
+const SEARCH = "/internal/search/";
+
+// Reads the list and row files of one split, by its id. A file starts with its own
+// name and that id, and ends with "end". Anything else is the wrong page, a file
+// from another export or one cut short, and must not read as "no coverage found".
+function linesOf(id) {
+  return async (env, origin, path) => {
+    const res = await env.ASSETS.fetch(new URL(path, origin));
+    const text = res.ok ? await res.text() : "";
+    const whole = id && text.startsWith(`${path.slice(SEARCH.length)} ${id}\n`) && text.endsWith("\nend\n");
+    if (!whole) throw new Error(`Can't read ${path}`);
+    return text.slice(0, -"end\n".length);
+  };
+}
+
+function fileName(name, n, width) {
+  return `${SEARCH}${name}-${String(n).padStart(width, "0")}.txt`;
+}
+
+// The positions listed for a key, by binary search over the file's sorted lines.
+function positions(text, key) {
+  let low = text.indexOf("\n") + 1, high = text.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    const start = text.lastIndexOf("\n", middle - 1) + 1, tab = text.indexOf("\t", start), end = text.indexOf("\n", tab);
+    const found = text.slice(start, tab);
+    if (found === key) {
+      let at = 0;
+      return text.slice(tab + 1, end).split(" ").map((gap) => (at += parseInt(gap, 36)));
+    }
+    if (found < key) low = end + 1;
+    else high = start;
+  }
+  return [];
+}
+
+// Looks up every key, reading each list file once. `first` is the first key in each file.
+async function lists(env, origin, id, name, first, keys) {
+  const found = new Map(), files = new Map();
+  for (const key of keys) {
+    const written = JSON.stringify(key).slice(1, -1);
+    const n = first.findLastIndex((k) => k <= written);
+    if (n >= 0) files.set(n, [...(files.get(n) || []), [key, written]]);
+  }
+  await Promise.all([...files].map(async ([n, wanted]) => {
+    const text = await shared(env, origin, fileName(name, n, 2), linesOf(id));
+    for (const [key, written] of wanted) found.set(key, positions(text, written));
+  }));
+  return (key) => found.get(key) || [];
+}
+
+// The stories or records at these positions, reading each file once and parsing only the lines asked for.
+async function rows(env, origin, id, name, size, at) {
+  const files = new Map();
+  for (const i of at) {
+    const n = Math.floor(i / size);
+    if (!files.has(n)) files.set(n, linesOf(id)(env, origin, fileName(name, n, 3)));
+  }
+  await Promise.all(files.values());
+  return Promise.all(at.map(async (i) => {
+    const text = await files.get(Math.floor(i / size));
+    let start = text.indexOf("\n") + 1;
+    for (let skip = i % size; skip > 0; skip--) start = text.indexOf("\n", start) + 1;
+    return JSON.parse(text.slice(start, text.indexOf("\n", start)));
+  }));
 }
 
 // ---------- tools
@@ -212,18 +283,38 @@ async function getEdition(args, env, origin) {
 }
 
 async function searchCoverage(args, env, origin) {
-  const { index, sources } = await researchData(env, origin);
-  const found = globalThis.EditionCore.research.lookup(index, args.query, { limit: args.limit || 5 });
+  const { plan, find, coverageContext } = globalThis.EditionCore.research;
+  const [index, sources] = await need(env, origin, `${SEARCH}stories.json`, "/api/v1/sources.json");
+  const asked = plan(args.query);
+  // A link's words only matter when no story cites it, so don't read both kinds of file at once.
+  const link = await lists(env, origin, index.id, "story-links", index.links, asked.link === null ? [] : [asked.link]);
+  const cited = asked.link !== null && link(asked.link).length > 0;
+  const word = await lists(env, origin, index.id, "story-words", index.words, cited ? [] : asked.words);
+  const dates = index.dates.flatMap(([date, count]) => Array(count).fill(date));
+  const found = find({ count: index.count, date: (i) => dates[i], link, word }, asked, { limit: args.limit || 5 });
+  const stories = await rows(env, origin, index.id, "stories", index.a_file, found.matches.map((m) => m.at));
+  const editions = {}, monitored = new Map(); // most days share one source list
+  for (const { date } of stories) {
+    const edition = index.editions[date];
+    if (!edition || editions[date]) continue;
+    if (!monitored.has(edition.sources)) {
+      const ids = Object.entries(index.monitored[edition.sources]);
+      monitored.set(edition.sources, Object.fromEntries(ids.map(([id, n]) => [id, index.sources[n]])));
+    }
+    editions[date] = { ...edition, sources: monitored.get(edition.sources) };
+  }
   return {
     how: found.how,
     last_days: SEARCH_DAYS,
     note: found.matches.length ? `${WORD_MATCH} ${RULE}` : `${NO_COVERAGE} ${RULE}`,
-    matches: found.matches.map(({ story, strength }) => {
+    matches: found.matches.map(({ strength }, n) => {
+      const story = stories[n];
       const ids = story.articles.map((a) => a.source_id);
-      const context = globalThis.EditionCore.research.coverageContext(index, story, sources.sources);
+      const context = coverageContext({ editions }, story, sources.sources);
       const core = globalThis.EditionCore.create({ ...sources, sources: context.sources });
       const sc = core.score(ids);
       const names = (ids, map) => ids.map((id) => map[id].name).sort();
+      const notObserved = names(context.not_observed, context.sources);
       return {
         date: story.date, day: story.day, headline: story.headline, bullets: story.bullets, strength,
         match: strength >= 0.75 ? "close" : "possible",
@@ -235,8 +326,8 @@ async function searchCoverage(args, env, origin) {
                    title: a.title, url: a.url };
         }),
         // Compatibility alias: absence is only reported for monitored, readable feeds.
-        did_not_run: names(context.not_observed, context.sources),
-        not_observed: names(context.not_observed, context.sources),
+        did_not_run: notObserved,
+        not_observed: notObserved,
         unavailable: names(context.unavailable, context.sources),
         not_monitored: names(context.not_monitored, sources.sources),
         coverage_known: context.known,
@@ -248,15 +339,18 @@ async function searchCoverage(args, env, origin) {
 }
 
 async function searchRecords(args, env, origin) {
-  const { index } = await researchData(env, origin);
-  const records = globalThis.EditionCore.research.searchRecords(index, args);
+  const { recordPlan, findRecords } = globalThis.EditionCore.research;
+  const [index] = await need(env, origin, `${SEARCH}records.json`, "/api/v1/sources.json");
+  const word = await lists(env, origin, index.id, "record-words", index.words, recordPlan(args) || []);
+  const found = findRecords({ count: index.count, word, item: (i) => index.kinds[index.kind[i]] }, args);
   const limit = args.limit || 20;
+  const records = await rows(env, origin, index.id, "records", index.a_file, found.slice(0, limit));
   return {
-    total: records.length,
-    returned: Math.min(records.length, limit),
+    total: found.length,
+    returned: Math.min(found.length, limit),
     last_days: SEARCH_DAYS,
     note: RULE,
-    records: records.slice(0, limit),
+    records: records.map((r) => ({ ...r, source: index.sources[r.source] })),
   };
 }
 
