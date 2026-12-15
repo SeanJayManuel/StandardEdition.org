@@ -75,7 +75,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Gaps:**
   - `wsj-world` was removed on 2026-11-13: its newest item was from January 2025. Dow Jones's new feed may be for personal use only.
   - CBC News (World) was tried on 2026-11-13 and left off: it closes the connection for our user agent, though it answers browsers.
-  - `war-department-releases` was removed on 2026-12-14: it has refused our requests with 403 Access Denied since at least 2026-11-05, and it refuses browsers' user agents too. It was a statement, so it never counted toward a score. Add it back if the feed opens up.
+  - `war-department-releases` was removed on 2026-12-14: it has refused our requests with 403 Access Denied since November, and it refuses browsers' user agents too. It was a statement, so it never counted toward a score. Add it back if the feed opens up.
   - Each official source's `max_items` cap is a guess.
 - **Done when:** every source reports healthy or is removed, with the reason in the commit.
 
