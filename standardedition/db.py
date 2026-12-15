@@ -175,10 +175,11 @@ def articles_between(conn: sqlite3.Connection, start: str, end: str) -> list[Art
 
 def replace_edition(conn: sqlite3.Connection, edition_date: str, stories: list[Story]) -> None:
     """Write an edition, replacing any earlier run for the same date (re-runs are safe).
-    Stories without an id get a new one; restored stories keep theirs."""
+    Stories without an id get a new one; restored stories keep theirs, so they go in
+    first, before a new story can be given one of their ids."""
     with conn:
         conn.execute("DELETE FROM stories WHERE edition_date = ?", (edition_date,))
-        for s in stories:
+        for s in sorted(stories, key=lambda s: s.id is None):
             cur = conn.execute(
                 "INSERT INTO stories (id, edition_date, headline, bullets, whats_next, topic, region, written_by, "
                 "created_at, checks, thread_id, day, sides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

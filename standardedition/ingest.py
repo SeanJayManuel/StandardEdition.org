@@ -80,12 +80,21 @@ def _published(entry) -> str:
     return _iso(datetime.now(timezone.utc))
 
 
+class AskFirst(urllib.request.BaseHandler):
+    """Checks robots.txt before each request for a feed, including any it's redirected to."""
+
+    def __init__(self, robots: Robots):
+        self.robots = robots
+
+    def http_request(self, request):
+        self.robots.check(request.full_url)
+        return request
+
+    https_request = http_request
+
+
 def fetch_rss(src: Source, since: datetime, robots: Robots | None = None) -> list[Article]:
-    robots = robots or Robots(USER_AGENT)
-    robots.check(src.url)
-    parsed = feedparser.parse(src.url, agent=USER_AGENT)
-    if parsed.get("href") and parsed.href != src.url:  # redirected: the new address has its own rules
-        robots.check(parsed.href)
+    parsed = feedparser.parse(src.url, agent=USER_AGENT, handlers=[AskFirst(robots or Robots(USER_AGENT))])
     if parsed.get("bozo") and not parsed.entries:
         raise RuntimeError(str(parsed.get("bozo_exception", "unreadable feed")))
     out = []

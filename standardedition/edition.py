@@ -67,15 +67,26 @@ def article_record(a: Article, sources: dict) -> dict:
             "title": a.title, "summary": a.summary if official else "", "published_at": a.published_at}
 
 
-def _find_reposts(stories: list[Story], known: dict) -> dict:
-    """Each story's repeated reports, as {story id: {url: the url it repeats}}. Finding one
-    can need feed summaries, which edition files don't hold, so what an earlier run
-    found (`known`) is kept for the articles still in the story."""
+def _find_reposts(stories: list[Story], earlier: dict[int, set[str]], known: dict) -> dict:
+    """Each story's repeated reports, as {story id: {url: the url it repeats}}.
+
+    Finding them needs feed summaries, which a restored article may not have. So what an
+    earlier run found (`known`, for the story urls in `earlier`) stands while a story's
+    articles are the same. If they changed and some text is missing, only the articles
+    that are new to the story, or whose original left it, are judged again."""
     out = {}
     for s in stories:
-        urls = {a.url for a in s.articles}
-        before = {url: first for url, first in known.get(str(s.id), {}).items() if {url, first} <= urls}
-        out[str(s.id)] = {**before, **{url: first.url for url, first in reposts(s.articles).items()}}
+        urls, before, marks = {a.url for a in s.articles}, earlier.get(s.id, set()), known.get(str(s.id), {})
+        if urls == before:
+            out[str(s.id)] = marks
+            continue
+        found = {url: first.url for url, first in reposts(s.articles).items()}
+        if not all(a.summary for a in s.articles):
+            for url in urls & before:
+                if marks.get(url, url) in urls:  # its original, or itself, is still here
+                    found.pop(url, None)
+                    found.update({url: marks[url]} if url in marks else {})
+        out[str(s.id)] = dict(sorted(found.items()))
     return out
 
 
@@ -122,15 +133,18 @@ class Edition:
         if date not in dates:
             raise NoEdition(f"No edition for {date}")
         snapshot = db.load_extra(conn, date, "sources")
-        return cls(date, db.load_edition(conn, date), sources_from_records(snapshot) if snapshot is not None else sources,
+        stories, marks = db.load_edition(conn, date), db.load_extra(conn, date, "reposts")
+        return cls(date, stories, sources_from_records(snapshot) if snapshot is not None else sources,
                    db.load_extra(conn, date, "markets", []), db.load_extra(conn, date, "feeds_down", []),
                    db.load_extra(conn, date, "collection_window"), snapshot is not None,
-                   db.load_extra(conn, date, "reposts", {}))
+                   marks if marks is not None else _find_reposts(stories, {}, {}))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
+        known = db.load_extra(conn, self.date, "reposts")
+        earlier = {s.id: {a.url for a in s.articles} for s in db.load_edition(conn, self.date)} if known is not None else {}
         db.replace_edition(conn, self.date, self.stories)
-        self.reposts = _find_reposts(self.stories, db.load_extra(conn, self.date, "reposts", {}))
+        self.reposts = _find_reposts(self.stories, earlier, known or {})
         db.save_extra(conn, self.date, "reposts", self.reposts)
         db.save_extra(conn, self.date, "markets", self.markets)
         db.save_extra(conn, self.date, "feeds_down", self.feeds_down)
@@ -285,8 +299,10 @@ def _restore_file(conn, data: dict) -> None:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
     db.save_extra(conn, data["edition"], "articles",
                   [article_record(a, data.get("sources", {})) for a in by_key.values()])
+    # As published. Files from before the field was added hold the text to work them out from.
+    found = _find_reposts(stories, {}, {})
     db.save_extra(conn, data["edition"], "reposts",
-                  _find_reposts(stories, {str(s.get("id")): s.get("reposts", {}) for s in data["stories"]}))
+                  {str(s.id): raw.get("reposts", found[str(s.id)]) for s, raw in zip(stories, data["stories"])})
     db.save_extra(conn, data["edition"], "collection_window", data.get("collection_window"))
     if "clusters" in data:
         groups = [[by_key[key] for key in group if key in by_key] for group in data["clusters"]]

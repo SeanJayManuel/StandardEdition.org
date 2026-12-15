@@ -120,9 +120,9 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
             print(f"  source problem: {h.source_id}: {h.error}")
         elif h.stale:
             print(f"  source looks stale: {h.source_id}: newest item {h.newest}")
-    added = upsert_articles(conn, fetched)
-    if feed_text:
+    if feed_text:  # before the fetch is stored, so an article keeps the text it was first read with
         fill_summaries(conn, recall_feed_text(feed_text))
+    added = upsert_articles(conn, fetched)
     print(f"Ingested {len(fetched)} articles ({added} new).")
 
     # 2. Cluster this edition's window

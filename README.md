@@ -356,8 +356,9 @@ The reader itself has no runtime npm dependencies. See the [development guide](d
 
 - Feeds are read only where the site's `robots.txt` allows it.
 - Titles and short summaries from feeds are read to group, write and check
-  stories. Edition files and the API publish titles, links and times, and the
-  short quotes behind each statement, but not outlets' feed summaries. Those
+  stories. Edition files and the API publish titles, links and times, but not
+  outlets' feed summaries. The quotes behind each statement are published, and
+  when a feed's summary is short a quote can be all of it. The summaries
   are kept for the next run in `data/feed-text.json`, which is never committed
   or published, and only for the current 36-hour window.
 - Never republish full articles.

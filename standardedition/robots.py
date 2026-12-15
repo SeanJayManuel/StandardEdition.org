@@ -11,6 +11,7 @@ longest, doesn't read `*` or `$`, and treats a 403 as a ban.
 
 from __future__ import annotations
 
+import http.client
 import re
 import urllib.error
 import urllib.request
@@ -45,15 +46,28 @@ def rules_for(text: str, bot: str = BOT) -> list[tuple[bool, str]]:
 
 
 def _escape(path: str) -> str:
-    """One spelling for a path, so `/a b` and `/a%20b` compare equal."""
-    return quote(path, safe="/%?&=+,;:@!$'()*~-._[]")
+    """One spelling for a path, so `/a b`, `/a%20b` and `/%61%20b` compare equal."""
+    def plain(match: re.Match) -> str:
+        char = chr(int(match[1], 16))
+        return char if re.fullmatch(r"[A-Za-z0-9._~-]", char) else match[0].upper()
+    return re.sub("%([0-9A-Fa-f]{2})", plain, quote(path, safe="/%?&=+,;:@!$'()*~-._[]"))
 
 
 def _matches(pattern: str, path: str) -> bool:
+    """`*` is any run of characters and a final `$` is the end of the path."""
     anchored = pattern.endswith("$")
-    body = _escape(pattern[:-1] if anchored else pattern)
-    regex = ".*".join(re.escape(part) for part in re.sub(r"\*+", "*", body).split("*"))
-    return re.match(regex + ("$" if anchored else ""), path) is not None
+    start, *rest = _escape(pattern[:-1] if anchored else pattern).split("*")
+    if not path.startswith(start):
+        return False
+    at = len(start)
+    if not rest:
+        return not anchored or at == len(path)
+    for part in rest[:-1] if anchored else rest:
+        found = path.find(part, at)
+        if found < 0:
+            return False
+        at = found + len(part)
+    return not anchored or (path.endswith(rest[-1]) and len(path) - len(rest[-1]) >= at)
 
 
 def permits(rules: list[tuple[bool, str]], url: str) -> bool:
@@ -89,5 +103,5 @@ class Robots:
                 return rules_for(response.read(MAX_BYTES).decode("utf-8", "replace"))
         except urllib.error.HTTPError as exc:
             return [] if 400 <= exc.code < 500 else None
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             return None
