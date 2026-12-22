@@ -1,10 +1,14 @@
-"""Follow a developing story across days.
+"""Follow a developing story across days, and link stories within one day.
 
 Each new story is matched to at most one story from the previous edition:
 first by shared articles (the edition window overlaps, so a story still in
 the news often keeps some of yesterday's articles), then by how similar their
 headlines and article titles are. A match continues that story's thread, so
 the page can say "Day 3" instead of presenting it as new.
+
+`related` finds stories in one edition that are about the same thing, so a story
+page can point to them. Sharing a category isn't enough: most of a day's politics
+stories have nothing to do with each other.
 """
 
 from __future__ import annotations
@@ -13,6 +17,12 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from .db import Story, load_edition, previous_edition
+from .sources import Source
+
+# Provisional, from two days of real news: pairs about the same thing scored 0.18
+# or more, and the rest 0.13 or less.
+RELATED_SIMILARITY = 0.16
+RELATED_LIMIT = 3
 
 
 def _text(s: Story) -> str:
@@ -52,3 +62,24 @@ def link(conn, edition_date: str, stories: list[Story], similarity: float = 0.25
         used_prev.add(j)
         linked += 1
     return linked
+
+
+def related(stories: list[Story], sources: dict[str, Source]) -> dict[int, list[int]]:
+    """Each story's related stories in the same edition, as {story id: [ids, closest first]}.
+
+    Two stories told only by official sources are never linked. Their wording is
+    legal boilerplate ("interim final rule"), which looks alike whatever the rule is about."""
+    out: dict[int, list[int]] = {s.id: [] for s in stories}
+    if len(stories) < 2:
+        return out
+    official = [all(a.source_id in sources and sources[a.source_id].type == "primary" for a in s.articles)
+                for s in stories]
+    vec = TfidfVectorizer(stop_words="english", sublinear_tf=True)
+    m = vec.fit_transform([" ".join([_text(s), *s.bullets]) for s in stories])
+    sim = cosine_similarity(m)
+    for i, s in enumerate(stories):
+        close = [j for j in range(len(stories))
+                 if j != i and sim[i, j] >= RELATED_SIMILARITY and not (official[i] and official[j])]
+        close.sort(key=lambda j: (-round(float(sim[i, j]), 6), j))
+        out[s.id] = [stories[j].id for j in close[:RELATED_LIMIT]]
+    return out

@@ -203,6 +203,24 @@ def test_developing_story_continues_across_days(tmp_path):
     assert unrelated.day == 1 and unrelated.thread_id == "2026-11-05-2"
 
 
+def test_related_stories_share_a_subject_not_a_category():
+    def told(id, headline, bullet, source="capital-wire"):
+        return Story("2026-11-05", headline, [bullet], None, "government", "us-national", "test", id=id,
+                     articles=[Article(source, f"https://example.com/{id}", headline, "", "2026-11-05T12:00:00+00:00")])
+
+    stories = [
+        told(1, "Congress passes chip export controls", "The bill limits exports of advanced chips to China."),
+        told(2, "China objects to chip export controls", "Beijing said it would answer the limits on chips."),
+        told(3, "Senator resigns before term ends", "Her successor takes office in January."),
+    ]
+    assert threads.related(stories, SOURCES) == {1: [2], 2: [1], 3: []}
+    assert threads.related(stories[:1], SOURCES) == {1: []}
+    # Legal boilerplate looks alike, so two stories only official sources told aren't linked.
+    for s, source in zip(stories, ["westmark-legislature", "rules-register"]):
+        s.articles[0].source_id = source
+    assert threads.related(stories, SOURCES) == {1: [], 2: [], 3: []}
+
+
 # ---------------------------------------------------------------- market ticker
 
 from standardedition import markets
