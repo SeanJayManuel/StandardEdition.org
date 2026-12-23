@@ -6,7 +6,8 @@ Fetchers (set per source in sources.yaml with `fetcher:`):
   congress          Congress.gov API, needs a free key in CONGRESS_API_KEY (api.congress.gov/sign-up);
                     keeps only bills with a meaningful action (passed, signed, vetoed...)
 
-Feeds are read only where the site's robots.txt allows it (robots.py).
+Feeds are read only where the site's robots.txt allows it (robots.py). A source that
+fails in a way that often passes is tried once more, after all the others.
 """
 
 from __future__ import annotations
@@ -14,11 +15,16 @@ from __future__ import annotations
 import hashlib
 
 import html
+import http.client
 import json
 import os
 import re
+import ssl
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
+import xml.sax
 from calendar import timegm
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -27,7 +33,7 @@ from pathlib import Path
 import feedparser
 
 from .db import Article
-from .robots import Robots
+from .robots import Robots, RobotsUnread
 from .sources import Source
 
 USER_AGENT = "StandardEditionBot/0.1 (daily digest; links to every source)"
@@ -35,6 +41,10 @@ TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 STALE_AFTER_DAYS = 14
 TIMEOUT = 20
+# Seconds. Together these limit what second tries can add to a run.
+RETRY_PAUSE = 10       # before the first one, for a site that's briefly unwell
+RETRY_PAUSE_MAX = 30   # the longest Retry-After we'll wait for
+RETRY_BUDGET = 60      # no new second try starts after this long
 
 
 @dataclass
@@ -45,6 +55,7 @@ class FeedHealth:
     error: str | None = None
     newest: str | None = None   # ISO date of the newest item
     stale: bool = False         # newest item older than STALE_AFTER_DAYS
+    retry_after: int | None = None  # seconds to wait before another try; None if it isn't worth one
 
 
 def clean(text: str | None, limit: int = 600) -> str:
@@ -93,10 +104,30 @@ class AskFirst(urllib.request.BaseHandler):
     https_request = http_request
 
 
+class Answer(urllib.request.BaseHandler):
+    """Adds what feedparser leaves out: a time limit, and noticing an error status.
+    It parses a 403 or 503 page like any other, and calls it malformed XML."""
+
+    error: urllib.error.HTTPError | None = None
+
+    def http_request(self, request):
+        request.timeout = TIMEOUT
+        return request
+
+    def http_response(self, request, response):
+        if response.status >= 400:
+            self.error = urllib.error.HTTPError(request.full_url, response.status, response.reason, response.headers, None)
+        return response
+
+    https_request, https_response = http_request, http_response
+
+
 def fetch_rss(src: Source, since: datetime, robots: Robots | None = None) -> list[Article]:
-    parsed = feedparser.parse(src.url, agent=USER_AGENT, handlers=[AskFirst(robots or Robots(USER_AGENT))])
-    if parsed.get("bozo") and not parsed.entries:
-        raise RuntimeError(str(parsed.get("bozo_exception", "unreadable feed")))
+    answer = Answer()
+    parsed = feedparser.parse(src.url, agent=USER_AGENT, handlers=[AskFirst(robots or Robots(USER_AGENT)), answer])
+    problem = answer.error or (parsed.get("bozo") and parsed.get("bozo_exception"))
+    if problem and not parsed.entries:
+        raise problem
     out = []
     for e in parsed.entries:
         url, title = e.get("link"), clean(e.get("title"), 300)
@@ -228,6 +259,25 @@ def fetch_congress(src: Source, since: datetime) -> list[Article]:
 FETCHERS = {"rss": fetch_rss, "federal_register": fetch_federal_register, "congress": fetch_congress}
 
 
+def _retry_after(exc: Exception) -> int | None:
+    """Seconds to wait before trying a failed source again, or None when another try
+    wouldn't help: a refusal, a wrong address or a missing key is the same a minute later."""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code != 429 and exc.code < 500:
+            return None
+        asked = exc.headers.get("Retry-After", "0")
+        # A site that asks for longer than we'd wait isn't asked again. Nor is one that
+        # names a date, which is rare.
+        return int(asked) if re.fullmatch("[0-9]{1,3}", asked) and int(asked) <= RETRY_PAUSE_MAX else None
+    if isinstance(exc, urllib.error.URLError):  # a wrapper around the real problem
+        exc = exc.reason
+    if isinstance(exc, (PermissionError, ssl.SSLCertVerificationError)) and not isinstance(exc, RobotsUnread):
+        return None
+    passing = (OSError,  # timeouts and dropped connections
+               http.client.IncompleteRead, http.client.BadStatusLine, xml.sax.SAXException, json.JSONDecodeError)
+    return 0 if isinstance(exc, passing) else None
+
+
 def fetch_source(src: Source, since: datetime, robots: Robots | None = None) -> tuple[list[Article], FeedHealth]:
     fn = FETCHERS.get(src.fetcher)
     if fn is None:
@@ -235,7 +285,7 @@ def fetch_source(src: Source, since: datetime, robots: Robots | None = None) -> 
     try:
         articles = fn(src, since, robots) if fn is fetch_rss else fn(src, since)
     except Exception as exc:  # network errors, bad URLs, missing keys
-        return [], FeedHealth(src.id, False, 0, str(exc))
+        return [], FeedHealth(src.id, False, 0, str(exc), retry_after=_retry_after(exc))
     newest = max((a.published_at for a in articles), default=None)
     stale = bool(newest) and newest < _iso(datetime.now(timezone.utc) - timedelta(days=STALE_AFTER_DAYS))
     # An official source with nothing new today is normal, not an error.
@@ -245,13 +295,29 @@ def fetch_source(src: Source, since: datetime, robots: Robots | None = None) -> 
 
 def fetch_all(sources: dict[str, Source], since: datetime | None = None) -> tuple[list[Article], list[FeedHealth]]:
     since = since or datetime.now(timezone.utc) - timedelta(days=2)
-    all_articles, health = [], []
     robots = Robots(USER_AGENT)  # shared, so each site's file is read once
-    for src in sources.values():
-        arts, h = fetch_source(src, since, robots)
-        all_articles.extend(arts)
-        health.append(h)
-    return all_articles, health
+    results = {key: fetch_source(src, since, robots) for key, src in sources.items()}
+    retry_failed(sources, results, since, robots)
+    return [a for articles, _ in results.values() for a in articles], [h for _, h in results.values()]
+
+
+def retry_failed(sources: dict[str, Source], results: dict[str, tuple[list[Article], FeedHealth]],
+                 since: datetime, robots: Robots) -> None:
+    """Try the sources worth another try once more, replacing their results. One bad
+    minute at one outlet can otherwise leave its whole side of the day unknown."""
+    failed = {key: h for key, (_, h) in results.items() if h.retry_after is not None}
+    if not failed:
+        return
+    time.sleep(max(RETRY_PAUSE, *(h.retry_after for h in failed.values())))
+    robots.forget_unread()
+    started = time.monotonic()
+    for key, first in failed.items():
+        if time.monotonic() - started >= RETRY_BUDGET:
+            print(f"  out of time to try again: {key}")
+            continue
+        results[key] = fetch_source(sources[key], since, robots)
+        if results[key][1].ok:
+            print(f"  source read on the second try: {key}: the first said {first.error}")
 
 
 def load_fixtures(path: Path) -> list[Article]:

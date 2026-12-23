@@ -369,6 +369,10 @@ The reader itself has no runtime npm dependencies. See the [development guide](d
 ## Notes
 
 - Feeds are read only where the site's `robots.txt` allows it.
+- A source that times out, drops the connection, answers with a server error or
+  "too many requests", or sends malformed data is tried once more, after all the
+  others. A refusal or a missing page isn't. Only a source that still can't be
+  read is recorded as down.
 - Titles and short summaries from feeds are read to group, write and check
   stories. Edition files and the API publish titles, links and times, but not
   outlets' feed summaries. The quotes behind each statement are published, and

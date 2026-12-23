@@ -77,8 +77,12 @@ def permits(rules: list[tuple[bool, str]], url: str) -> bool:
     return max(hits)[1] if hits else True
 
 
+class RobotsUnread(PermissionError):
+    """We couldn't read the file, so we don't know. Unlike a refusal, this can pass."""
+
+
 class Robots:
-    """Reads each site's file once a run."""
+    """Reads each site's file once a run, or once more after `forget_unread`."""
 
     def __init__(self, user_agent: str):
         self.user_agent = user_agent
@@ -92,9 +96,13 @@ class Robots:
             self._rules[site] = self._read(site)
         rules = self._rules[site]
         if rules is None:
-            raise PermissionError(f"couldn't read {site}/robots.txt, so the feed wasn't read")
+            raise RobotsUnread(f"couldn't read {site}/robots.txt, so the feed wasn't read")
         if not permits(rules, url):
             raise PermissionError(f"{site}/robots.txt asks bots not to read this address")
+
+    def forget_unread(self) -> None:
+        """Ask again for the files we couldn't read. The ones we did read stand."""
+        self._rules = {site: rules for site, rules in self._rules.items() if rules is not None}
 
     def _read(self, site: str) -> list[tuple[bool, str]] | None:
         request = urllib.request.Request(site + "/robots.txt", headers={"User-Agent": self.user_agent})
