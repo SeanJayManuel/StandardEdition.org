@@ -120,6 +120,8 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     for h in health:
         if not h.ok:
             print(f"  source problem: {h.source_id}: {h.error}")
+        elif h.error:
+            print(f"  partial coverage: {h.source_id}: {h.error}")
         elif h.stale:
             print(f"  source looks stale: {h.source_id}: newest item {h.newest}")
     if feed_text:  # before the fetch is stored, so an article keeps the text it was first read with
@@ -244,10 +246,12 @@ def check_feeds(inputs) -> int:
             status = f"FAIL  {h.error}"
         else:
             status = f"OK    {h.items:3d} items" + (f", newest {h.newest}" if h.newest else "")
+            if h.error:
+                status += f"  PARTIAL: {h.error}"
             if h.stale:
                 status += "  STALE: nothing new in 14+ days"
         print(f"{h.source_id:<{width}}  {status}")
-    return 0 if all(h.ok for h in health) else 1
+    return 0 if all(h.ok and not h.error for h in health) else 1
 
 
 def main(argv=None) -> int:

@@ -135,6 +135,34 @@ def test_an_allowed_feed_is_read(site):
     assert [a.title for a in articles] == ["T"] and health[0].ok and asked == ["/robots.txt", "/a"]
 
 
+def test_sections_share_one_outlet_and_deduplicate_links(site):
+    other = (200, RSS[1].replace("x.test/1", "x.test/2"))
+    url, asked = site({"/a": RSS, "/b": RSS, "/c": other})
+    outlet = replace(feed("a", url + "/a"), params={"extra_feeds": [url + "/b", url + "/c"]})
+    articles, health = fetch_all({"a": outlet})
+    assert [(a.source_id, a.url) for a in articles] == [("a", "https://x.test/1"), ("a", "https://x.test/2")]
+    assert len(health) == 1 and health[0].ok and health[0].items == 2
+    assert asked == ["/robots.txt", "/a", "/b", "/c"]
+
+
+@pytest.mark.parametrize("first, second", [("/blocked", "/news"), ("/news", "/blocked")])
+def test_a_blocked_section_is_reported_and_the_other_still_works(site, first, second):
+    url, asked = site({"/robots.txt": (200, "User-agent: *\nDisallow: /blocked"), "/news": RSS})
+    outlet = replace(feed("a", url + first), params={"extra_feeds": [url + second]})
+    articles, health = fetch_all({"a": outlet})
+    assert asked == ["/robots.txt", "/news"]
+    assert len(articles) == 1 and health[0].ok
+    assert "/blocked" in health[0].error
+
+
+def test_an_outlet_is_down_when_all_sections_fail(site):
+    url, asked = site({"/robots.txt": BARRED})
+    outlet = replace(feed("a", url + "/a"), params={"extra_feeds": [url + "/b"]})
+    articles, health = fetch_all({"a": outlet})
+    assert not articles and len(health) == 1 and not health[0].ok
+    assert asked == ["/robots.txt"]
+
+
 def test_a_redirected_feed_is_checked_before_it_is_read_there(site):
     barred, asked = site({"/robots.txt": BARRED, "/feed": RSS})
     url, _ = site({"/a": (302, barred + "/feed")})

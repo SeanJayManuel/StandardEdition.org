@@ -174,3 +174,34 @@ def test_only_passing_problems_are_worth_another_try(monkeypatch, exc, wait):
     monkeypatch.setitem(ingest.FETCHERS, "federal_register", broken)
     src = Source(id="a", name="a", url="x", lean=None, type="primary", fetcher="federal_register")
     assert ingest.fetch_source(src, datetime.now(timezone.utc))[1].retry_after == wait
+
+
+def sections(url):
+    return {"a": Source(id="a", name="a", url=f"{url}/a", lean="right", type="national", fetcher="rss",
+                        params={"extra_feeds": [f"{url}/b"]})}
+
+
+OTHER = (200, RSS[1].replace("x.test/1", "x.test/2"))
+
+
+def test_a_section_that_fails_then_works_is_read(site, waits, capsys):
+    url, asked = site({"/a": [RSS], "/b": [(503, ERROR_PAGE), OTHER]})
+    articles, health = fetch_all(sections(url))
+    assert paths(asked) == ["/robots.txt", "/a", "/b", "/a", "/b"] and waits == [10]
+    assert [a.url for a in articles] == ["https://x.test/1", "https://x.test/2"]
+    assert health[0].ok and not health[0].error
+    assert "read on the second try: a" in capsys.readouterr().out
+
+
+def test_a_worse_second_try_loses_nothing(site, waits, capsys):
+    url, _ = site({"/a": [RSS, DROP], "/b": [DROP]})
+    articles, health = fetch_all(sections(url))
+    assert [a.url for a in articles] == ["https://x.test/1"]
+    assert health[0].ok and "/b" in health[0].error
+    assert "second try" not in capsys.readouterr().out
+
+
+def test_a_missing_section_is_not_tried_again(site, waits):
+    url, _ = site({"/a": [RSS], "/b": [(404, ERROR_PAGE)]})
+    _, health = fetch_all(sections(url))
+    assert waits == [] and health[0].ok and "/b" in health[0].error
