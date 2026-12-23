@@ -61,7 +61,7 @@ Tests use temporary databases and stand-in network services. One writer test bin
 `scripts/check_grouping.py` measures grouping on a day's real articles, with no writer and no keys. Run it when changing anything in [clustering](clustering.md), or daily during a check week. Keep its files under `data/`, which Git ignores, because the articles belong to their outlets.
 
 ```sh
-python scripts/check_grouping.py fetch data/grouping/articles.json   # reads each feed once
+python scripts/check_grouping.py fetch data/grouping/articles.json   # reads each feed once, or twice if it fails
 python scripts/check_grouping.py sheet data/grouping/articles.json > data/grouping/sheet.txt
 python scripts/check_grouping.py score data/grouping/articles.json data/grouping/labels.json
 ```

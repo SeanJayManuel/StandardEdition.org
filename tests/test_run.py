@@ -202,6 +202,7 @@ def test_one_failing_source_does_not_stop_the_others(monkeypatch):
         return [] if src.id in ("quiet", "empty") else [article(src.id, 30 if src.id == "old" else 0)]
 
     monkeypatch.setitem(ingest.FETCHERS, "rss", fetcher)
+    monkeypatch.setattr(ingest.time, "sleep", lambda seconds: None)
     sources = {s.id: s for s in [source("up"), source("down"), source("old"), source("empty"), source("quiet", type_="primary")]}
     arts, health = fetch_all(sources)
     h = {x.source_id: x for x in health}
