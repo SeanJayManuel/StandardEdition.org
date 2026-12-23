@@ -26,7 +26,6 @@ Only the maintainer can make these.
 
 | # | Decision | Affects |
 | --- | --- | --- |
-| D1 | **When to turn the scheduled job on.** Agreed in principle on 2026-11-15. It waits on the secrets (L1) | L2 |
 | D7 | **How much AI writing is disclosed** on each story, beyond the "written by" field in edition files | T5 |
 | D10 | **How to reach readers under censorship.** The goal is set: the same access a US reader has. Still open: which routes to run first (mirrors, Tor, email), and what we can honestly promise about their safety | I5, I6 |
 | D11 | **Can anything outside the press and public records affect a story's score?** Recommended: no. Not urgent while X1 is on hold | X1, X2 |
@@ -37,6 +36,7 @@ Only the maintainer can make these.
 
 | # | Date | Decision |
 | --- | --- | --- |
+| D1 | 2026-12-22 | **The scheduled job goes on**, after the first manual run published and its cost was checked |
 | D4 | 2026-11-13 | **Rating services.** Cite AllSides now under its CC BY-NC 4.0 terms, with credit, and email AllSides to confirm a free site counts as non-commercial. Ask Ad Fontes and Media Bias/Fact Check for written permission before citing them |
 | D5 | 2026-11-13 | **A failed day.** The last good edition stays up, with a "This edition is out of date" banner |
 | D6 | 2026-11-13 | **Spending.** A $10 monthly limit on the Claude API, set in the Anthropic Console |
@@ -51,17 +51,16 @@ The numbers D2, D3 and D8 aren't in use.
 
 Goal: a real edition, published on schedule every day, that the maintainer would be happy for a stranger to read.
 
-### L1. Accounts, hosting and secrets 🟡 S
+### L1. Accounts, hosting and secrets ✅ S
 
 - **Built:** the Cloudflare Pages project, the domain, and the nightly workflow's deploy step. The site is live.
-- **Gaps:** four repository secrets aren't set: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`, `FRED_API_KEY` and `CLOUDFLARE_API_TOKEN`. `CLOUDFLARE_ACCOUNT_ID` is set (checked 2026-12-14). The live site is still the first version, published by hand on 2026-11-13, so it reads 11 outlets and has nothing merged since.
-- **Needs a person:** create the keys and add them in the repository's Actions secrets. Never paste a key into an issue, a pull request or a chat.
-- **Done when:** a manual run of the nightly workflow builds and deploys an edition.
+- **Done (2026-12-22):** all five repository secrets are set, and a manual run of the nightly workflow built, deployed and archived that day's edition. The Cloudflare token can only edit Pages. Never paste a key into an issue, a pull request or a chat.
 
 ### L2. Safe nightly job 🟡 S
 
 - **Built:** tests run before the build, so failing tests stop a deploy. `pipeline run --require-writer`, used by the nightly job, stops before writing anything when a required key is missing, and stops before storing when every story fell back, which catches a bad key or an outage. Saving the archive and deploying are separate jobs, and a saved edition can be redeployed without rebuilding it.
-- **Gaps:** the workflow is disabled on GitHub and has never completed a run (D1). It waits on the secrets (L1). The archive job pushes straight to `main`, so branch protection has to allow for it.
+- **First run (2026-12-22):** a manual run took 11 minutes, and all three jobs passed.
+- **Gaps:** no scheduled run has published yet. The archive job pushes straight to `main`, so branch protection has to allow for it.
 - **Limit:** a partial outage, where only some stories fall back, still publishes. Those stories show their writer in the edition file.
 - **Done when:** the workflow is enabled, a manual run succeeds, and the next scheduled run publishes by itself.
 
@@ -82,7 +81,8 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L5. Real editions, read by a person 🟡 M
 
 - **Built:** the writer, retries, linter and fact check. The first live edition (2026-11-13) had 22 stories, all written and checked by Claude Haiku 5.5, for about $0.04.
-- **Gaps:** one edition isn't a pattern. Still unknown: whether 8,000 tokens is always enough (raised from 2,000 on 2026-11-13, because adaptive thinking counts toward the limit), how often the fallback writer is used, how many bullets the fact check wrongly removes, and what an edition costs with 25 outlets. PR #9 estimated about $0.08.
+- **Second edition (2026-12-22):** 37 stories from 24 outlets, none by the fallback writer, for about $0.06 (118,674 tokens in and 86,875 out). One headline was wrong: it called a senator the chair when the articles said incoming chair. Only numbers are checked in headlines.
+- **Gaps:** two editions aren't a pattern. Still unknown: whether 8,000 tokens is always enough (raised from 2,000 on 2026-11-13, because adaptive thinking counts toward the limit), how often the fallback writer is used, how many bullets the fact check wrongly removes.
 - **Needs a person:** read each full edition against its sources, and judge it.
 - **Done when:** five editions in a row are good enough to publish unedited, and cost per edition is in the ledger.
 
@@ -113,7 +113,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Reviewed (2026-12-14):** every outlet's feed terms were read. This wasn't legal advice. What changed:
   - Feeds are read only where the site's `robots.txt` allows it (`standardedition/robots.py`). Axios's bars all bots from its feed, so Axios was removed. No other outlet's did that day.
   - Outlets' feed summaries are no longer published in edition files, the research file or the API. Government summaries still are. The text needed by the next run is kept in the job's Actions cache, for the current window only. That isn't published, but GitHub lets a pull request's workflow read the main branch's caches, so it isn't secret either. If that cache is lost, the next run still finishes, but it groups older articles by headline alone. In a worst-case trial on the 2026-11-13 edition, with no cache and empty feeds, 9 of its 22 stories were rewritten.
-  - The 2026-11-13 edition in `archive/` was cleaned the same way. The earlier text is still in git history, and **the live site serves the old copy until the next deploy**.
+  - The 2026-11-13 edition in `archive/` was cleaned the same way. The earlier text is still in git history, and the live site has served the cleaned copy since the 2026-12-14 deploy.
 - **Decided (2026-12-14, maintainer):** nine outlets' terms appear not to allow this use without permission. They stay in, and no permission requests are being sent.
 - **Gaps:** quotes from feeds are still published as the evidence behind each statement. Where a feed's summary is short, a quote can be all of it: 18 of the 2026-11-13 edition's 208 longer summaries still appear in full. Also, the fallback writer's bullets can be sentences from a feed. The README and `LICENSES/` specify documentation licensing and third-party boundaries. The About page has a contact section with public issues, and shows a private address once `SE_CONTACT_EMAIL` is set, but the mailbox is on hold for now, so public issues are the only route.
 - **Needs a person:** decide when to set up the mailbox.

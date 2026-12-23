@@ -393,16 +393,18 @@
     ]);
     var node = el("article", { className: "story row-story" }, [text]);
     if (headlinesOnly) return node;
-    if (sc.outlets) { node.insertBefore(plate(item), text); text.appendChild(coverage(item)); }
+    // Everything under the headline is one block, so rows side by side can start it at the same height.
+    var under = text.appendChild(el("div"));
+    if (sc.outlets) { node.insertBefore(plate(item), text); under.appendChild(coverage(item)); }
     var notes = [];
     if (s.day > 1) notes.push("Day " + s.day + ".");
     if (sc.hasRecord) notes.push("Backed by a government record.");
     else if (sc.hasStatement) notes.push("Includes a government statement.");
     if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(sc));
-    if (notes.length) text.appendChild(el("p", { className: "row-note", text: notes.join(" ") }));
-    text.appendChild(provenance(s));
-    text.appendChild(summary(s));
-    if (s.whats_next) text.appendChild(el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]));
+    if (notes.length) under.appendChild(el("p", { className: "row-note", text: notes.join(" ") }));
+    under.appendChild(provenance(s));
+    under.appendChild(summary(s));
+    if (s.whats_next) under.appendChild(el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]));
     return node;
   }
 
@@ -1011,10 +1013,14 @@
     }
     body.appendChild(who);
 
-    var related = older ? [] : today.filter(function (x) { return x.story.topic === s.topic && x.story.id !== s.id; }).slice(0, 3);
+    // Stories about the same thing, chosen when the edition was built. With none, the
+    // heading names the category, so it never claims a link that isn't there.
+    var rest = older ? [] : today.filter(function (x) { return x.story.id !== s.id; });
+    var linked = (s.related || []).map(function (id) { return rest.filter(function (x) { return x.story.id === id; })[0]; }).filter(Boolean);
+    var related = linked.length ? linked : rest.filter(function (x) { return x.story.topic === s.topic; }).slice(0, 3);
     if (related.length) {
       body.appendChild(el("section", { className: "sheet" }, [
-        el("div", { className: "sheet-head" }, [el("h2", { text: "More on this topic" })]),
+        el("div", { className: "sheet-head" }, [el("h2", { text: linked.length ? "Related stories" : "More in " + (D.topics[s.topic] || s.topic) })]),
         el("ul", { className: "quick related" }, related.map(function (x) {
           return el("li", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline })]);
         }))

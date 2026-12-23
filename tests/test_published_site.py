@@ -477,7 +477,17 @@ def test_story_page_shows_each_side_reposts_and_a_way_to_report_a_mistake(site):
     lines = " ".join(page["storyLines"])
     assert "first outlet we read" in lines and "1 outlet repeated another's report, so this rests on 4 separate reports." in lines
     assert "template=wrong-story.yml" in page["wrongLink"] and "story=" in page["wrongLink"]
-    assert "More on this topic" in page["storyHeads"] and page["relatedLinks"]
+    assert not storm["related"] and page["relatedLinks"]
+    assert f"More in {data['topics'][storm['topic']]}" in page["storyHeads"] and "Related stories" not in page["storyHeads"]
+
+
+@jsdom
+def test_story_page_links_the_stories_about_the_same_thing(tmp_path, site):
+    data = json.loads((site / "edition.json").read_text())
+    first, *_, other = data["stories"]
+    first["related"] = [other["id"], 9999]  # a story the page doesn't have is skipped
+    page = open_page(with_data(site, tmp_path, stories=data["stories"]), f"{BASE}/#story-{first['id']}")
+    assert page["errors"] == [] and "Related stories" in page["storyHeads"] and page["relatedLinks"] == 1
 
 
 @jsdom

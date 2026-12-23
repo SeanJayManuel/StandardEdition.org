@@ -7,7 +7,7 @@ Use this after the prelaunch PR passes hosted CI. Passing fixture tests alone is
 - Repository: `SeanJayManuel/StandardEdition.org`; default branch: `main`.
 - Tests run on pull requests. A second job downloads a fictional publication on a fresh runner and requires archive recovery to reproduce every published file byte for byte.
 - GitHub private vulnerability reporting is enabled.
-- The nightly publisher is manually disabled and has never run. Of the five repository Actions secrets it needs, only `CLOUDFLARE_ACCOUNT_ID` was set when checked on 2026-12-14.
+- All five repository Actions secrets are set, and the nightly publisher's first manual run published the 2026-12-22 edition.
 - `main` did not have branch protection when checked. Choose protection deliberately: requiring PRs for every write also affects the nightly archive bot, which currently pushes snapshots directly to `main`.
 
 ## Before the first real publication

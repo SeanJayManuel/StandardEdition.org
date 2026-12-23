@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import config, db, ledger, rubric
+from . import config, db, ledger, rubric, threads
 from .db import Article, Story
 from .reposts import reposts
 from .sources import Source
@@ -183,6 +183,7 @@ class Edition:
                   research: dict | None = None, days: Iterable[str] = ()) -> dict:
         """What the reader page and the feed function work from.
         `days` are the dates that have a page of their own."""
+        related = threads.related(self.stories, self.sources)
         return {
             "edition": self.date,
             "updated_at": self.updated_at,
@@ -216,6 +217,7 @@ class Edition:
                     "written_by": s.written_by,
                     "day": s.day,
                     "sides": s.sides,
+                    "related": related[s.id],
                     "articles": _page_articles(s.articles, self.reposts.get(str(s.id), {})),
                 }
                 for s in self.stories

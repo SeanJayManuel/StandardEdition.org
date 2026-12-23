@@ -396,6 +396,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 **Rules:**
 
 - Segments are always equal width, whatever the outlet count.
+- A label never breaks across lines. Where space is tight, give the scale more width.
 - Ticks fill their segment, with a 2px gap between them.
 - Every scale has its labels, and a key sits nearby: "Each mark is one outlet that ran the story. Stripes mean no outlet on that side ran it." How it works explains it in full.
 - A gap must never rely on color alone. The stripes are the pattern, and the note says it in words.
@@ -405,7 +406,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and two columns of stories. Each story states the fact in the established wording. It ends with a link to past days.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The picture and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. It ends with a link to past days.
 
 ### Blind spots page
 
@@ -421,7 +422,7 @@ On every page, after a 1px `--ink` rule: the tagline, centered, in the opening-s
 
 ### Story page
 
-Every headline opens its own page at `#story-N`: the scale with its key, the bullets, what's next, how it was scored, a link to report a mistake, then every outlet in a column for its side, followed by more stories on the topic, set small enough that they don't compete with the section heading. When two or more sides have summaries, each column opens with what that side reported, and the page says who ran the story first and which outlets repeated another's report. These summaries state facts only. Never describe an outlet's tone, framing or motive, for the same reason we don't highlight words. Links keep working for 30 days, because a story that has left the edition is read from the research file.
+Every headline opens its own page at `#story-N`: the scale with its key, the bullets, what's next, how it was scored, a link to report a mistake, then every outlet in a column for its side, followed by "Related stories": others in the edition about the same thing. A shared category isn't a relation, so a story with none shows "More in World" (or its own category) instead. Both are set small enough that they don't compete with the section heading. When two or more sides have summaries, each column opens with what that side reported, and the page says who ran the story first and which outlets repeated another's report. These summaries state facts only. Never describe an outlet's tone, framing or motive, for the same reason we don't highlight words. Links keep working for 30 days, because a story that has left the edition is read from the research file.
 
 ### Buttons and links
 

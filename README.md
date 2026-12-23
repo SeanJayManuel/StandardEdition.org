@@ -351,6 +351,9 @@ which the export writes next to the page.
   `python -m standardedition.archive restore` rebuilds the database from them.
 - **Developing stories.** A story that continues from the previous edition
   keeps its thread and shows "Day 2", "Day 3" (`standardedition/threads.py`).
+- **Related stories.** A story page links others in the same edition whose
+  wording is alike, never just ones in the same category. The cutoff comes from
+  two real editions, so it's provisional.
 - **Corrections.** `corrections.yaml` is published under How it works.
 
 ## Tests
