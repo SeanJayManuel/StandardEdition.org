@@ -60,6 +60,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 
 - **Built:** tests run before the build, so failing tests stop a deploy. `pipeline run --require-writer`, used by the nightly job, stops before writing anything when a required key is missing, and stops before storing when every story fell back, which catches a bad key or an outage. Saving the archive and deploying are separate jobs, and a saved edition can be redeployed without rebuilding it.
 - **First run (2026-12-22):** a manual run took 11 minutes, and all three jobs passed.
+- **Turned on (2026-12-22):** the workflow is enabled on GitHub.
 - **Gaps:** no scheduled run has published yet. The archive job pushes straight to `main`, so branch protection has to allow for it.
 - **Limit:** a partial outage, where only some stories fall back, still publishes. Those stories show their writer in the edition file.
 - **Done when:** the workflow is enabled, a manual run succeeds, and the next scheduled run publishes by itself.

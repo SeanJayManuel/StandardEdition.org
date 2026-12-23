@@ -19,8 +19,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from .db import Story, load_edition, previous_edition
 from .sources import Source
 
-# Provisional, from two days of real news: pairs about the same thing scored 0.18
-# or more, and the rest 0.13 or less.
+# Provisional, from two days of real news. Every linked pair was about the same thing.
+# It misses some: two stories on the war in Ukraine scored 0.12, as unrelated pairs do.
 RELATED_SIMILARITY = 0.16
 RELATED_LIMIT = 3
 
@@ -68,7 +68,7 @@ def related(stories: list[Story], sources: dict[str, Source]) -> dict[int, list[
     """Each story's related stories in the same edition, as {story id: [ids, closest first]}.
 
     Two stories told only by official sources are never linked. Their wording is
-    legal boilerplate ("interim final rule"), which looks alike whatever the rule is about."""
+    legal boilerplate ("interim final rule"), which scores up to 0.27 whatever the rule is about."""
     out: dict[int, list[int]] = {s.id: [] for s in stories}
     if len(stories) < 2:
         return out

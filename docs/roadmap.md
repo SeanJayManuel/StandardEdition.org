@@ -8,11 +8,11 @@ Last updated: 2026-12-14.
 
 - The site is live at [standardedition.org](https://standardedition.org), with its first edition published on 2026-11-13.
 - It reads 24 outlets across left, center and right, along with federal records.
-- Scheduled publishing is built but not switched on yet.
+- Scheduled publishing is on: twice a day, since 2026-12-22.
 
 ## Now
 
-- **Publish on a schedule.** Turn on the scheduled job so an edition goes out twice a day without anyone running it.
+- **Keep the schedule healthy.** Watch the first scheduled editions, and fix what makes a run fail or come out thin.
 - **Check real editions by hand.** Read a week of editions against their sources, and tune how articles are grouped into stories.
 - **Cite a rating for every outlet.** Each outlet's left, center or right label should point to a published rating. 23 of the 24 do, all from AllSides, which doesn't rate France 24. Next is a second rating service, so disagreement between raters shows.
 

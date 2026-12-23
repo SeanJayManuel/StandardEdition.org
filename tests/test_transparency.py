@@ -6,7 +6,7 @@ import pytest
 
 from standardedition import archive, config, rubric, threads
 from standardedition.db import Article, Story, connect, editions, load_edition, load_extra
-from standardedition.edition import FORMAT
+from standardedition.edition import FORMAT, Edition
 from standardedition.pipeline import main as pipeline_main
 from standardedition.rewrite import Draft, check_facts, numbers
 from standardedition.sources import lean_from_ratings, load_sources
@@ -215,6 +215,8 @@ def test_related_stories_share_a_subject_not_a_category():
     ]
     assert threads.related(stories, SOURCES) == {1: [2], 2: [1], 3: []}
     assert threads.related(stories[:1], SOURCES) == {1: []}
+    page = Edition("2026-11-05", stories, SOURCES).page_data("https://example.org")
+    assert [s["related"] for s in page["stories"]] == [[2], [1], []]
     # Legal boilerplate looks alike, so two stories only official sources told aren't linked.
     for s, source in zip(stories, ["westmark-legislature", "rules-register"]):
         s.articles[0].source_id = source
