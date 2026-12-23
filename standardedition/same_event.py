@@ -49,6 +49,9 @@ It is not the same event if one group's happening led to the other's, followed f
 reacted to it, or if they only share a subject, a person, a country or a long-running story.
 A verdict and the protests against it are two events. Two attacks in one war are two events.
 Two people or governments reacting to the same thing, each in their own way, are two events.
+Two separate pieces of news from one interview, speech, hearing, briefing or press conference
+are two events, even though the occasion is the same: what was said about one subject isn't
+part of what was said about another.
 
 Go by what most of a group's reports are about. One report that also covers the other group's
 event doesn't make the two groups the same.
@@ -135,13 +138,14 @@ def _remembered(earlier: dict | None, groups: list[list[Article]], sources: dict
                 window_hours: int) -> list[tuple[int, int, dict]]:
     """Answers from an earlier run on the same day that still hold, as (i, j, record).
 
-    A join holds while each half is still around: some group has most of its reports. Its
-    story is published, so the half that went into it mustn't come back as a new one. Any
-    other answer holds only while both groups are unchanged, and is asked again if they grew."""
+    A join holds while each half is still around: some group has most of its reports, and
+    they are most of that group. Its story is published, so the half that went into it mustn't
+    come back as a new one. A half that landed in a bigger group is a new question. Any other
+    answer holds only while both groups are unchanged, and is asked again if they grew."""
     keys, found = [_keys(g) for g in groups], []
     for old in (earlier or {}).get("pairs", []):
         halves = [set(h) for h in old["groups"]]
-        i, j = (next((k for k, ks in enumerate(keys) if len(h & ks) * 2 > len(h)), None) for h in halves)
+        i, j = (next((k for k, ks in enumerate(keys) if len(h & ks) * 2 > max(len(h), len(ks))), None) for h in halves)
         if old["same_event"] is None or i is None or j is None or i == j:
             continue
         if (old["joined"] or halves == [keys[i], keys[j]]) and _may_join(groups[i], groups[j], sources, window_hours):

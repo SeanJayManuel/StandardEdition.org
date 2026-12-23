@@ -236,9 +236,9 @@ are written again. See [the decision record](docs/decisions/0001-two-editions-a-
 ## Pipeline
 
 ```
-sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddings / words) ──► score (rubric)
-                                                                     │
-          web page + /feed.xml ◄── web/core.js (URL query) ◄── edition ◄── rewrite (Claude + linter)
+sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddings / words) ──► same_event (Claude) ──► score (rubric)
+                                                                                            │
+                                 web page + /feed.xml ◄── web/core.js (URL query) ◄── edition ◄── rewrite (Claude + linter)
 ```
 
 | File | What it does |

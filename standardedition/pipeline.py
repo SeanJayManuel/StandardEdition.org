@@ -73,16 +73,15 @@ def match_earlier(earlier: list[Story], groups: list[list]) -> tuple[dict[int, S
     return matched, [s for j, s in enumerate(earlier) if j not in used]
 
 
-def find_moved(kept: list[Story], matched: dict[int, Story], groups: list[list], joins: dict) -> dict[str, int]:
-    """Stories an earlier run published whose reports are now all in a joined group that
-    carries on another story, as {their id: that story's id}. Keeping one would publish the
-    event twice, so it goes, and its link shows the other story (see export_static)."""
-    halves = [{key for half in pair["groups"] for key in half} for pair in joins["pairs"] if pair["joined"]]
+def find_moved(kept: list[Story], matched: dict[int, Story], groups: list[list]) -> dict[str, int]:
+    """Stories an earlier run published whose reports are now mostly in a group that carries
+    on another story, as {their id: that story's id}. Keeping one would publish the event
+    twice, so it goes, and its link shows the other story (see export_static)."""
     moved = {}
     for i, story in matched.items():
-        keys = {a.key for a in groups[i]}
-        if any(half <= keys for half in halves):
-            moved.update({str(s.id): story.id for s in kept if {a.key for a in s.articles} <= keys})
+        now = {a.key for a in groups[i]}
+        moved.update({str(s.id): story.id for s in kept
+                      if len(now & {a.key for a in s.articles}) * 2 > len(s.articles)})
     return moved
 
 
@@ -179,7 +178,7 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     published_before = story_contents(earlier) if edition_date in editions(conn) else None
     groups = [g for _, g in candidates]
     matched, kept = match_earlier(earlier, groups)
-    now_in = find_moved(kept, matched, groups, joins)
+    now_in = find_moved(kept, matched, groups)
     kept = [s for s in kept if str(s.id) not in now_in]
     # One that moved in an earlier run may point at a story that moves in this one.
     moved = {old: now_in.get(str(new), new) for old, new in load_extra(conn, edition_date, "moved", {}).items()} | now_in

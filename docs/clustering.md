@@ -18,7 +18,7 @@ The method above is careful, so it sometimes leaves one event in two groups. On 
 So before anything is scored or written, a second step looks for halves of one event:
 
 1. **Find groups that look alike.** Only groups that could become a story are compared, by the words in their headlines and summaries (TF-IDF, at least 0.15). At most 12 pairs go on, the most alike first.
-2. **Ask the model that writes the stories.** It reads both groups' reports and answers whether they're the same event: one specific happening, so that one headline would be true of every report. Something said, done or handed over at an event is part of it. A cause, a result or a reaction is a different event, and so is anything that only shares a subject.
+2. **Ask the model that writes the stories.** It reads both groups' reports and answers whether they're the same event: one specific happening, so that one headline would be true of every report. Something said, done or handed over at an event is part of it. A cause, a result or a reaction is a different event, and so is anything that only shares a subject. Separate news from one interview, speech or hearing is separate events, even though the occasion is the same.
 3. **Join only on a clear yes.** A pair that gets a yes is asked about again, three times in all. A single no keeps the groups apart.
 
 **A wrong join is worse than a missed one,** so every doubt keeps two groups apart:
@@ -30,9 +30,9 @@ So before anything is scored or written, a second step looks for halves of one e
 
 Scores, coverage, the sports rule and the coverage of government records all come from the joined group. If a joined group is mostly sports, all of it is left out.
 
-**Later runs on the same day.** The second run reads the first run's answers from the edition file. A joined story stays joined, whatever the model would say now, because it's already published. A no stands until one of the groups gets a new report.
+**Later runs on the same day.** The second run reads the first run's answers from the edition file. A joined story stays joined, whatever the model would say now, because it's already published. It's asked about again only if a half has more than doubled or has been grouped with other reports, and it comes apart if joining would put two documents from one agency together. A no stands until one of the groups gets a new report.
 
-**If both halves were already published,** the joined story keeps the link of the one that shares the most reports with it. The other link still works: it shows the joined story. Its number is never given to another story. The edition file lists it under `moved`.
+**If both halves were already published,** the joined story keeps the link of the one that shares the most reports with it. The other leaves the edition once more than half its reports are in the joined story. The other link still works: it shows the joined story. Its number is never given to another story. The edition file lists it under `moved`.
 
 Every pair asked about is in the edition file under `editorial.grouping.joins`, with the answer, the reason the model gave, and whether the groups were joined.
 
@@ -84,7 +84,7 @@ The edition still runs, grouped by words (TF-IDF, average linkage, at least 0.14
 
 ## Testing the second step, 22 December 2026
 
-The step was run on the recorded groups of both editions published so far, 22 December and 13 November 2026, with real answers from Claude Haiku 5.5 at low effort. **An AI agent judged each pair before seeing the answers. No person has checked them.** Its bar was the one above: one headline must be true of every report in both groups.
+The step was run on the recorded groups of both editions published so far, 22 December and 13 November 2026, with real answers from Claude Haiku 5.5 at low effort. The table was made before the rule about news from one occasion, described below it. **An AI agent judged each pair before seeing the answers. No person has checked them.** Its bar was the one above: one headline must be true of every report in both groups.
 
 These are all the pairs that were asked about. "Joined" counts full runs of the finished step.
 
@@ -103,9 +103,12 @@ These are all the pairs that were asked about. "Joined" counts full runs of the 
 | Washington shooting, first and second stories | 0.193 | Yes | 2 of 2 |
 | Senate race in Mississippi / governor's race in Kansas | 0.157 | No | 0 of 2 |
 
-- **One answer isn't enough.** With earlier wordings of the question, single answers joined China's warning and the EU's objection in 7 of 60 tries. The final wording got it right all 13 times, but that's a small number, so a yes is still asked for three times.
+- **One answer isn't enough.** With earlier wordings of the question, single answers joined China's warning and the EU's objection in 7 of 60 tries. The wording used for this table got it right all 13 times, but that's a small number, so a yes is still asked for three times.
+- **News from one occasion needed its own rule.** An independent review found that two unrelated stories from one interview or hearing, such as a truce offer and food prices from one call-in show, were joined in 19 of 54 tries. The question now rules that out. On 8 new pairs of that kind, run 5 times each, wrong joins fell from 27 of 40 to 0 of 40.
+- **That rule costs some real matches.** On 6 new pairs that are one event, joins fell from 29 of 30 to 17 of 30. The two it lost were a leaders' meeting with the deal they announced there, and the two sides of a prisoner swap. A missed join is the safer mistake. The reviewer also saw the "no Iran deal" pair in the table above stop joining.
+- **A third day, with the final question.** On the 41 stories from the afternoon of 22 December (Pacific time), run 4 times, it joined the Eisenkot stories 4 times and two halves of the CDC's measles plan twice. It joined nothing else. The likeness of the pairs asked about ran from 0.19 to 0.42.
 - **How a pair is asked matters.** One earlier wording joined the Eisenkot stories when they were in a list of pairs, and almost always refused when they were asked about alone. That's why the question now says that a part of an event belongs to it.
-- **Other pairs.** 42 more pairs from the same days, mostly single articles, were judged the same way, and the final wording was asked about them once. It said yes to the 2 that were clearly one event, to 2 of the 6 that could go either way, and to none of the 34 that were different.
+- **Other pairs.** 42 more pairs from the same days, mostly single articles, were judged the same way, and the same wording was asked about them once. It said yes to the 2 that were clearly one event, to 2 of the 6 that could go either way, and to none of the 34 that were different.
 - **0.15 is provisional.** The split events scored 0.19 or more, and no candidate pair between 0.08 and 0.19 looked like one event from its headlines. That's only two days and three split events. Meaning (the embeddings) was a worse guide here: it rated the separate chip stories as more alike than the two Eisenkot ones.
 - **Cost:** usually one to three short calls a run, about $0.001 to $0.003. The tokens are counted in the edition's `usage`.
 
@@ -116,7 +119,7 @@ To repeat the grouping checks on another day, see [development](development.md#c
 - It finds about as many of the true same-event pairs as the old method. Its gain is fewer wrong merges, so it won't raise the number of stories all three sides covered.
 - A story whose articles share no rare name stays split, unless the second step joins it. On a day when one name is everywhere, that name stops helping.
 - The second step only looks at groups that could be stories by themselves. An article left on its own, with no other outlet, isn't found by it.
-- If the first run of the day wrongly joins two events, the second run keeps them joined. That needs a [correction](../corrections.yaml).
+- If the first run of the day wrongly joins two events, the second run keeps them joined. To undo it, find the pair under `editorial.grouping.joins` in that day's file in `archive/`, set its `same_event` and `joined` to `false`, and run the edition again. Then log it as a [correction](../corrections.yaml).
 - No government record was in that test day's window alongside news coverage, so how often records join news stories under this method is untested. Check this first in the L6 week: a record that doesn't join loses the story its record score.
 - The same articles should give the same groups, but tiny number differences between machines could flip a pair right at the threshold. The edition file is the record of what actually happened.
 

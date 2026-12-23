@@ -209,6 +209,14 @@ def test_two_documents_from_one_agency_never_end_up_in_one_story():
     assert not writer.asked
 
 
+def test_a_remembered_join_still_cannot_put_two_documents_from_one_agency_together(tmp_path):
+    edition(tmp_path, [MEETING, GIFTS], Editor())
+    first = MEETING + [art("meeting", 8, REGISTER, "Lakehouse meeting rule for Premier Varga")]
+    second = GIFTS + [art("gifts", 9, REGISTER, "Lakehouse gifts rule for Premier Varga")]
+    _, file = edition(tmp_path, [first, second], Editor())
+    assert tags(file) == ["gifts", "meeting"]
+
+
 def test_a_record_that_joins_a_story_counts_for_it_everywhere(tmp_path):
     record = [art("record", 9, REGISTER, "Varga and Oduya Lakehouse meeting agreement")]
     e, file = edition(tmp_path, [MEETING, record], Editor())
@@ -335,6 +343,28 @@ def test_a_no_stands_while_nothing_changed_and_is_asked_again_when_a_group_grows
     assert grown.asked
 
 
+def test_a_remembered_join_does_not_pull_in_a_story_the_half_has_since_landed_in():
+    other = [art("other", 30 + n, source, f"Harbor contract awarded, part {n}")
+             for n, source in enumerate((LEFT, LEFT2, CENTER))]
+    _, first = same_event.join([MEETING, GIFTS], [MEETING, GIFTS], SOURCES, Editor())
+    TITLES.update({a.title: tag(a) for a in other})
+    bigger = other + GIFTS  # the grouping put the gifts with another event this time
+    writer = Editor(only())
+    groups, _ = same_event.join([MEETING, bigger], [MEETING, bigger], SOURCES, writer, first)
+    assert sorted(map(len, groups)) == [3, 5]
+
+
+def test_a_wrong_join_can_be_undone_in_the_edition_file(tmp_path):
+    _, first = edition(tmp_path, [MEETING, GIFTS, STORM], Editor())
+    path = tmp_path / "a" / f"{DATE}.json"
+    joins(first)["pairs"][0].update(same_event=False, joined=False)
+    path.write_text(json.dumps(first))
+    archive.restore(tmp_path / "a", tmp_path / "fixed.db")
+    _, file = edition(tmp_path, [MEETING, GIFTS, STORM], Editor(), "fixed.db")
+    assert tags(file) == ["gifts", "meeting", "storm"]
+    assert ids(file)["meeting"] == ids(first)["gifts+meeting"]
+
+
 def test_an_official_document_joined_earlier_stays_even_past_its_sources_daily_limit(tmp_path, monkeypatch):
     from dataclasses import replace
     monkeypatch.setitem(SOURCES, REGISTER, replace(SOURCES[REGISTER], max_items=1))
@@ -406,6 +436,20 @@ def test_a_moved_link_survives_later_runs_a_restore_and_the_next_days_ids(tmp_pa
     conn.commit()
     run(FixtureInputs(SOURCES), None, tmp_path / "r.db", "2026-11-05")
     assert str(min(s.id for s in load_edition(connect(tmp_path / "r.db"), "2026-11-05"))) not in file["moved"]
+
+
+def test_a_published_story_leaves_even_if_one_of_its_reports_went_elsewhere(tmp_path):
+    gifts = GIFTS + [art("gifts", 9, CENTER2, "Varga gifts to President Oduya at Lakehouse explained")]
+    _, first = edition(tmp_path, [MEETING, gifts], Editor(replies=[TimeoutError()]))
+    TITLES.update({a.title: tag(a) for a in gifts})
+    # The grouping leaves the third gifts report on its own this time.
+    def group(a):
+        return "alone" if a.key == gifts[2].key else tag(a)
+    regrouped = Grouping("tags", 0.5, lambda arts: np.array([[float(group(a) == group(b)) for b in arts] for a in arts]))
+    run(Feeds(MEETING, gifts), Editor(), tmp_path / "t.db", DATE, tmp_path / "a", grouping=regrouped)
+    file = json.loads((tmp_path / "a" / f"{DATE}.json").read_text())
+    assert len(file["stories"]) == 1
+    assert file["moved"] == {str(ids(first)["gifts"]): ids(first)["meeting"]}
 
 
 def test_a_link_that_moved_follows_its_story_when_that_one_moves_too(tmp_path):
