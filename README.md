@@ -50,7 +50,7 @@ Any change to sources, labels, grouping, ranking or writing rules is a public co
 | --- | --- | --- |
 | Which sources are read | [`docs/labeling.md`](docs/labeling.md) | [`sources.yaml`](sources.yaml) |
 | How outlets are labeled left, center or right | [`docs/labeling.md`](docs/labeling.md) | [`standardedition/sources.py`](standardedition/sources.py) |
-| How articles are grouped into stories | [`docs/clustering.md`](docs/clustering.md) | [`standardedition/cluster.py`](standardedition/cluster.py) |
+| How articles are grouped into stories | [`docs/clustering.md`](docs/clustering.md) | [`standardedition/cluster.py`](standardedition/cluster.py), [`same_event.py`](standardedition/same_event.py) |
 | Which stories make the edition | [`docs/ranking.md`](docs/ranking.md) | [`standardedition/rubric.py`](standardedition/rubric.py) |
 | How stories are written | [`editorial/style_guide.md`](editorial/style_guide.md) | [`standardedition/rewrite.py`](standardedition/rewrite.py) |
 | What was wrong and fixed | [`corrections.yaml`](corrections.yaml) | |
@@ -249,6 +249,7 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `editorial/banned_words.txt` | Loaded words the linter rejects outside quotes |
 | `standardedition/rubric.py` | Selection rule: breadth, coverage, diversity, thresholds |
 | `standardedition/cluster.py` | Groups articles about the same event |
+| `standardedition/same_event.py` | Asks the writer model whether two alike groups are one event, and joins them if so |
 | `standardedition/rewrite.py` | Writers, the parsing, retry and lint rules for their text, fact check, no-model fallback |
 | `standardedition/inputs.py` | Where articles and market closes come from: live or the sample data |
 | `standardedition/edition.py` | One edition and all its forms: database, edition file, page data |

@@ -145,9 +145,9 @@ def archived_edition(date: str):
 
 @app.get("/editions/{date}/stories/{story_id}/", response_class=HTMLResponse)
 def archived_story(date: str, story_id: int):
-    from .render import render_archived_story
+    from .render import render_archived_story, story_with_id
     snapshot = _snapshot(date)
-    story = next((s for s in snapshot["stories"] if s.get("id") == story_id), None)
+    story = story_with_id(snapshot, story_id)
     if story is None:
         raise HTTPException(404, "Unknown story")
     return render_archived_story(snapshot, story, config.BASE_URL)
@@ -157,13 +157,14 @@ def archived_story(date: str, story_id: int):
 def story_index():
     import json
     from .render import story_path
-    from .db import editions, load_edition
+    from .db import editions, load_edition, load_extra
     result = {}
     conn = connect(config.DB_PATH)
     try:
         for date in editions(conn):
             for story in load_edition(conn, date):
                 result[str(story.id)] = story_path(date, story.id)
+            result.update({old: story_path(date, new) for old, new in load_extra(conn, date, "moved", {}).items()})
     finally:
         conn.close()
     for path in sorted(config.ARCHIVE_DIR.glob("????-??-??.json")):
@@ -171,4 +172,5 @@ def story_index():
         for story in snapshot.get("stories", []):
             if story.get("id") is not None:
                 result[str(story["id"])] = story_path(snapshot["edition"], story["id"])
+        result.update({old: story_path(snapshot["edition"], new) for old, new in snapshot.get("moved", {}).items()})
     return result

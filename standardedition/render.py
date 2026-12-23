@@ -96,6 +96,13 @@ def story_path(date: str, story_id: int) -> str:
     return f"/editions/{date}/stories/{int(story_id)}/"
 
 
+def story_with_id(snapshot: dict, story_id: int) -> dict | None:
+    """The story at this id, or the one it was joined into. Its page names that
+    story's address as the canonical one."""
+    story_id = snapshot.get("moved", {}).get(str(story_id), story_id)
+    return next((s for s in snapshot["stories"] if s.get("id") == story_id), None)
+
+
 def _escape(value) -> str:
     return html.escape(str(value), quote=True)
 

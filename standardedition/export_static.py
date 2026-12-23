@@ -28,7 +28,7 @@ from .edition import Edition, NoEdition
 from .reader import feeds
 from .render import (load_corrections, render_page, render_archived_story,
                      render_archived_edition, render_archive_index, render_offline,
-                     render_service_worker, story_path)
+                     render_service_worker, story_path, story_with_id)
 from .sources import load_sources
 from .topics import TOPICS
 
@@ -100,6 +100,14 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
             written.append(path)
             story_index[str(story["id"])] = story_path(date, story["id"])
             urls.append(base_url + story_path(date, story["id"]))
+        # A published story that was joined into another keeps its address, which shows that story.
+        for old in snapshot.get("moved", {}):
+            story = story_with_id(snapshot, old)
+            path = out / story_path(date, old).lstrip("/") / "index.html"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(render_archived_story(snapshot, story, base_url))
+            written.append(path)
+            story_index[old] = story_path(date, story["id"])
     archive_index = out / "editions" / "index.html"
     archive_index.write_text(render_archive_index(days, base_url, sample))
     (out / "story-index.json").write_text(json.dumps(story_index, sort_keys=True))
