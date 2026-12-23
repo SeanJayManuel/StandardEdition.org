@@ -150,7 +150,7 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 <meta property="og:description" content="{_escape(description)}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{_escape(base_url.rstrip('/'))}/brand/social.png">
-<link rel="icon" href="/brand/favicon.png"><style>{css}
+<link rel="icon" href="/brand/favicon.png?v=2"><style>{css}
 .archive-reading {{ max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }}
 .archive-reading.wide {{ max-width: 1180px; padding-inline: var(--gutter); }}
 .archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; }}
