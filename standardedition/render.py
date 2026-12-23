@@ -187,6 +187,15 @@ def _snapshot_articles(snapshot: dict, story: dict) -> list[dict]:
             if isinstance(a, dict) or a in by_key]
 
 
+def _borrowed_headline(story: dict, sources: dict) -> str:
+    """Whose title a story runs under, when its headline is an outlet's and not AI-generated."""
+    headline = story.get("checks", {}).get("headline", {})
+    if headline.get("from") != "outlet" or not headline.get("sources"):
+        return ""
+    source_id = headline["sources"][0]["source_id"]
+    return f" Headline from {sources.get(source_id, {}).get('name', source_id)}."
+
+
 def _story_body(snapshot: dict, story: dict) -> str:
     date = snapshot["edition"]
     sources = snapshot.get("sources", {})
@@ -197,7 +206,7 @@ def _story_body(snapshot: dict, story: dict) -> str:
     writer = story.get("written_by", "")
     provenance = "Sample summary" if writer == "mock" else "Automated fallback summary" if writer == "fallback" else "AI-generated summary" if writer else "Summary provenance not recorded"
     parts.append('<p class="hint">' + provenance + (f' · {_escape(writer)}' if writer else '') +
-                 '. Read the original reporting below.</p>')
+                 '.' + _escape(_borrowed_headline(story, sources)) + ' Read the original reporting below.</p>')
     parts.append('<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul>')
     if story.get("whats_next"):
         parts.append(f'<p class="next"><b>What’s next:</b> {_escape(story["whats_next"])}</p>')

@@ -1,8 +1,11 @@
 """Published citations survive beyond the research window without JavaScript."""
 import json
+import subprocess
 from html.parser import HTMLParser
 
-from standardedition import render
+import pytest
+
+from standardedition import config, render
 
 
 SNAPSHOT = {
@@ -22,6 +25,34 @@ def test_story_is_readable_and_has_its_own_metadata_without_javascript():
     assert 'property="og:title" content="An old &lt;story&gt;"' in page
     assert "AI-generated" in page and "test-model" in page
     assert "Number presence" in page
+
+
+def provenance_in_the_reader(story, sources):
+    """The line web/evidence.js writes beside a summary."""
+    script = """require(process.argv[1]);
+        const [story, sources] = JSON.parse(process.argv[2]);
+        const el = (tag, props) => props.text;
+        console.log(globalThis.EditionEvidence.create({ sources }, el).provenance(story));"""
+    done = subprocess.run(["node", "-e", script, str(config.ROOT / "web" / "evidence.js"), json.dumps([story, sources])],
+                          capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+@pytest.mark.parametrize("writer, reader_line", [
+    ("test-model", "AI-generated summary. Headline from A & B News. Check the original reporting."),
+    ("fallback", "Automated fallback summary from source material. Headline from A & B News."),
+])
+def test_an_outlets_title_is_credited_to_the_outlet(writer, reader_line):
+    snapshot = json.loads(json.dumps(SNAPSHOT))
+    snapshot["sources"]["old"]["name"] = "A & B News"
+    story = snapshot["stories"][0]
+    story["written_by"] = writer
+    story["checks"]["headline"] = {"from": "outlet", "status": "unchecked", "sources": [{"source_id": "old", "url": "", "quote": ""}]}
+    assert "Headline from A &amp; B News." in render.render_archived_story(snapshot, story, "https://news.example")
+    assert provenance_in_the_reader(story, snapshot["sources"]) == reader_line
+    story["checks"]["headline"]["from"] = "rewrite"
+    assert "Headline from" not in render.render_archived_story(snapshot, story, "https://news.example")
+    assert "Headline from" not in provenance_in_the_reader(story, snapshot["sources"])
 
 
 def test_archive_keeps_historical_sources_and_safe_links():

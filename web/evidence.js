@@ -2,12 +2,18 @@
 (function (root) {
   "use strict";
   root.EditionEvidence = { create: function (D, el, $, plural) {
+  // A story can run under an outlet's own title, which isn't AI-generated, so say whose it is.
+  function borrowedHeadline(s) {
+    var headline = (s.checks || {}).headline || {}, source = (headline.sources || [])[0];
+    if (headline.from !== "outlet" || !source) return "";
+    return " Headline from " + ((D.sources[source.source_id] || {}).name || source.source_id) + ".";
+  }
   function provenance(s) {
     var writer = s.written_by || "";
     var text = !writer ? "Summary provenance was not recorded in this edition."
       : /mock/i.test(writer) ? "Sample summary. Invented demonstration data."
-      : /fallback/i.test(writer) ? "Automated fallback summary from source material."
-      : "AI-generated summary. Check the original reporting.";
+      : /fallback/i.test(writer) ? "Automated fallback summary from source material." + borrowedHeadline(s)
+      : "AI-generated summary." + borrowedHeadline(s) + " Check the original reporting.";
     return el("p", { className: "provenance", text: text });
   }
   function claimEvidence(s) {

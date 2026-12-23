@@ -101,7 +101,7 @@ def test_model_check_can_drop_bullets():
     class FakeWriter:
         checks_facts = True
         def complete(self, system, messages, max_tokens=800):
-            return '[{"n": 1, "supported": true}, {"n": 2, "supported": false, "reason": "not in any article"}]'
+            return '[{"n": 1, "supported": true}, {"n": 2, "supported": false, "reason": "not in any article"}, {"n": 3, "supported": true}]'
     d = check_facts(draft(["Unemployment held at 4.1%.", "Economists expected more."]), ARTS, SOURCES, FakeWriter())
     assert d.bullets == ["Unemployment held at 4.1%."] and d.checks["method"] == "numbers+model"
 

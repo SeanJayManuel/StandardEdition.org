@@ -10,7 +10,9 @@ import pytest
 from standardedition import config
 from standardedition.db import Article
 from standardedition.pipeline import pick_writer
-from standardedition.rewrite import ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, write_story
+from standardedition.rewrite import (
+    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, write_story,
+)
 from standardedition.sources import load_sources
 
 SOURCES = load_sources(config.FIXTURE_SOURCES_PATH)
@@ -35,8 +37,18 @@ class Scripted:
         return reply if isinstance(reply, str) else json.dumps(reply)
 
 
-def write(writer):
-    return write_story(ARTS, SOURCES, BANNED, writer, "STYLE GUIDE")
+# Three outlets, with the best title last and a banned word in the one that would beat it.
+def titled(source_id, title):
+    return Article(source_id, f"https://x/{source_id}", title, ARTS[0].summary, ARTS[0].published_at)
+
+
+PLAIN = titled("national-courier", "Westmark employers add 14,200 jobs, state says")
+MIXED = [titled("heartland-post", "Jobs up 14,200"), titled("capital-wire", f"A {BANNED[0]} 14,200 jobs"), PLAIN]
+PLAIN_SOURCE = {"source_id": "national-courier", "url": PLAIN.url, "quote": PLAIN.title}
+
+
+def write(writer, articles=ARTS):
+    return write_story(articles, SOURCES, BANNED, writer, "STYLE GUIDE")
 
 
 def test_style_guide_and_output_rules_reach_the_writer():
@@ -94,9 +106,107 @@ def test_failed_fact_check_replaces_the_draft_and_says_why():
     assert d.checks["replaced_draft"]["dropped"][0]["text"] == "Wages rose 99%."
 
 
-def test_unsourced_headline_replaces_the_draft():
-    d = write(Scripted(dict(GOOD, headline="Westmark adds 99 jobs")))
-    assert d.written_by == "fallback" and d.checks["replaced_draft"]["reason"] == "headline failed the fact check"
+def verdicts(*supported, reason="the articles say otherwise"):
+    return [{"n": i, "reason": reason, "supported": ok} for i, ok in enumerate(supported, 1)]
+
+
+def checked(*replies):
+    w = Scripted(*replies)
+    w.checks_facts = True
+    return w
+
+
+WRONG = dict(GOOD, headline="Westmark governor adds 14,200 jobs")
+
+
+def test_headline_and_whats_next_are_read_in_the_same_call_as_the_bullets():
+    w = checked(dict(GOOD, whats_next="The next report is due in October."), verdicts(True, True, True))
+    d = write(w)
+    assert len(w.calls) == 2
+    asked = w.calls[1][1][0]["content"]
+    assert "2. What's next: The next report is due in October." in asked and f"3. Headline: {GOOD['headline']}" in asked
+    assert d.headline == GOOD["headline"] and d.whats_next == "The next report is due in October."
+    assert d.checks["headline_ok"] and d.checks["headline"] == {"from": "draft", "status": "model-supported", "sources": []}
+    assert [c["text"] for c in d.checks["claims"]] == [*GOOD["bullets"], d.whats_next]
+    assert d.checks["checked"] == 3 and d.checks["dropped"] == []
+
+
+def test_rejected_headline_is_rewritten_once_and_keeps_the_bullets():
+    w = checked(WRONG, verdicts(True, False, reason="No governor is mentioned"),
+                {"headline": "Westmark employers add 14,200 jobs"},
+                [{"n": 1, "supported": True, "sources": [{"article": 1, "quote": "Westmark added 14,200 jobs."}]}])
+    d = write(w)
+    assert d.headline == "Westmark employers add 14,200 jobs"
+    assert d.bullets == GOOD["bullets"] and d.written_by == "test-model"
+    system, asked = w.calls[2][0], w.calls[2][1][0]["content"]
+    assert system.startswith("STYLE GUIDE")
+    assert WRONG["headline"] in asked and "No governor is mentioned" in asked and GOOD["bullets"][0] in asked
+    assert "1. Headline: Westmark employers add 14,200 jobs" in w.calls[3][1][0]["content"]
+    assert d.checks["dropped"] == [{"text": WRONG["headline"], "reason": "headline: model: No governor is mentioned"}]
+    assert d.checks["headline_ok"] is False and d.checks["checked"] == 3
+    assert d.checks["headline"] == {"from": "rewrite", "status": "model-supported", "sources": [
+        {"source_id": "capital-wire", "url": "https://x/1", "quote": "Westmark added 14,200 jobs."}]}
+
+
+def test_headline_with_an_unsourced_number_is_rewritten_too():
+    w = checked(dict(GOOD, headline="Westmark adds 99 jobs"), verdicts(True),
+                {"headline": GOOD["headline"]}, verdicts(True))
+    d = write(w)
+    assert d.headline == GOOD["headline"] and d.written_by == "test-model"
+    assert "Headline:" not in w.calls[1][1][0]["content"]  # already failed, so the model isn't asked
+    assert d.checks["dropped"] == [{"text": "Westmark adds 99 jobs", "reason": "headline: numbers not in sources: 99"}]
+
+
+@pytest.mark.parametrize("second, replies, problem", [
+    ("Westmark mayor adds 14,200 jobs", [verdicts(False)], "model: the articles say otherwise"),
+    ("Westmark adds 98 jobs", [], "numbers not in sources: 98"),
+    (f"Westmark adds 14,200 {BANNED[0]} jobs", [], f"words the style guide bans: {BANNED[0]}"),
+    (WRONG["headline"], [], "same as the rejected one"),
+    ("Westmark Governor adds 14,200 jobs.", [], "same as the rejected one"),
+    ("Westmark employers add 14,200 jobs", [TimeoutError()], "model check failed (TimeoutError)"),
+])
+def test_headline_that_fails_twice_becomes_an_outlets_title(second, replies, problem):
+    w = checked(WRONG, verdicts(True, False), {"headline": second}, *replies)
+    d = write(w, MIXED)
+    assert w.replies == [] and d.headline == PLAIN.title
+    assert d.bullets == GOOD["bullets"] and d.written_by == "test-model"
+    assert [x["text"] for x in d.checks["dropped"]] == [WRONG["headline"], second]
+    assert d.checks["dropped"][1]["reason"] == "headline, second try: " + problem
+    assert d.checks["headline"] == {"from": "outlet", "status": "unchecked", "note": problem, "sources": [PLAIN_SOURCE]}
+
+
+@pytest.mark.parametrize("reply", [TimeoutError(), FailedReply("refusal", retry=False), "no json", {"headline": None}])
+def test_rewrite_that_never_arrives_uses_an_outlets_title(reply):
+    d = write(checked(WRONG, verdicts(True, False), reply), MIXED)
+    assert d.headline == PLAIN.title and d.bullets == GOOD["bullets"]
+    assert d.checks["headline"]["note"].startswith("rewrite failed (") and len(d.checks["dropped"]) == 1
+
+
+def test_fallback_story_records_whose_title_it_uses():
+    d = write(None, MIXED)
+    assert d.written_by == "fallback" and d.headline == PLAIN.title
+    assert d.checks["headline"] == {"from": "outlet", "status": "numbers-only", "sources": [PLAIN_SOURCE]}
+
+
+def test_the_model_writes_its_reason_before_its_verdict():
+    assert VERIFY_PROMPT.index('"reason"') < VERIFY_PROMPT.index('"supported"')
+
+
+def test_rejected_whats_next_is_dropped_and_logged():
+    d = write(checked(dict(GOOD, whats_next="Lawmakers vote on Friday."), verdicts(True, False, True)))
+    assert d.whats_next is None and d.headline == GOOD["headline"] and d.bullets == GOOD["bullets"]
+    assert d.checks["dropped"] == [{"text": "Lawmakers vote on Friday.",
+                                    "reason": "what's next: model: the articles say otherwise"}]
+
+
+@pytest.mark.parametrize("reply", [TimeoutError(), "not json", verdicts(True)])  # the last one skips the headline
+def test_failed_model_check_publishes_the_draft_and_says_so(reply):
+    w = checked(dict(GOOD, whats_next="The next report is due in October."), reply)
+    d = write(w)
+    assert len(w.calls) == 2 and d.written_by == "test-model"
+    assert (d.headline, d.bullets, d.whats_next) == (GOOD["headline"], GOOD["bullets"], "The next report is due in October.")
+    assert "model check failed" in d.checks["method"] and d.checks["headline"]["status"] == "unchecked"
+    assert [c["status"] for c in d.checks["claims"]] == ["unchecked", "unchecked"]
 
 
 class FakeClaude:
@@ -119,7 +229,7 @@ def claude(*replies):
     return ClaudeWriter("claude-test", client=client), client
 
 
-SUPPORTED = '[{"n": 1, "supported": true}]'
+SUPPORTED = '[{"n": 1, "supported": true}, {"n": 2, "supported": true}]'  # the bullet and the headline
 
 
 def test_claude_writer_only_returns_text():
