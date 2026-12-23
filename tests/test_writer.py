@@ -10,7 +10,9 @@ import pytest
 from standardedition import config
 from standardedition.db import Article
 from standardedition.pipeline import pick_writer
-from standardedition.rewrite import ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, write_story
+from standardedition.rewrite import (
+    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, write_story,
+)
 from standardedition.sources import load_sources
 
 SOURCES = load_sources(config.FIXTURE_SOURCES_PATH)
@@ -35,8 +37,18 @@ class Scripted:
         return reply if isinstance(reply, str) else json.dumps(reply)
 
 
-def write(writer):
-    return write_story(ARTS, SOURCES, BANNED, writer, "STYLE GUIDE")
+# Three outlets, with the best title last and a banned word in the one that would beat it.
+def titled(source_id, title):
+    return Article(source_id, f"https://x/{source_id}", title, ARTS[0].summary, ARTS[0].published_at)
+
+
+PLAIN = titled("national-courier", "Westmark employers add 14,200 jobs, state says")
+MIXED = [titled("heartland-post", "Jobs up 14,200"), titled("capital-wire", f"A {BANNED[0]} 14,200 jobs"), PLAIN]
+PLAIN_SOURCE = {"source_id": "national-courier", "url": PLAIN.url, "quote": PLAIN.title}
+
+
+def write(writer, articles=ARTS):
+    return write_story(articles, SOURCES, BANNED, writer, "STYLE GUIDE")
 
 
 def test_style_guide_and_output_rules_reach_the_writer():
@@ -150,24 +162,34 @@ def test_headline_with_an_unsourced_number_is_rewritten_too():
     ("Westmark adds 98 jobs", [], "numbers not in sources: 98"),
     (f"Westmark adds 14,200 {BANNED[0]} jobs", [], f"words the style guide bans: {BANNED[0]}"),
     (WRONG["headline"], [], "same as the rejected one"),
+    ("Westmark Governor adds 14,200 jobs.", [], "same as the rejected one"),
     ("Westmark employers add 14,200 jobs", [TimeoutError()], "model check failed (TimeoutError)"),
 ])
 def test_headline_that_fails_twice_becomes_an_outlets_title(second, replies, problem):
     w = checked(WRONG, verdicts(True, False), {"headline": second}, *replies)
-    d = write(w)
-    assert w.replies == [] and d.headline == ARTS[0].title
+    d = write(w, MIXED)
+    assert w.replies == [] and d.headline == PLAIN.title
     assert d.bullets == GOOD["bullets"] and d.written_by == "test-model"
     assert [x["text"] for x in d.checks["dropped"]] == [WRONG["headline"], second]
     assert d.checks["dropped"][1]["reason"] == "headline, second try: " + problem
-    assert d.checks["headline"] == {"from": "outlet", "status": "unchecked", "note": problem, "sources": [
-        {"source_id": "capital-wire", "url": "https://x/1", "quote": ARTS[0].title}]}
+    assert d.checks["headline"] == {"from": "outlet", "status": "unchecked", "note": problem, "sources": [PLAIN_SOURCE]}
 
 
 @pytest.mark.parametrize("reply", [TimeoutError(), FailedReply("refusal", retry=False), "no json", {"headline": None}])
 def test_rewrite_that_never_arrives_uses_an_outlets_title(reply):
-    d = write(checked(WRONG, verdicts(True, False), reply))
-    assert d.headline == ARTS[0].title and d.bullets == GOOD["bullets"]
+    d = write(checked(WRONG, verdicts(True, False), reply), MIXED)
+    assert d.headline == PLAIN.title and d.bullets == GOOD["bullets"]
     assert d.checks["headline"]["note"].startswith("rewrite failed (") and len(d.checks["dropped"]) == 1
+
+
+def test_fallback_story_records_whose_title_it_uses():
+    d = write(None, MIXED)
+    assert d.written_by == "fallback" and d.headline == PLAIN.title
+    assert d.checks["headline"] == {"from": "outlet", "status": "numbers-only", "sources": [PLAIN_SOURCE]}
+
+
+def test_the_model_writes_its_reason_before_its_verdict():
+    assert VERIFY_PROMPT.index('"reason"') < VERIFY_PROMPT.index('"supported"')
 
 
 def test_rejected_whats_next_is_dropped_and_logged():

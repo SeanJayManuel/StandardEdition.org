@@ -529,9 +529,20 @@ def check_facts(draft: Draft, articles: list[Article], sources: dict[str, Source
                     "headline_ok": headline is not None,
                     "claims": [claim for kind, claim in claims if kind != HEADLINE]}
     if headline:
-        origin = "outlet" if draft.written_by == "fallback" else "draft"
-        draft.checks["headline"] = {"from": origin, "status": headline["status"], "sources": headline["sources"]}
+        draft.checks["headline"] = {"from": "draft", "status": headline["status"], "sources": headline["sources"]}
+        if draft.written_by == "fallback":  # the no-model writer always uses an outlet's title
+            article = next(a for a in articles if a.title == draft.headline)
+            draft.checks["headline"] |= {"from": "outlet", "sources": [_title_source(article)]}
     return draft
+
+
+def _title_source(article: Article) -> dict:
+    """Whose title a story runs under. The reader names this outlet beside the summary."""
+    return {"source_id": article.source_id, "url": article.url, "quote": article.title}
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", text.lower())
 
 
 HEADLINE_PROMPT = """
@@ -555,7 +566,7 @@ def _ask_for_headline(draft: Draft, why: str, articles, sources, writer, style_g
 
 def _check_headline(headline: str, rejected: str, articles, sources, banned, writer) -> tuple[str, dict]:
     """Why a rewritten headline can't be used, or "" with the record of its check."""
-    if headline.lower() == rejected.lower():  # asking again about the same words could just get lucky
+    if _words(headline) == _words(rejected):  # asking again about the same words could just get lucky
         return "same as the rejected one", {}
     bad = unsupported_numbers(headline, " ".join(a.title + " " + a.summary for a in articles))
     if bad:
@@ -593,8 +604,8 @@ def replace_headline(draft: Draft, articles, sources, banned, writer, style_guid
         checks["dropped"].append({"text": headline, "reason": "headline, second try: " + problem})
     article = plainest_title(articles, sources, banned)
     draft.headline = article.title
-    checks["headline"] = {"from": "outlet", "status": "unchecked", "note": problem, "sources": [
-        {"source_id": article.source_id, "url": article.url, "quote": article.title}]}
+    checks["headline"] = {"from": "outlet", "status": "unchecked", "note": problem,
+                          "sources": [_title_source(article)]}
     return draft
 
 

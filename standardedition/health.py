@@ -28,6 +28,10 @@ def problems(edition: dict) -> list[str]:
     fallback = [s["headline"] for s in stories if s.get("written_by") == "fallback"]
     if fallback:
         found.append(f"{len(fallback)} of {len(stories)} stories were written by the fallback writer, not a model.")
+    borrowed = [s for s in stories if s.get("written_by") != "fallback"
+                and ((s.get("checks") or {}).get("headline") or {}).get("from") == "outlet"]
+    if borrowed:
+        found.append(f"{len(borrowed)} of {len(stories)} stories use an outlet's title, because their own headline failed the fact check twice.")
     return found
 
 
