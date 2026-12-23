@@ -481,9 +481,18 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .row-story:has(.plate) { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: start; }
 .row-story .coverage { margin-top: 12px; }
 /* Rows side by side share a headline row, so their scales line up. */
-@supports (grid-template-rows: subgrid) {
+@supports (grid-template-rows: subgrid) and selector(:has(a)) {
   .also-grid .row-story:has(.plate), .also-grid .row-story:has(.plate) .row-text { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
   .also-grid .row-story .plate { grid-row: span 2; }
+}
+/* Too narrow for the labels beside the picture: on a phone the scale runs full width below it. */
+@media (max-width: 600px) {
+  .also-grid .row-story:has(.plate) .row-text { display: contents; }
+  .also-grid .row-story:has(.plate) .plate { grid-row: auto; }
+  .also-grid .row-story:has(.plate) .row-text > div { grid-column: 1 / -1; }
+}
+@media (min-width: 881px) and (max-width: 1039px) {
+  .also-grid .row-story:has(.plate) { grid-template-columns: 96px minmax(0, 1fr); }
 }
 .headline a { text-decoration: none; }
 .headline a:hover { text-decoration: underline; }
@@ -513,7 +522,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 :is(.below, .blind-day) .quick li > div { display: contents; }
 :is(.below, .blind-day) .quick li > div > span { grid-column: 1 / -1; }
 /* Cards side by side share their rows, so scales line up however long the headlines are. */
-@supports (grid-template-rows: subgrid) {
+@supports (grid-template-rows: subgrid) and selector(:has(a)) {
   :is(.below, .blind-day) .quick li { grid-row: span 2; grid-template-rows: subgrid; }
   :is(.below, .blind-day) .quick li:has(.plate) { grid-row: span 3; }
 }
