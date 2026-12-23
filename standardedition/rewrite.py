@@ -14,10 +14,14 @@ Every result goes through the linter. A model draft that fails is retried once
 with the violations named; if it still fails, the fallback is used.
 
 Then every draft is fact-checked against its sources (`check_facts`):
-  - numbers: every number in a bullet must appear in the sources
-  - model (with a writer that `checks_facts`): a second call confirms each bullet is supported
-Unsupported bullets are dropped and logged in `Draft.checks`, which is
-published with the edition.
+  - numbers: every number in a bullet, the headline or "what's next" must appear
+    in the sources
+  - model (with a writer that `checks_facts`): a second call confirms each of
+    them is supported
+Unsupported bullets and "what's next" lines are dropped. An unsupported headline
+is written again once and checked again (`replace_headline`); if that fails too,
+the story runs under an outlet's title. All of it is logged in `Draft.checks`,
+which is published with the edition.
 """
 
 from __future__ import annotations
@@ -93,7 +97,7 @@ Return ONLY a JSON object, no prose, with these keys:
 """ + "".join(f"                {k}: {v}\n" for k, v in TOPIC_DESCRIPTIONS.items())
 
 
-def build_prompt(articles: list[Article], sources: dict[str, Source]) -> str:
+def list_articles(articles: list[Article], sources: dict[str, Source]) -> str:
     parts = ["Here are news articles about the same event, from outlets across the political spectrum.\n"]
     copies = reposts(articles)
 
@@ -106,11 +110,14 @@ def build_prompt(articles: list[Article], sources: dict[str, Source]) -> str:
         lean = f", {src.lean}" if src and src.type != "primary" else ""
         same = f" (repeats the {name(copies[a.url])} report)" if a.url in copies else ""
         parts.append(f"[{i}] {name(a)}{lean}{same}\nTitle: {a.title}\nSummary: {a.summary}\n")
-    parts.append(
-        "Write one Standard Edition story from these articles, following the style guide exactly. "
+    return "\n".join(parts)
+
+
+def build_prompt(articles: list[Article], sources: dict[str, Source]) -> str:
+    return list_articles(articles, sources) + (
+        "\nWrite one Standard Edition story from these articles, following the style guide exactly. "
         "Use only facts found in the articles. Do not copy the outlets' wording."
     )
-    return "\n".join(parts)
 
 
 def _parse(text: str) -> dict:
@@ -134,7 +141,7 @@ def _parse(text: str) -> dict:
 # ---------------------------------------------------------------- writers
 #
 # A writer only turns a prompt into text. It has a `model` name, says whether
-# it `checks_facts` (a second read of each bullet), and has `complete`. The
+# it `checks_facts` (a second read of the finished story), and has `complete`. The
 # rules for using that text, like parsing, retries and linting, are in
 # draft_from_writer and apply to every writer.
 #
@@ -267,18 +274,18 @@ def draft_from_writer(writer, style_guide: str, articles: list[Article], sources
     return None
 
 
-def _verify_with_model(writer, bullets, articles, sources) -> dict[int, dict]:
-    listing = "\n".join(f"{i}. {b}" for i, b in enumerate(bullets, 1))
-    content = build_prompt(articles, sources).rsplit("\n", 1)[0] + "\n\nStatements:\n" + listing
+def _verify_with_model(writer, statements, articles, sources) -> dict[int, dict]:
+    listing = "\n".join(f"{i}. {s}" for i, s in enumerate(statements, 1))
+    content = list_articles(articles, sources) + "\n\nStatements:\n" + listing
     text = writer.complete(VERIFY_PROMPT, [{"role": "user", "content": content}])
     start, end = text.find("["), text.rfind("]")
     items = json.loads(text[start : end + 1])
-    if not isinstance(items, list) or len(items) != len(bullets):
+    if not isinstance(items, list) or len(items) != len(statements):
         raise ValueError("verification must include every statement exactly once")
     verdicts = {}
     for item in items:
         if (not isinstance(item, dict) or type(item.get("n")) is not int
-                or not 1 <= item["n"] <= len(bullets) or item["n"] in verdicts
+                or not 1 <= item["n"] <= len(statements) or item["n"] in verdicts
                 or type(item.get("supported")) is not bool):
             raise ValueError("invalid verification verdict")
         # Citation text must occur verbatim in a supplied source. A model's
@@ -317,7 +324,8 @@ def first_sentence(text: str) -> str:
     return text
 
 
-def fallback(articles: list[Article], sources: dict[str, Source], banned: list[str]) -> Draft:
+def by_neutrality(articles: list[Article], sources: dict[str, Source]) -> list[Article]:
+    """Wire and center outlets first."""
     def rank(a: Article):
         s = sources.get(a.source_id)
         return (
@@ -326,9 +334,18 @@ def fallback(articles: list[Article], sources: dict[str, Source], banned: list[s
             len(a.title),
         )
 
-    ordered = sorted(articles, key=rank)
-    clean_titles = [a.title for a in ordered if not lint(a.title, banned)]
-    headline = clean_titles[0] if clean_titles else ordered[0].title
+    return sorted(articles, key=rank)
+
+
+def plainest_title(articles: list[Article], sources: dict[str, Source], banned: list[str]) -> Article:
+    """The article whose title can stand as the headline when no written one can."""
+    ordered = by_neutrality(articles, sources)
+    return next((a for a in ordered if not lint(a.title, banned)), ordered[0])
+
+
+def fallback(articles: list[Article], sources: dict[str, Source], banned: list[str]) -> Draft:
+    ordered = by_neutrality(articles, sources)
+    headline = plainest_title(articles, sources, banned).title
 
     bullets, seen = [], set()
     for a in ordered:
@@ -404,7 +421,22 @@ For each statement, decide if the articles support it. A statement is supported 
 every fact in it appears in at least one article; attributed claims ("X said") are
 supported if the article reports that X said it.
 
-Return ONLY a JSON array, one object per statement: {"n": <number>, "supported": true|false, "reason": "<short>", "sources": [{"article": <article number>, "quote": "<verbatim supporting excerpt>"}]}.
+A statement that starts with "What's next:" names a coming event. Judge the sentence after
+the label.
+
+A statement that starts with "Headline:" is the story's headline. Headlines compress, so
+judge what a reader would take from it, not what it leaves out. Missing details, names or
+attribution, a general word for a specific one, and the present tense for a past event are
+all fine. A headline is unsupported only if it tells the reader something the articles don't
+say: the wrong role for a person, the wrong person or group acting, the wrong status (a plan
+or proposal as done, a future or former office as current), or a stronger claim than the
+articles make. A title says the person held that office when the news happened, even if it's
+only there to name them. If they hadn't started yet or had already left, the headline is
+unsupported, however small the slip looks. Someone whose leaving is the news keeps the title.
+To judge a headline, first write down as its reason who the articles say acted, what office
+they held at the time, what they did, and whether it has happened yet. Then compare.
+
+Return ONLY a JSON array, one object per statement: {"n": <number>, "reason": "<short>", "supported": true|false, "sources": [{"article": <article number>, "quote": "<verbatim supporting excerpt>"}]}.
 For supported statements, cite the article numbers above and exact excerpts supporting the statement.
 Do not invent excerpts. Use an empty sources array when unsupported.
 """
@@ -441,53 +473,128 @@ def _check_sides(draft: Draft, articles: list[Article], sources: dict[str, Sourc
     return kept if len(kept) > 1 else {}
 
 
+# What a statement is called in its reason and in the model check. Bullets need no name.
+WHATS_NEXT, HEADLINE = "What's next", "Headline"
+
+
+def _named(kind: str, text: str) -> str:
+    return f"{kind}: {text}" if kind else text
+
+
 def check_facts(draft: Draft, articles: list[Article], sources: dict[str, Source], writer=None) -> Draft:
     source_text = " ".join(a.title + " " + a.summary for a in articles)
     dropped = []
-    kept = []
-    for b in draft.bullets:
-        bad = unsupported_numbers(b, source_text)
-        if bad:
-            dropped.append({"text": b, "reason": "numbers not in sources: " + ", ".join(sorted(bad))})
-        else:
-            kept.append(b)
-    method = "numbers"
-    claims = [{"text": b, "status": "numbers-only", "sources": []} for b in kept]
 
-    if writer is not None and writer.checks_facts and kept:
+    def drop(kind: str, text: str, reason: str) -> None:
+        dropped.append({"text": text, "reason": _named(kind.lower(), reason)})
+
+    stated = [("", b) for b in draft.bullets]
+    if draft.whats_next:
+        stated.append((WHATS_NEXT, draft.whats_next))
+    stated.append((HEADLINE, draft.headline))
+    kept = []
+    for kind, text in stated:
+        bad = unsupported_numbers(text, source_text)
+        if bad:
+            drop(kind, text, "numbers not in sources: " + ", ".join(sorted(bad)))
+        else:
+            kept.append((kind, text))
+    method = "numbers"
+    claims = [(kind, {"text": text, "status": "numbers-only", "sources": []}) for kind, text in kept]
+
+    # A story with no bullets left is thrown away, so there is nothing to ask about.
+    if writer is not None and writer.checks_facts and any(not kind for kind, _ in kept):
         try:
-            verdicts = _verify_with_model(writer, kept, articles, sources)
-            method = "numbers+model"
-            still = []
-            claims = []
-            for i, b in enumerate(kept, 1):
-                v = verdicts[i]
-                if v["supported"]:
-                    still.append(b)
-                    claims.append({"text": b, "status": "model-supported", "sources": v["evidence"]})
-                else:
-                    dropped.append({"text": b, "reason": "model: " + str(v.get("reason", "not supported"))})
-            kept = still
+            verdicts = _verify_with_model(writer, [_named(kind, text) for kind, text in kept], articles, sources)
         except Exception as exc:  # a failed check never blocks the edition; it is logged
             method = f"numbers (model check failed: {exc.__class__.__name__})"
-            claims = [{"text": b, "status": "unchecked", "sources": []} for b in kept]
+            claims = [(kind, {**claim, "status": "unchecked"}) for kind, claim in claims]
+        else:
+            method = "numbers+model"
+            claims = []
+            for i, (kind, text) in enumerate(kept, 1):
+                v = verdicts[i]
+                if v["supported"]:
+                    claims.append((kind, {"text": text, "status": "model-supported", "sources": v["evidence"]}))
+                else:
+                    drop(kind, text, "model: " + str(v.get("reason", "not supported")))
 
-    whats_next = draft.whats_next
-    if whats_next and unsupported_numbers(whats_next, source_text):
-        dropped.append({"text": whats_next, "reason": "what's next: numbers not in sources"})
-        whats_next = None
+    draft.sides = _check_sides(draft, articles, sources, writer, dropped)
+    draft.bullets = [claim["text"] for kind, claim in claims if not kind]
+    draft.whats_next = next((claim["text"] for kind, claim in claims if kind == WHATS_NEXT), None)
+    headline = next((claim for kind, claim in claims if kind == HEADLINE), None)
+    side_lines = sum(len(lines) for lines in draft.sides.values())
+    draft.checks = {"method": method, "checked": len(claims) + side_lines + len(dropped), "dropped": dropped,
+                    # Whether the headline passed as first written. `headline` is about the one published.
+                    "headline_ok": headline is not None,
+                    "claims": [claim for kind, claim in claims if kind != HEADLINE]}
+    if headline:
+        origin = "outlet" if draft.written_by == "fallback" else "draft"
+        draft.checks["headline"] = {"from": origin, "status": headline["status"], "sources": headline["sources"]}
+    return draft
 
-    headline_ok = not unsupported_numbers(draft.headline, source_text)
-    if not headline_ok:
-        dropped.append({"text": draft.headline, "reason": "headline: numbers not in sources"})
 
-    sides = _check_sides(draft, articles, sources, writer, dropped)
-    draft.bullets = kept
-    draft.whats_next = whats_next
-    draft.sides = sides
-    side_lines = sum(len(lines) for lines in sides.values())
-    draft.checks = {"method": method, "checked": len(kept) + side_lines + len(dropped), "dropped": dropped,
-                    "headline_ok": headline_ok, "claims": claims}
+HEADLINE_PROMPT = """
+Write only a headline, for a story whose other sentences are already written.
+Return ONLY a JSON object, no prose: {"headline": string, under 12 words}
+"""
+
+
+def _ask_for_headline(draft: Draft, why: str, articles, sources, writer, style_guide) -> str:
+    """One new headline from the writer, which is told what was wrong with the last one."""
+    content = (list_articles(articles, sources) + "\n\nThe story:\n" + "\n".join(f"- {b}" for b in draft.bullets)
+               + f"\n\nThis headline failed the fact check: {draft.headline}\n"
+               + f"Why: {why}\n"
+               + "Write a new headline that fixes this, using only facts found in the articles.")
+    text = writer.complete(style_guide + "\n\n" + HEADLINE_PROMPT, [{"role": "user", "content": content}])
+    headline = json.loads(text[text.find("{") : text.rfind("}") + 1])["headline"]
+    if not isinstance(headline, str) or not headline.strip():
+        raise ValueError("no headline in model output")
+    return headline.strip()
+
+
+def _check_headline(headline: str, rejected: str, articles, sources, banned, writer) -> tuple[str, dict]:
+    """Why a rewritten headline can't be used, or "" with the record of its check."""
+    if headline.lower() == rejected.lower():  # asking again about the same words could just get lucky
+        return "same as the rejected one", {}
+    bad = unsupported_numbers(headline, " ".join(a.title + " " + a.summary for a in articles))
+    if bad:
+        return "numbers not in sources: " + ", ".join(sorted(bad)), {}
+    words = lint(headline, banned)
+    if words:
+        return "words the style guide bans: " + ", ".join(words), {}
+    if not writer.checks_facts:
+        return "", {"status": "numbers-only", "sources": []}
+    try:
+        verdict = _verify_with_model(writer, [_named(HEADLINE, headline)], articles, sources)[1]
+    except Exception as exc:  # the first one was wrong, so an unchecked second one isn't published
+        return f"model check failed ({exc.__class__.__name__})", {}
+    if not verdict["supported"]:
+        return "model: " + str(verdict.get("reason", "not supported")), {}
+    return "", {"status": "model-supported", "sources": verdict["evidence"]}
+
+
+def replace_headline(draft: Draft, articles, sources, banned, writer, style_guide) -> Draft:
+    """Give a story whose headline failed the fact check a new one, and keep its checked
+    bullets. The writer gets one try. After that the story runs under an outlet's title."""
+    rejected, checks = draft.headline, draft.checks
+    why = next(d["reason"] for d in checks["dropped"] if d["text"] == rejected and d["reason"].startswith("headline"))
+    try:
+        headline = _ask_for_headline(draft, why, articles, sources, writer, style_guide)
+    except Exception as exc:  # there is no second headline to log as removed, only this note
+        problem = f"rewrite failed ({exc.__class__.__name__})"
+    else:
+        checks["checked"] += 1
+        problem, record = _check_headline(headline, rejected, articles, sources, banned, writer)
+        if not problem:
+            draft.headline = headline
+            checks["headline"] = {"from": "rewrite", **record}
+            return draft
+        checks["dropped"].append({"text": headline, "reason": "headline, second try: " + problem})
+    article = plainest_title(articles, sources, banned)
+    draft.headline = article.title
+    checks["headline"] = {"from": "outlet", "status": "unchecked", "note": problem, "sources": [
+        {"source_id": article.source_id, "url": article.url, "quote": article.title}]}
     return draft
 
 
@@ -500,10 +607,12 @@ def write_story(articles, sources, banned, writer=None, style_guide="") -> Draft
             draft = None
         if draft is not None:
             draft = check_facts(draft, articles, sources, writer)
-            if draft.bullets and draft.checks["headline_ok"]:
+            if draft.bullets and not draft.checks["headline_ok"]:
+                return replace_headline(draft, articles, sources, banned, writer, style_guide)
+            if draft.bullets:
                 return draft
-            reason = "every bullet failed the fact check" if not draft.bullets else "headline failed the fact check"
             fb = check_facts(fallback(articles, sources, banned), articles, sources)
-            fb.checks["replaced_draft"] = {"reason": reason, "dropped": draft.checks["dropped"]}
+            fb.checks["replaced_draft"] = {"reason": "every bullet failed the fact check",
+                                           "dropped": draft.checks["dropped"]}
             return fb
     return check_facts(fallback(articles, sources, banned), articles, sources)

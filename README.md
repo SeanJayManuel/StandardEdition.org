@@ -339,10 +339,13 @@ which the export writes next to the page.
   says so with the day it was checked. A story says when its outlets share an
   owner. Ownership never changes a lean label or a score (see
   [labeling](docs/labeling.md#who-owns-each-outlet)).
-- **Fact check.** Every bullet is checked against its sources before
-  publishing: numbers must appear in the sources, and with an API key a second
-  model call confirms each bullet. Removed bullets are logged with the reason
-  and shown under the story.
+- **Fact check.** The headline, every bullet and "what's next" are checked
+  against the sources before publishing: numbers must appear in the sources,
+  and with a model a second call checks that each one is supported. A bullet or
+  "what's next" that fails is removed. A headline that fails is written again
+  once and checked again, and if that fails too, the story runs under an
+  outlet's title. Everything rejected is logged with the reason and shown under
+  the story.
 - **Edition files.** Each run writes `archive/YYYY-MM-DD.json`: every article
   read, how they were grouped, every score, the fact-check log, the rubric
   version, hashes of the editorial files, and when the stories last changed

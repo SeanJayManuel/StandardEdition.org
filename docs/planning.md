@@ -82,7 +82,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 ### L5. Real editions, read by a person 🟡 M
 
 - **Built:** the writer, retries, linter and fact check. The first live edition (2026-11-13) had 22 stories, all written and checked by Claude Haiku 5.5, for about $0.04.
-- **Second edition (2026-12-22):** 37 stories from 24 outlets, none by the fallback writer, for about $0.06 (118,674 tokens in and 86,875 out). One headline was wrong: it called a senator the chair when the articles said incoming chair. Only numbers are checked in headlines.
+- **Second edition (2026-12-22):** 37 stories from 24 outlets, none by the fallback writer, for about $0.06 (118,674 tokens in and 86,875 out). One headline was wrong: it called a senator the chair when the articles said incoming chair. Only numbers were checked in headlines then. Since then the headline and "what's next" get the same second read as the bullets, and a headline that fails is written again.
 - **Gaps:** two editions aren't a pattern. Still unknown: whether 8,000 tokens is always enough (raised from 2,000 on 2026-11-13, because adaptive thinking counts toward the limit), how often the fallback writer is used, how many bullets the fact check wrongly removes.
 - **Needs a person:** read each full edition against its sources, and judge it.
 - **Done when:** five editions in a row are good enough to publish unedited, and cost per edition is in the ledger.

@@ -13,8 +13,10 @@ from standardedition.sources import Source
 SOURCES = {'wire': Source('wire', 'Wire', '', 'center', 'wire'),
            'gov': Source('gov', 'Congress', '', 'unrated', 'primary', role='record')}
 
-@pytest.mark.parametrize('reply', [[], [{'n': 1}], [{'n': 1, 'supported': 'false'}],
-    [{'n': 1, 'supported': True}, {'n': 1, 'supported': False}], [{'n': 2, 'supported': True}]])
+HEADLINE_OK = {'n': 2, 'supported': True}  # the headline comes after the one bullet
+
+@pytest.mark.parametrize('reply', [[], [HEADLINE_OK], [{'n': 1}, HEADLINE_OK], [{'n': 1, 'supported': 'false'}, HEADLINE_OK],
+    [{'n': 1, 'supported': True}, {'n': 1, 'supported': False}], [{'n': 3, 'supported': True}, HEADLINE_OK]])
 def test_invalid_verdicts_never_count_as_verified(reply):
     class Writer:
         checks_facts = True
@@ -74,7 +76,7 @@ def test_citations_must_quote_a_supplied_article_verbatim():
             return json.dumps([{'n': 1, 'supported': True, 'sources': [
                 {'article': 1, 'quote': 'The bill passed.'},
                 {'article': 2, 'quote': 'The bill passed.'},
-                {'article': 1, 'quote': 'The governor signed it.'}]}])
+                {'article': 1, 'quote': 'The governor signed it.'}]}, HEADLINE_OK])
     a = db.Article('wire', 'https://example.org/news', 'The bill passed.', '', '2026-11-01T12:00:00+00:00')
     d = Draft('A statement', ['The bill passed.'], None, 'government', 'us', 'test')
     result = check_facts(d, [a], SOURCES, Writer())

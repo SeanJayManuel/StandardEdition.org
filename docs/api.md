@@ -70,7 +70,7 @@ An edition file is the full public record of one day:
 - `editorial.grouping`: how articles were grouped, as `method`, `model` and `threshold`. Editions from before this field don't have it.
 - `left_out`: what the rules kept out of the edition. `left_out.sports` has the `rule` in force and `groups`, each with its `titles`, `articles`, the links `from_sports_sections` and the `score` it would have had. Editions from before this rule don't have it.
 - `markets`: market closes from FRED, the St. Louis Fed's data service. Only public-domain series
-- `stories`: each story, with `headline`, `bullets`, `whats_next`, `topic`, `region`, `day`, `thread_id`, `checks` (the fact-check log), `score`, and `articles`, a list of links into the `articles` list
+- `stories`: each story, with `headline`, `bullets`, `whats_next`, `topic`, `region`, `day`, `thread_id`, `checks` (the fact-check log, with every statement and headline that was rejected), `score`, and `articles`, a list of links into the `articles` list
 
 Older editions may have an earlier `format`. The current one is in `index.json` as `edition_format`.
 
