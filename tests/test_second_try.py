@@ -1,6 +1,7 @@
 """A source that fails for a passing reason is tried once more, after the others.
 One bad minute at one outlet shouldn't leave its side of the day unknown."""
 
+import http.client
 import json
 import ssl
 import threading
@@ -82,7 +83,7 @@ def test_a_source_that_fails_then_works_is_read_after_the_others(site, waits, ca
     articles, health = fetch_all(feeds(url, "a", "b"))
     assert paths(asked) == ["/robots.txt", "/a", "/b", "/a"]
     assert {agent for _, agent in asked} == {ingest.USER_AGENT}
-    assert waits == [ingest.RETRY_PAUSE]
+    assert waits == [10]
     assert [(h.source_id, h.ok, h.items, h.error) for h in health] == [("a", True, 1, None), ("b", True, 1, None)]
     assert [a.source_id for a in articles] == ["a", "b"]  # in the usual order
     assert "read on the second try: a" in capsys.readouterr().out
@@ -109,7 +110,7 @@ def test_a_feed_that_hangs_is_given_up_on_and_tried_once_more(site, waits, monke
     ({"/a": [(404, ERROR_PAGE), RSS]}, "404"),
     ({"/a": [(302, "", ("Location", "/moved")), RSS], "/moved": [(403, ERROR_PAGE), RSS]}, "403"),
     ({"/robots.txt": [(200, "User-agent: *\nDisallow: /"), OPEN], "/a": [RSS]}, "asks bots not to read"),
-    ({"/a": [(429, "", ("Retry-After", "3600")), RSS]}, "429"),
+    ({"/a": [(429, "", ("Retry-After", "31")), RSS]}, "429"),
     ({"/a": [(503, "", ("Retry-After", "Wed, 23 Dec 2026 07:28:00 GMT")), RSS]}, "503"),
 ])
 def test_a_refusal_is_not_tried_again(site, waits, pages, error):
@@ -144,14 +145,11 @@ def test_a_second_try_still_obeys_robots(site, waits):
     assert "asks bots not to read" in health[0].error and paths(asked) == ["/robots.txt"] * 2
 
 
-def test_second_tries_stop_when_time_is_up(site, waits, monkeypatch, capsys):
-    clock = iter([0, 0, ingest.RETRY_BUDGET])  # the start, then before each try
-    monkeypatch.setattr(ingest.time, "monotonic", lambda: next(clock))
-    monkeypatch.setitem(ingest.FETCHERS, "federal_register", lambda src, since: json.loads("<html>"))
-    sources = {n: Source(id=n, name=n, url="x", lean=None, type="primary", fetcher="federal_register") for n in ("a", "b")}
-    _, health = fetch_all(sources)
-    assert not any(h.ok for h in health)
-    assert "out of time to try again: b" in capsys.readouterr().out
+def test_every_failed_source_gets_its_second_try(site, waits):
+    names = [f"s{n}" for n in range(12)]
+    url, _ = site({f"/{n}": [MALFORMED, RSS] for n in names})
+    _, health = fetch_all(feeds(url, *names))
+    assert all(h.ok for h in health) and waits == [10]
 
 
 def test_an_official_feed_that_answers_with_an_error_is_not_a_quiet_day(site, waits):
@@ -165,6 +163,9 @@ def test_an_official_feed_that_answers_with_an_error_is_not_a_quiet_day(site, wa
     (urllib.error.URLError(ssl.SSLCertVerificationError("expired")), None),
     (urllib.error.URLError("unknown url type: x"), None),
     (ValueError("unknown url type: 'x'"), None),
+    (http.client.IncompleteRead(b""), 0),
+    (http.client.BadStatusLine("?"), 0),
+    (json.JSONDecodeError("Expecting value", "<html>", 0), 0),
 ])
 def test_only_passing_problems_are_worth_another_try(monkeypatch, exc, wait):
     def broken(src, since):

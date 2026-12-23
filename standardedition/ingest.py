@@ -40,11 +40,10 @@ USER_AGENT = "StandardEditionBot/0.1 (daily digest; links to every source)"
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 STALE_AFTER_DAYS = 14
-TIMEOUT = 20
-# Seconds. Together these limit what second tries can add to a run.
-RETRY_PAUSE = 10       # before the first one, for a site that's briefly unwell
-RETRY_PAUSE_MAX = 30   # the longest Retry-After we'll wait for
-RETRY_BUDGET = 60      # no new second try starts after this long
+# Seconds.
+TIMEOUT = 20          # for each wait on a site, so a slow one can take longer in all
+RETRY_PAUSE = 10      # before second tries, for a site that's briefly unwell
+RETRY_PAUSE_MAX = 30  # the longest Retry-After we'll wait for
 
 
 @dataclass
@@ -304,17 +303,16 @@ def fetch_all(sources: dict[str, Source], since: datetime | None = None) -> tupl
 def retry_failed(sources: dict[str, Source], results: dict[str, tuple[list[Article], FeedHealth]],
                  since: datetime, robots: Robots) -> None:
     """Try the sources worth another try once more, replacing their results. One bad
-    minute at one outlet can otherwise leave its whole side of the day unknown."""
+    minute at one outlet can otherwise leave its whole side of the day unknown.
+
+    Every one gets its try, however long that takes. Stopping early would skip whoever
+    comes last in the list, and outlets are listed by side."""
     failed = {key: h for key, (_, h) in results.items() if h.retry_after is not None}
     if not failed:
         return
     time.sleep(max(RETRY_PAUSE, *(h.retry_after for h in failed.values())))
     robots.forget_unread()
-    started = time.monotonic()
     for key, first in failed.items():
-        if time.monotonic() - started >= RETRY_BUDGET:
-            print(f"  out of time to try again: {key}")
-            continue
         results[key] = fetch_source(sources[key], since, robots)
         if results[key][1].ok:
             print(f"  source read on the second try: {key}: the first said {first.error}")
