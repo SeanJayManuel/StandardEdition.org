@@ -11,7 +11,7 @@ from standardedition import config
 from standardedition.db import Article
 from standardedition.pipeline import pick_writer
 from standardedition.rewrite import (
-    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, write_story,
+    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, outlet_credits, write_story,
 )
 from standardedition.sources import load_sources
 
@@ -83,6 +83,56 @@ def test_banned_word_gets_one_retry_naming_it():
 def test_banned_word_twice_uses_the_fallback():
     bad = dict(GOOD, bullets=[f"Unemployment held at 4.1%, a {BANNED[0]} result."])
     assert write(Scripted(bad, bad)).written_by == "fallback"
+
+
+@pytest.mark.parametrize("bullet", [
+    "According to The Guardian, Reed has clashed with Hegseth.",
+    "Al Jazeera reports that the summons addresses civilian harm.",
+    "The hearing is scheduled, the Guardian reported.",
+    "The hearing is scheduled, according to UPI.",
+    "The hearing is scheduled, according to officials cited by the Guardian.",
+    "The Guardian attributed the hearing to a dispute over Iran.",
+])
+def test_writer_retries_outlet_credit_but_keeps_the_speaker(bullet):
+    sources = load_sources(config.SOURCES_PATH)
+    articles = [Article(sid, f"https://example.test/{sid}", "Reed calls a hearing", "", "2026-12-22")
+                for sid in ("guardian-us", "al-jazeera", "upi")]
+    good = dict(GOOD, headline="Reed calls a hearing", bullets=["The hearing will focus on Iran, according to Reed."])
+    writer = Scripted(dict(good, bullets=[bullet]), good)
+    draft = write_story(articles, sources, BANNED, writer)
+    assert draft.bullets == good["bullets"]
+    assert "outlet" in writer.calls[1][1][-1]["content"]
+    assert draft.checks["claims"][0]["text"] == good["bullets"][0]
+
+
+def test_outlet_as_subject_and_official_attribution_are_allowed():
+    good = dict(GOOD, bullets=["Capital Wire hired a new editor.",
+                               "Unemployment held at 4.1%, according to the Westmark Department of Labor."])
+    assert write(Scripted(good)).bullets == good["bullets"]
+
+
+@pytest.mark.parametrize("line", [
+    "Sen. Hill said the vote was delayed.",
+    "Leaders on Capitol Hill said a deal was close.",
+    "Investigators who sought the reason found a faulty valve.",
+])
+def test_names_shared_with_an_outlet_are_not_credits(line):
+    credits = outlet_credits(load_sources(config.SOURCES_PATH))
+    assert not credits.search(line)
+    assert credits.search("The Hill said the vote was delayed.") and credits.search("Reason found a faulty valve.")
+
+
+def test_repeated_outlet_attribution_uses_the_fallback():
+    bad = dict(GOOD, bullets=["Capital Wire reports that unemployment held at 4.1%."])
+    draft = write(Scripted(bad, bad))
+    assert draft.written_by == "fallback" and draft.bullets == [ARTS[0].summary]
+
+
+def test_fallback_skips_outlet_credit_without_stripping_the_qualification():
+    attributed = Article("capital-wire", "https://example.test/a", "Jobs report",
+                         "According to Capital Wire, unemployment fell.", "2026-12-22")
+    draft = write_story([attributed, *ARTS], SOURCES, BANNED)
+    assert draft.bullets == [ARTS[0].summary]
 
 
 def test_only_five_bullets_are_kept():

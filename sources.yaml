@@ -137,8 +137,12 @@ sources:
 
   # ---- right ----
   - id: fox-politics
-    name: Fox News (Politics)
+    name: Fox News
     url: https://moxie.foxnews.com/google-publisher/politics.xml
+    params:
+      extra_feeds:
+        - https://moxie.foxnews.com/google-publisher/us.xml
+        - https://moxie.foxnews.com/google-publisher/world.xml
     lean: right
     type: national
     owner: {name: Fox Corporation, url: https://www.foxcorporation.com/, checked: 2026-12-14}
@@ -147,6 +151,9 @@ sources:
   - id: ny-post
     name: New York Post
     url: https://nypost.com/feed/
+    params:
+      extra_feeds:
+        - https://nypost.com/us-news/feed/
     lean: right
     type: national
     owner: {name: News Corp, url: https://newscorp.com/business/new-york-post/, checked: 2026-12-14}
@@ -164,6 +171,9 @@ sources:
   - id: washington-examiner
     name: Washington Examiner
     url: https://www.washingtonexaminer.com/feed/
+    params:
+      extra_feeds:
+        - https://www.washingtonexaminer.com/world/feed/
     lean: right
     type: national
     owner: {name: The Anschutz Corporation, url: https://www.washingtonexaminer.com/policies-and-standards/, checked: 2026-12-14}

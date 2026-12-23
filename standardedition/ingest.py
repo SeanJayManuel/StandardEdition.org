@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 import xml.sax
 from calendar import timegm
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -133,6 +133,24 @@ def fetch_rss(src: Source, since: datetime, robots: Robots | None = None) -> lis
         if url and title:
             out.append(Article(src.id, url, title, clean(e.get("summary") or e.get("description")), _published(e)))
     return out
+
+
+def _fetch_sections(src: Source, since: datetime, robots: Robots) -> tuple[list[Article], str | None, int | None]:
+    """Keep one copy of each link even when it appears in several sections. Also returns
+    what went wrong, and the wait before another try if one could help."""
+    by_url, errors, waits = {}, [], []
+    for url in [src.url, *src.params["extra_feeds"]]:
+        try:
+            articles = fetch_rss(replace(src, url=url), since, robots)
+        except Exception as exc:  # other sections may still be readable
+            errors.append(f"{url}: {exc}")
+            waits.append(_retry_after(exc))
+            continue
+        if not articles:
+            errors.append(f"{url}: no items")
+        for article in articles:
+            by_url.setdefault(article.url, article)
+    return list(by_url.values()), "; ".join(errors) or None, max((w for w in waits if w is not None), default=None)
 
 
 # ---------------------------------------------------------------- Federal Register
@@ -281,15 +299,20 @@ def fetch_source(src: Source, since: datetime, robots: Robots | None = None) -> 
     fn = FETCHERS.get(src.fetcher)
     if fn is None:
         return [], FeedHealth(src.id, False, 0, f"no live fetcher for {src.fetcher!r}")
+    error = wait = None
     try:
-        articles = fn(src, since, robots) if fn is fetch_rss else fn(src, since)
+        if fn is fetch_rss and src.params.get("extra_feeds"):
+            articles, error, wait = _fetch_sections(src, since, robots or Robots(USER_AGENT))
+        else:
+            articles = fn(src, since, robots) if fn is fetch_rss else fn(src, since)
     except Exception as exc:  # network errors, bad URLs, missing keys
         return [], FeedHealth(src.id, False, 0, str(exc), retry_after=_retry_after(exc))
     newest = max((a.published_at for a in articles), default=None)
     stale = bool(newest) and newest < _iso(datetime.now(timezone.utc) - timedelta(days=STALE_AFTER_DAYS))
     # An official source with nothing new today is normal, not an error.
     ok = bool(articles) or src.type == "primary"
-    return articles, FeedHealth(src.id, ok, len(articles), None if ok else "no items", newest[:10] if newest else None, stale)
+    return articles, FeedHealth(src.id, ok, len(articles), error or (None if ok else "no items"),
+                                newest[:10] if newest else None, stale, wait)
 
 
 def fetch_all(sources: dict[str, Source], since: datetime | None = None) -> tuple[list[Article], list[FeedHealth]]:
@@ -313,8 +336,11 @@ def retry_failed(sources: dict[str, Source], results: dict[str, tuple[list[Artic
     time.sleep(max(RETRY_PAUSE, *(h.retry_after for h in failed.values())))
     robots.forget_unread()
     for key, first in failed.items():
-        results[key] = fetch_source(sources[key], since, robots)
-        if results[key][1].ok:
+        second = fetch_source(sources[key], since, robots)
+        if second[1].items < first.items:  # some sections worked the first time, fewer now
+            continue
+        results[key] = second
+        if second[1].ok and not second[1].error:
             print(f"  source read on the second try: {key}: the first said {first.error}")
 
 

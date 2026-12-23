@@ -83,12 +83,38 @@ def lint_draft(d: Draft, banned: list[str]) -> list[str]:
     return lint(text, banned)
 
 
+OUTLET_ALIASES = {
+    "Al Jazeera English": "Al Jazeera", "BBC News": "BBC", "CBS News": "CBS",
+    "Fox News": "Fox", "United Press International": "UPI", "DW": "Deutsche Welle",
+}
+
+
+def outlet_credits(sources: dict[str, Source]) -> re.Pattern:
+    """Match publication credits, leaving speakers and outlets in the news alone."""
+    names = set()
+    for source in sources.values():
+        if source.type == "primary":
+            continue
+        name = source.name.split(" (")[0]
+        if name != "The Hill":  # without "The" it is a surname, or Congress
+            name = name.removeprefix("The ")
+        names.add(name)
+        if name in OUTLET_ALIASES:
+            names.add(OUTLET_ALIASES[name])
+    outlets = "|".join(re.escape(name) for name in sorted(names)) or r"(?!)"
+    # Names keep their capitals, so "the reason found" isn't a credit to Reason.
+    credit = rf"(?:[Tt]he\s+)?(?:{outlets})\b"
+    return re.compile(
+        rf"\b(?i:according to|(?:reported|cited|identified) by|told|in an? (?:report|interview) (?:from|with|by))\s+{credit}"
+        rf"|\b{credit}\s+(?:reports?|reported|says|said|writes|wrote|found|confirmed|linked|cited|citing|attributed)\b")
+
+
 # ---------------------------------------------------------------- prompt
 
 OUTPUT_CONTRACT = """
 Return ONLY a JSON object, no prose, with these keys:
   "headline":   string, under 12 words
-  "bullets":    array of 3 to 5 full sentences, one fact each, that read in order as a short account
+  "bullets":    up to 5 full sentences (aim for 3 to 5), one fact each, that read in order as a short account
   "whats_next": string or null (a scheduled vote, ruling, deadline or effective date only)
   "sides":      object with the keys "left", "center" and "right", each an array of 1 or 2 full sentences
                 written only from that side's articles. Leave out a side with no articles. Use {} if
@@ -116,7 +142,7 @@ def list_articles(articles: list[Article], sources: dict[str, Source]) -> str:
 def build_prompt(articles: list[Article], sources: dict[str, Source]) -> str:
     return list_articles(articles, sources) + (
         "\nWrite one Standard Edition story from these articles, following the style guide exactly. "
-        "Use only facts found in the articles. Do not copy the outlets' wording."
+        "Use only facts found in the articles. Do not copy the outlets' wording or cite outlets in the bullets."
     )
 
 
@@ -247,6 +273,7 @@ def draft_from_writer(writer, style_guide: str, articles: list[Article], sources
     """Ask for a story, and once more if the reply is unusable or breaks the style guide."""
     system = style_guide + "\n\n" + OUTPUT_CONTRACT
     messages = [{"role": "user", "content": build_prompt(articles, sources)}]
+    credits = outlet_credits(sources)
     for _attempt in range(2):
         try:
             text = writer.complete(system, messages)
@@ -264,12 +291,19 @@ def draft_from_writer(writer, style_guide: str, articles: list[Article], sources
             ]
             continue
         draft = _to_draft(data, articles, sources, writer.model)
-        problems = lint_draft(draft, banned)
+        problems = []
+        banned_terms = lint_draft(draft, banned)
+        if banned_terms:
+            problems.append(f"Remove these banned terms: {', '.join(banned_terms)}.")
+        if any(credits.search(line) for line in draft.bullets):
+            problems.append("Do not cite an outlet in the bullets. Attribute the detail to the original speaker "
+                            "or document, qualify it as a single report, or omit it. If the outlet is itself the news, "
+                            "state what it did.")
         if not problems:
             return draft
         messages += [
             {"role": "assistant", "content": text},
-            {"role": "user", "content": f"These words break the style guide: {', '.join(problems)}. Rewrite without them. Return only the JSON object."},
+            {"role": "user", "content": " ".join(problems) + " Return only the JSON object."},
         ]
     return None
 
@@ -348,10 +382,11 @@ def fallback(articles: list[Article], sources: dict[str, Source], banned: list[s
     headline = plainest_title(articles, sources, banned).title
 
     bullets, seen = [], set()
+    credits = outlet_credits(sources)
     for a in ordered:
         first = first_sentence(a.summary) if a.summary else ""
         key = first.lower()[:60]
-        if first and key not in seen and not lint(first, banned):
+        if first and key not in seen and not lint(first, banned) and not credits.search(first):
             bullets.append(first)
             seen.add(key)
         if len(bullets) == 3:

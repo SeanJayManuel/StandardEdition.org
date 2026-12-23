@@ -70,6 +70,12 @@ The source list will rarely have the same number of outlets on each side. So tha
 
 Example: with 4 left, 3 center and 3 right outlets, each left outlet counts 0.83 and each center or right outlet counts 1.11. The site shows each outlet's weight as "Counts as".
 
+## Multiple feeds from one outlet
+
+An outlet can have several RSS feeds. Short front-page feeds can miss stories between runs, and a politics feed misses much of the international news. We also read the U.S. and world sections of Fox News, the U.S. section of the New York Post and the world section of the Washington Examiner. Each keeps its existing outlet ID and rating. A link in two sections is collected once, and separate articles from the same publisher still count as one outlet on a story.
+
+List additional section URLs under `params.extra_feeds` on the existing source. Each address gets its own robots check. A section that fails for a passing reason is tried once more with the other failed sources. If it still fails, `check-feeds` reports the problem and the edition keeps the other sections. The outlet is listed as down only if none returned articles.
+
 ## Adding or removing a source
 
 Use the [source form](https://github.com/SeanJayManuel/StandardEdition.org/issues/new/choose) to propose a change, or open a pull request that edits `sources.yaml` and explains in the description:
