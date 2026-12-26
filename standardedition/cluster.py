@@ -9,6 +9,9 @@ Groups then form by average linkage: a group joins another only if its articles 
 alike on average. One close pair can't chain two stories together, and a live blog,
 which touches every story of the day, never joins anything.
 
+This is careful enough to split some events in two. same_event.py is the second step,
+which finds those halves and joins them.
+
 Sentence embeddings match on meaning, so outlets using different words still group.
 They need a model, so `WORDS` (TF-IDF, no download) is the fallback and the setting
 for sample data and tests. Every edition file records which one ran.
@@ -55,11 +58,14 @@ def _summary(a: Article) -> str:
     return re.sub(r"\s+", " ", _BOILERPLATE.sub(" ", a.summary or "")).strip()[:300]
 
 
+def headline_twice(a: Article) -> str:
+    """An article's words for TF-IDF. Titles carry the event; count them twice relative to the summary."""
+    return f"{_title(a)}. {_title(a)}. {_summary(a)}"
+
+
 def _word_similarity(articles: list[Article]) -> np.ndarray:
-    # Titles carry the event; count them twice relative to the summary.
-    texts = [f"{_title(a)}. {_title(a)}. {_summary(a)}" for a in articles]
     vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), sublinear_tf=True)
-    return cosine_similarity(vec.fit_transform(texts))
+    return cosine_similarity(vec.fit_transform([headline_twice(a) for a in articles]))
 
 
 @dataclass(frozen=True)
@@ -165,5 +171,9 @@ def cluster(articles: list[Article], grouping: Grouping = WORDS, window_hours: i
     groups: dict[int, list[Article]] = {}
     for label, a in zip(labels, articles):
         groups.setdefault(int(label), []).append(a)
-    # Biggest clusters first; stable within equal sizes.
-    return sorted(groups.values(), key=lambda g: (-len(g), g[0].published_at))
+    return biggest_first(list(groups.values()))
+
+
+def biggest_first(groups: list[list[Article]]) -> list[list[Article]]:
+    """Stable within equal sizes."""
+    return sorted(groups, key=lambda g: (-len(g), g[0].published_at))

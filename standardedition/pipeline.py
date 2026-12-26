@@ -1,4 +1,4 @@
-"""Build an edition: ingest -> cluster -> score -> rewrite -> store.
+"""Build an edition: ingest -> cluster -> join split events -> score -> rewrite -> store.
 
 Usage:
     python -m standardedition.pipeline run                 # live feeds, a model if one is set up
@@ -17,7 +17,7 @@ import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-from . import config, rubric, threads
+from . import config, rubric, same_event, threads
 from .cluster import WORDS, Grouping, best_available, cluster
 from .db import (
     Article, Story, articles_between, connect, editions, fill_summaries, load_edition, load_extra, now_iso, upsert_articles,
@@ -71,6 +71,18 @@ def match_earlier(earlier: list[Story], groups: list[list]) -> tuple[dict[int, S
             matched[i] = earlier[j]
             used.add(j)
     return matched, [s for j, s in enumerate(earlier) if j not in used]
+
+
+def find_moved(kept: list[Story], matched: dict[int, Story], groups: list[list]) -> dict[str, int]:
+    """Stories an earlier run published whose reports are now mostly in a group that carries
+    on another story, as {their id: that story's id}. Keeping one would publish the event
+    twice, so it goes, and its link shows the other story (see export_static)."""
+    moved = {}
+    for i, story in matched.items():
+        now = {a.key for a in groups[i]}
+        moved.update({str(s.id): story.id for s in kept
+                      if len(now & {a.key for a in s.articles}) * 2 > len(s.articles)})
+    return moved
 
 
 def pick_writer(mock: bool):
@@ -137,6 +149,16 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     clusters = cluster(articles, grouping, config.CLUSTER_WINDOW_HOURS, separate=official_ids)
     print(f"{len(articles)} articles in window -> {len(clusters)} clusters, grouped by {grouping.method}.")
 
+    # Join the groups that split one event. Everything below works from the joined groups,
+    # so scores, coverage, the sports rule and records all agree with the stories.
+    could_run = [g for g in cap_official(clusters, sources)
+                 if rubric.is_candidate(rubric.score(sources[a.source_id] for a in g))]
+    clusters, joins = same_event.join(clusters, could_run, sources, writer, load_extra(conn, edition_date, "joins"),
+                                      config.CLUSTER_WINDOW_HOURS)
+    for pair in joins["pairs"]:
+        if pair["joined"]:
+            print(f"  joined as one event: {' + '.join(pair['events'])}")
+
     # 3. Score; only write up clusters that pass the loosest reader setting
     stories, sports, candidates = [], [], []
     for group in cap_official(clusters, sources):
@@ -154,7 +176,12 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # when new reports have joined it, and it stays even if this run drops it.
     earlier = load_edition(conn, edition_date)
     published_before = story_contents(earlier) if edition_date in editions(conn) else None
-    matched, kept = match_earlier(earlier, [g for _, g in candidates])
+    groups = [g for _, g in candidates]
+    matched, kept = match_earlier(earlier, groups)
+    now_in = find_moved(kept, matched, groups)
+    kept = [s for s in kept if str(s.id) not in now_in]
+    # One that moved in an earlier run may point at a story that moves in this one.
+    moved = {old: now_in.get(str(new), new) for old, new in load_extra(conn, edition_date, "moved", {}).items()} | now_in
     written = []
     for i, (sc, group) in enumerate(candidates):
         before = matched.get(i)
@@ -205,6 +232,7 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
 
     # 7. Store, and write the public edition file
     edition = Edition(edition_date, stories, sources, ticker, [h.source_id for h in health if not h.ok])
+    edition.joins, edition.moved = joins, moved
     edition.collection_window = {"start": start, "end": end}
     # "Last updated" is when the stories last changed. A run that changes none of
     # them keeps the earlier time, even if that run recorded none.

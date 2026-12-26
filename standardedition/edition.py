@@ -14,6 +14,8 @@ An edition file holds everything needed to check or reproduce an edition:
     republish. Government sources keep theirs
   - how articles were grouped into stories, each story's id, score parts and
     fact-check log, and which writer produced it
+  - which groups were joined as one event and on what basis, under
+    `editorial.grouping.joins`, and published stories that went into another, as `moved`
   - what the rules left out, and the rule that did it, under `left_out`
   - when the stories last changed, as `updated_at`, and when the latest run
     wrote the file, as `generated_at`
@@ -140,6 +142,10 @@ class Edition:
     coverage_known: bool = True
     updated_at: str | None = None  # when the stories last changed; None if that wasn't recorded
     reposts: dict = field(default_factory=dict)  # set by save(), because it needs story ids
+    joins: dict | None = None  # which groups were joined as one event, and why (same_event.py)
+    # Published stories that were later joined into another, as {old id: id of the story that
+    # has its reports now}. The old link shows that story.
+    moved: dict[str, int] = field(default_factory=dict)
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -159,12 +165,14 @@ class Edition:
                    db.load_extra(conn, date, "markets", []), down or [],
                    db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None,
                    updated_at=db.load_extra(conn, date, "updated_at"),
-                   reposts=marks if marks is not None else _find_reposts(stories, {}, {}))
+                   reposts=marks if marks is not None else _find_reposts(stories, {}, {}),
+                   joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
         known = db.load_extra(conn, self.date, "reposts")
         earlier = {s.id: {a.url for a in s.articles} for s in db.load_edition(conn, self.date)} if known is not None else {}
+        db.save_extra(conn, self.date, "moved", self.moved)  # first, so no new story is given one of these ids
         db.replace_edition(conn, self.date, self.stories)
         self.reposts = _find_reposts(self.stories, earlier, known or {})
         db.save_extra(conn, self.date, "reposts", self.reposts)
@@ -173,6 +181,7 @@ class Edition:
         db.save_extra(conn, self.date, "sources", _sources(self.sources))
         db.save_extra(conn, self.date, "collection_window", self.collection_window)
         db.save_extra(conn, self.date, "updated_at", self.updated_at)
+        db.save_extra(conn, self.date, "joins", self.joins)
         if articles is not None:
             db.save_extra(conn, self.date, "articles", [article_record(a, _sources(self.sources)) for a in articles])
         if clusters is not None:
@@ -206,6 +215,7 @@ class Edition:
             "topic_descriptions": TOPIC_DESCRIPTIONS,
             "topic_aliases": LEGACY,
             "sources": _sources(self.sources),
+            "moved": self.moved,
             "stories": [
                 {
                     "id": s.id,
@@ -258,7 +268,8 @@ class Edition:
                 "banned_words_sha256": _sha(config.BANNED_WORDS_PATH),
                 "model": model,
                 "usage": usage,  # input and output tokens across the run; null if no model reported any
-                "grouping": grouping,  # how articles were grouped: method, model and threshold
+                # How articles were grouped: method, model and threshold, and the groups joined after that.
+                "grouping": {**grouping, "joins": self.joins} if grouping else None,
             },
             "sources": _sources(self.sources),
             "articles": [article_record(a, _sources(self.sources)) for a in articles],
@@ -267,6 +278,7 @@ class Edition:
             "left_out": self._left_out(sports),
             "feeds_down": self.feeds_down,
             "markets": self.markets,
+            "moved": self.moved,
             "stories": [
                 {
                     "id": s.id,
@@ -321,7 +333,11 @@ def _restore_file(conn, data: dict) -> None:
         )
         for s in data["stories"]
     ]
+    db.save_extra(conn, data["edition"], "moved", data.get("moved", {}))
     db.replace_edition(conn, data["edition"], stories)
+    # A second run the same day needs the first one's joins.
+    grouping = (data.get("editorial") or {}).get("grouping") or {}
+    db.save_extra(conn, data["edition"], "joins", grouping.get("joins"))
     db.save_extra(conn, data["edition"], "markets", data.get("markets", []))
     # Older files don't have it. That's saved as unknown, which isn't the same as none.
     db.save_extra(conn, data["edition"], "feeds_down", data.get("feeds_down"))

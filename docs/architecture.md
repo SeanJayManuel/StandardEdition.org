@@ -6,7 +6,7 @@ The product publishes a daily edition. Build-time Python work produces static fi
 | --- | --- | --- |
 | Inputs | Fetch feeds or fictional fixtures, normalize articles and market closes | `inputs.py`, `ingest.py`, `markets.py` |
 | Storage | Local SQLite working state, article identity, edition snapshots | `db.py`, `edition.py` |
-| Selection | Group articles, distinguish independent reports, score candidates | `cluster.py`, `reposts.py`, `rubric.py` |
+| Selection | Group articles, join groups that split one event, distinguish independent reports, score candidates | `cluster.py`, `same_event.py`, `reposts.py`, `rubric.py` |
 | Writing | Generate summaries, validate output, retain verification evidence | `rewrite.py` |
 | Publication | Archive complete editions, export HTML/data/feeds | `pipeline.py`, `export_static.py`, `render.py`, `public_api.py` |
 | Reader | Settings, selection, routing, and accessible presentation | `web/core.js`, `web/app.js`, `web/blindspots.js`, `web/index.html`, `web/style.css` |
