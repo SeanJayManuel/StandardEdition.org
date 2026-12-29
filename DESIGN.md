@@ -4,9 +4,9 @@ The brand and design rules for The Standard Edition. Read this before changing a
 
 If a choice isn't covered here, take the plainer option. If a rule needs to change, change it here first, in the same pull request.
 
-**Status:** version 1, 2026-11-05. Steps 1 to 7 of [Moving the site over](#14-moving-the-site-over) are built, along with the favicon and social preview.
+**Status:** version 2, 2026-12-29, which replaced the logo and masthead. Steps 1 to 7 of [Moving the site over](#14-moving-the-site-over) are built, along with the favicon and social preview.
 
-The approved visual reference is the "The blend" board on the [brand canvas](https://claude.ai/artifact/E8eY8W89an8E5ckUVnhM72) (private to the owner). Where this file and the canvas differ, this file wins.
+The approved visual reference is the [plate mock-up](https://claude.ai/artifact/DDonjzZ9gJZzhcSEtKmoY3) (private to the owner). Where this file and the mock-up differ, this file wins.
 
 **Related files:**
 
@@ -45,7 +45,7 @@ Agreement only counts when sources are independent, and every outlet can miss th
 1. **Show, don't rule.** The site shows evidence. It doesn't decide for the reader. This is why we never highlight or mark words in outlets' text.
 2. **The gap is the signal.** Who didn't cover a story is the most distinctive thing on the page, and it gets the only stripes.
 3. **Calm is a feature.** Nothing flashes or competes for attention, and the one thing that moves, the market ticker, is slow, stops under the cursor and holds still on touch screens. The edition has an end.
-4. **Classic in the masthead, open everywhere else.** The newspaper tradition earns trust at the top. Below it, the page is spacious and speaks plainly.
+4. **Plain at the top, open everywhere else.** The masthead states the name and gets out of the way. The site earns trust by showing its work, not by dressing as an old newspaper.
 5. **Nothing hidden.** Any claim the site makes links to its proof.
 6. **Built for every reader.** Each decision has to survive other languages, slow connections, screen readers and blocked domains.
 
@@ -103,40 +103,42 @@ Agreement only counts when sources are independent, and every outlet can miss th
 
 ### The mark
 
-The logo is the name set in an open serif, with an Old English capital S as its one ornate letter.
+The logo is a plate: the name on two lines, one rule and the address, inside a square border. There's no symbol. The name is the identity.
 
 ```
-The 𝕾tandard Edition
-standardedition.org
+┌─────────────────────┐
+│ Standard            │
+│ Edition             │
+│ ─────────────────── │
+│ standardedition.org │
+└─────────────────────┘
 ```
 
-- **Words:** Literata Regular, tracking −0.015em.
-- **The S:** blackletter, 1.42 times the size of the words, on the same baseline.
-- **Address line:** Literata Regular, about 24% of the word size, centered beneath.
+- **Name:** Archivo ExtraBold, tracking −0.025em, line height 0.93.
+- **Border and rule:** one weight, about 4% of the name's size and never under 2px.
+- **Padding:** just under half the name's size on each side.
+- **Address:** Source Sans 3 Regular, about a third of the name's size and never under 14px.
+
+The logo leaves out "The" so it matches the address. In sentences, page titles and feeds, the name is still The Standard Edition.
 
 ### Versions
 
 | Version | Use |
 | --- | --- |
-| **Full** (name and address) | Desktop masthead, About page, social images |
-| **Name only** | Phone masthead, feeds, narrow spaces |
-| **Initial** (S alone) | Favicon, app icon, social avatar |
+| **Full plate** (name, rule and address) | Desktop masthead, social images |
+| **Name plate** (name only, no rule) | Phone masthead, permanent pages, narrow spaces |
+| **SE square** | Tab icon, app icon, social avatar |
 
 ### Rules
 
-- **Clear space:** at least the height of the "t" in "tandard" on every side.
-- **Minimum size:** name 150px wide on screen, address line shown only above 320px wide, initial 16px.
-- **Colors:** `--ink` on `--desk`, or reversed. One color only.
+- **Clear space:** at least the height of the capital S on every side, or 12px on a phone.
+- **Minimum size:** the full plate is 200px wide and the name plate 120px. Below that, use the SE square.
+- **Colors:** `--ink` on `--desk`, or reversed. One color only, with no tint inside the plate.
+- **The SE square:** white letters on ink. On a dark browser it reverses. The letters fill more of the square at 32px and below, so they stay readable.
+- **Align it left.** It starts on the same edge as the text below it, never centered over a page.
 - **The logo stays in Latin letters in every language.** Translate the tagline or date around it, never the logo.
 
-**Don't:** stretch it, outline it, add effects, set the whole name in blackletter, use the blackletter for anything else, or put the logo on a photograph.
-
-### The S
-
-The S comes from a free font called Manufacturing Consent. It's good enough to launch with, and it reads well at favicon size. A hand-drawn SVG is a nice upgrade for later, not a launch requirement:
-
-- Its shape resembles the New York Times nameplate, so a drawn S could be more distinct.
-- An SVG loads no extra font and looks the same everywhere.
+**Don't:** set the name in capitals, round the corners, stretch it, add effects, put anything else inside the border, use Archivo for anything else, or put the logo on a photograph.
 
 ---
 
@@ -213,17 +215,19 @@ Four segments, told apart by lightness and fill as well as hue. Each one measure
 
 | Family | Role |
 | --- | --- |
-| **Literata** | Logo words, headlines, the opening sentence, story text |
+| **Archivo ExtraBold** | The logo and the SE square, nothing else |
+| **Literata** | Headlines, the opening sentence, story text |
 | **Source Sans 3** | Navigation, labels, notes, controls, tables |
 | **System mono** (`ui-monospace`) | Code and feed addresses only |
 
-Both main families cover Latin, Cyrillic, Greek and Vietnamese. Retire Schibsted Grotesk, Source Serif 4 and Geist Mono from the page.
+Both reading families cover Latin, Cyrillic, Greek and Vietnamese. Retire Schibsted Grotesk, Source Serif 4 and Geist Mono from the page.
 
 ### Scale
 
 | Style | Family | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| Logo, desktop | Literata | 76px | 400 | 1.1 | −0.015em |
+| Logo, desktop | Archivo | 42px | 800 | 0.93 | −0.025em |
+| Logo, phone and permanent pages | Archivo | 27px | 800 | 0.93 | −0.025em |
 | Opening sentence | Literata | `clamp(28px, 3.3vw, 44px)` | 400 | 1.22 | −0.015em |
 | Lead headline | Literata | `clamp(28px, 3vw, 40px)` | 500 | 1.16 | −0.012em |
 | Page title | Literata | `clamp(30px, 3.4vw, 44px)` | 500 | 1.18 | −0.012em |
@@ -243,7 +247,7 @@ Both main families cover Latin, Cyrillic, Greek and Vietnamese. Retire Schibsted
 - **Use sentence case.** The one exception is category names, like Economy & Business. No all-caps labels and no spaced-out letters.
 - **Literata weights are 400 and 500 only.** Heavy headlines read as shouting.
 - **No italics for emphasis.** Use them only for titles of works.
-- **Left-align reading text.** Center only the logo, the navigation, the tagline and the About opening. Fill the width with columns, not with centered paragraphs.
+- **Left-align everything,** including the logo, the navigation, the tagline and the About opening. Fill the width with columns, not with centered paragraphs.
 - **Numbers stay with their words.** Don't turn counts into large stat graphics.
 
 ### Other scripts
@@ -280,13 +284,12 @@ Below 880px, everything falls into one column, with the lead story first. The DO
 ```
  Sample notice (only on sample editions)
  ──────────────────────────────────────────────
- Wednesday, November 4, 2026       [US] [English]
-
-          The 𝕾tandard Edition
-          standardedition.org
- ──────────────────────────────────────────────
-  Today  All stories  Outlets  Research  How it works  Your feed  About
- ──────────────────────────────────────────────
+ ┌───────────────┐ Wednesday, November 4   [US] [English]
+ │ Standard      │
+ │ Edition       │
+ │ ───────────── │
+ │ address       │ Today  All stories  Outlets  ...  About
+ └───────────────┘ ────────────────────────────
 
  Five stories today. Left, center and right
  covered three of them.
@@ -305,9 +308,9 @@ Below 880px, everything falls into one column, with the lead story first. The DO
  ░ Story              Story                   ░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 
-        100% transparent.
-        100% free. Always.
-        See all 17 stories
+ See all 17 stories
+ ──────────────────────────────────────────────
+ 100% transparent. 100% free. Always.
 ```
 
 **The order of importance:** logo, opening sentence, lead headline, coverage scale, everything else.
@@ -328,7 +331,7 @@ All new components use these tokens. Radius is 0, apart from pill controls at fu
 
 ### Masthead
 
-The date sits top left, with when the edition was last updated beneath it. "Choose a day" and the light or dark switch sit top right, with the location and language controls when they're built, then the logo and navigation. On a phone the buttons take their own row under the date. It doesn't stick to the top of the screen, so the page stays open while reading.
+The plate sits top left. Beside it is the date, with when the edition was last updated beneath it. "Choose a day" and the light or dark switch sit top right, with the location and language controls when they're built. The navigation runs beside the plate, and its rule lines up with the plate's bottom edge. Below 1081px the navigation takes its own row. On a phone the name plate shares a row with the buttons, then come the date and the navigation. It doesn't stick to the top of the screen, so the page stays open while reading.
 
 **Last updated** is when the stories last changed. The main page gives it in the reader's own time zone and names the zone, and adds the date when it isn't the edition's. Pages without scripts give Eastern time. If no time was recorded, show nothing.
 
@@ -336,8 +339,8 @@ The date sits top left, with when the edition was last updated beneath it. "Choo
 
 ### Navigation
 
-- Plain text between two 1px `--ink` rules. The current tab is 600 weight.
-- On a phone, the tabs wrap onto two centered rows, with no hamburger menu. Every section should be seen without swiping.
+- Plain text over one 2px `--ink` rule, the same weight as the plate's border. The current tab is 600 weight.
+- On a phone, the tabs wrap onto two rows from the left, with no hamburger menu. Every section should be seen without swiping.
 - Tap area at least 44px tall.
 
 ### Location and language controls (planned)
@@ -418,7 +421,7 @@ Today ends with a link to all stories, then the footer. This is the anti-infinit
 
 ### Footer
 
-On every page, after a 1px `--ink` rule: the tagline, centered, in the opening-sentence style, then the site links and the license. The name of who runs the project stays on the About page.
+On every page, after a 1px `--ink` rule: the tagline in the opening-sentence style, then the site links and the license. The name of who runs the project stays on the About page.
 
 ### Story page
 
@@ -471,7 +474,7 @@ If an image is ever needed outside the edition, like a social preview, use the l
 
 **Icons:** prefer words. Where an icon is needed, use a simple 1.5px outline at 16 or 20px, and add a text label unless its meaning is universal. No emoji in the interface.
 
-**Favicon and app icon:** the S alone in `--ink` on white. Android crops one version of the app icon to its own shape, so that one has a smaller S, inside the middle 80%. **Social preview:** a 1200×630 image with the logo centered on white, with a rule and the tagline beneath. Both live in `web/brand/`, each with its HTML source, and need rendering again when the S is redrawn. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
+**Icons:** the SE square. `favicon.svg` reverses on a dark browser, and `favicon.png` is there for browsers that can't use it. The app icons come from `app-icon.html`, with letters small enough to stay inside the middle 80%, which Android never crops. **Social preview:** a 1200×630 image with the full plate at the left and the tagline beneath. All live in `web/brand/` with their sources, and need rendering again when the logo changes. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
 
 ---
 
@@ -560,7 +563,7 @@ Every answer should link to its evidence: code, ledger, source list or correctio
 - Rank or style anything by clicks or engagement.
 - Add infinite scroll, or anything after the tagline except the footer.
 - Use "breaking," urgency colors or countdowns.
-- Set the whole logo, or anything else, in blackletter.
+- Use blackletter, or anything else that imitates an old newspaper.
 - Use flags for languages.
 - Add new typefaces or colors without changing this file.
 - Use the generated-page habits that make sites look alike: all-caps labels, gradient washes, a card around everything, and arrows after link text.
@@ -572,7 +575,7 @@ Every answer should link to its evidence: code, ledger, source list or correctio
 Do these in order, in small changes. Nothing here changes the rubric or the data. The tests in `tests/page_smoke.cjs` must keep passing.
 
 1. **Tokens and type:** replace the color values and fonts in `web/style.css`, and update the Google Fonts link in `web/index.html`.
-2. **Masthead:** new logo, centered layout and About in the navigation. Update the site's name to The Standard Edition, along with feed titles and page titles.
+2. **Masthead:** new logo and About in the navigation. Update the site's name to The Standard Edition, along with feed titles and page titles.
 3. **Coverage scale:** ticks and stripes as specified, keeping the existing three states and screen-reader labels.
 4. **Today page:** the opening sentence, the lead and list layout, the one-sided band and the closing.
 5. **Other tabs:** apply the type and spacing, then remove the old card styles.
@@ -621,12 +624,16 @@ Before merging any change a reader can see:
 | 2026-11-05 | Title case for category names | A name like Health & Science read as unfinished with a lowercase second word |
 | 2026-11-05 | Latest closes from FRED, not live prices | Free, and it fits an edition published at fixed times |
 | 2026-11-05 | Ledger in the footer, not the top navigation | Readers should be able to find it, but it isn't a daily destination |
+| 2026-12-29 | Logo: the plate, in place of the Old English S | The old letter read as a gimmick and borrowed another paper's look. The plate is modern and plain |
+| 2026-12-29 | No "The" in the logo | It matches standardedition.org. The name in text stays The Standard Edition |
+| 2026-12-29 | Left-aligned masthead and footer | A box centered over a page looks like a sticker. Sharing a row with the navigation also brings the news up the page |
 
 ### What we took from the references
 
 | Reference | Kept | Left behind |
 | --- | --- | --- |
-| The New York Times | The authority of an Old English masthead | The full blackletter logo and its slogan |
+| The New York Times | Nothing since version 2 | Its blackletter logo and its slogan |
+| Standard Oil and U.S. Steel | The name as the whole identity | Their colors and emblems |
 | Anthropic | Openness, plain warmth, a large sentence as the opening | Its colors, fonts and "Keep thinking" |
 | Bloomberg Vision Pro concept | A clear masthead over organized columns | Photo-led stories |
 | Fidabio news section | A strong statement beside a simple story list | Gradient button and repeated boxes |
@@ -635,7 +642,7 @@ Before merging any change a reader can see:
 
 ## Reader refinements (2026-11-12)
 
-The newspaper identity, palette and typography remain. These rules supersede conflicting version-1 component guidance above:
+The palette and reading typography remain. These rules supersede conflicting version-1 component guidance above:
 
 - Lead text comes first on phones; the duplicate large coverage picture is hidden below 881px. Compact labeled coverage bars remain visible.
 - Market closes live in an optional disclosure under How it works, not in the masthead of every page.

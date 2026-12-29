@@ -412,6 +412,11 @@ def test_every_page_has_a_footer_and_a_link_preview(site):
     page = open_page(site, f"{BASE}/")
     assert page["footLinks"] == 7 and page["socialImage"] == f"{BASE}/brand/social.png"
     assert (site / "brand" / "social.png").exists() and (site / "brand" / "favicon.png").exists()
+    for path in ("index.html", "editions/index.html", "offline/index.html"):
+        html = (site / path).read_text()
+        assert re.search(r'<a [^>]*class="logo[^>]*aria-label="The Standard Edition"', html), path
+        for icon in ("favicon.png", "favicon.svg"):
+            assert (site / "brand" / icon).is_file() and re.search(rf'<link rel="icon"[^>]*brand/{icon}\?v=3"', html), path
 
 
 @jsdom
