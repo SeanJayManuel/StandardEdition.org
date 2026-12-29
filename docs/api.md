@@ -183,7 +183,7 @@ This is a free service on a free hosting plan, so please be considerate:
 
 ## Privacy
 
-There are no accounts or cookies. Our code doesn't store or log what you search for. The hosting provider, Cloudflare, sees requests as any web host does and keeps its own usage metrics.
+There are no accounts, and our code sets no cookies. Cloudflare's bot protection runs a small script on the site's pages and can set a cookie of its own (`cf_clearance`) to tell people from bots. It can also challenge automated requests to this data. Our code doesn't store or log what you search for. The hosting provider, Cloudflare, sees requests as any web host does and keeps its own usage metrics.
 
 ## Licence
 
