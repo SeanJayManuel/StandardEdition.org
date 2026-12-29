@@ -365,6 +365,8 @@ Coverage picture on the left. Beside it: headline, compact scale, one note if ne
 
 When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale and picture show the whole subject, labelled "Coverage of all 32 stories on Cuba," and its own counts follow in words. It's always closed at first, because its job is to keep one event from filling the page.
 
+When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, its top story's headline, how many stories it has, and its own compact scale, beside the text on a wide screen and under it on a phone. The headline isn't a link, because the subject has no page of its own. A gap in a branch is said of the group: "No right outlet we read is in this group."
+
 ### Coverage picture
 
 The site's only imagery, generated for each story from its coverage. Three overlapping circles in fixed order, left, center and right, with one ring per outlet. Circles overlap to show sides covering the same story.

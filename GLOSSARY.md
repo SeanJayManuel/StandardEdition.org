@@ -14,6 +14,8 @@
 
 **Big subject**: a name that at least 4 of an edition's stories are about (`standardedition/subjects.py`). It gets one place on the front page, and its other stories are listed under that one.
 
+**Overview** and **branch**: a headline and summary for a subject with 8 or more stories, and the fixed groups its stories are sorted into (`standardedition/overview.py`).
+
 **Writer**: turns a prompt into text (`ClaudeWriter`, `MockWriter`). It knows nothing about stories; parsing, retries and linting apply to every writer.
 
 **Inputs**: where a run gets articles and market closes (`LiveInputs`, `FixtureInputs`).

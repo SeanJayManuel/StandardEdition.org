@@ -238,9 +238,27 @@
     }
     // Everyone who covered any part of a subject. One part's own count would read as if
     // it were the whole subject's. An outlet counts once, however many parts it ran.
-    function together(p) {
-      var articles = [p.item].concat(p.more).reduce(function (all, x) { return all.concat(x.articles); }, []);
-      return { story: p.item.story, articles: articles, score: score(articles.map(function (a) { return a.source_id; })) };
+    function together(items) {
+      var articles = items.reduce(function (all, x) { return all.concat(x.articles); }, []);
+      return { story: items[0].story, articles: articles, score: score(articles.map(function (a) { return a.source_id; })) };
+    }
+    // The subject's own headline and summary, with the stories this reader sees in their
+    // branches. A reader who sees under half of them would get a summary of stories that
+    // aren't there, so they get the plain list instead.
+    function overviewOf(subject, items) {
+      var o = (D.overviews || []).filter(function (x) { return x.subject === subject; })[0];
+      if (!o) return null;
+      var left = items.slice(), all = 0;
+      var branches = o.branches.map(function (b) {
+        all += b.stories.length;
+        var mine = items.filter(function (x) { return b.stories.indexOf(x.story.id) >= 0; });
+        left = left.filter(function (x) { return mine.indexOf(x) < 0; });
+        return { id: b.id, name: b.name, items: mine };
+      });
+      if (left.length || items.length * 2 < all) return null;
+      branches = branches.filter(function (b) { return b.items.length; });
+      branches.forEach(function (b) { b.whole = together(b.items); });
+      return { headline: o.headline, bullets: o.bullets, written_by: o.written_by, branches: branches };
     }
     // The front page: the top stories, with one place for each big subject
     // (standardedition/subjects.py). Another story on a subject that already has its
@@ -269,7 +287,11 @@
         if (p) folded.push({ item: x, subject: p.subject });
         else { oneSided.push(x); place(x); }
       });
-      top.forEach(function (p) { p.whole = p.more.length ? together(p) : null; });
+      top.forEach(function (p) { 
+        var items = [p.item].concat(p.more);
+        p.whole = p.more.length ? together(items) : null;
+        p.overview = p.whole && overviewOf(p.subject, items);
+      });
       return { top: top, oneSided: oneSided, folded: folded };
     }
     function spotlight(shown) {

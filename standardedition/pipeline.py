@@ -24,6 +24,7 @@ from .db import (
 )
 from .edition import Edition, story_contents
 from .inputs import FixtureInputs, LiveInputs
+from .overview import overviews
 from .rewrite import ClaudeWriter, LocalWriter, MockWriter, load_banned, write_story
 from .sources import load_sources
 
@@ -233,12 +234,17 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # 7. Store, and write the public edition file
     edition = Edition(edition_date, stories, sources, ticker, [h.source_id for h in health if not h.ok])
     edition.joins, edition.moved = joins, moved
+    edition.overviews = load_extra(conn, edition_date, "overviews", [])
     edition.collection_window = {"start": start, "end": end}
     # "Last updated" is when the stories last changed. A run that changes none of
     # them keeps the earlier time, even if that run recorded none.
     edition.updated_at = (load_extra(conn, edition_date, "updated_at")
                           if story_contents(stories) == published_before else now_iso())
     edition.save(conn, articles, clusters)
+    # One summary for a subject that fills the news. After saving, because it needs story ids.
+    edition.set_overviews(conn, overviews(stories, sources, banned, writer, style_guide, edition.overviews))
+    for o in edition.overviews:
+        print(f"  overview of {o['subject']}: {o['headline']}")
     print(f"Edition {edition_date}: {len(stories)} stories stored in {db_path}.")
     if archive_dir:
         path = edition.write_file(archive_dir, articles, clusters, writer.model if writer else "none (fallback writer)",

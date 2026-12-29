@@ -507,6 +507,26 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .more-on li a { font-family: var(--read); font-size: 17px; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
 .more-on li a:hover { text-decoration: underline; }
 .more-on li span { display: block; font-size: 15px; color: var(--muted); }
+.branches { margin-top: 20px; border-bottom: 1px solid var(--line); }
+.branch { margin: 0; border-top: 1px solid var(--line); }
+.branch summary { display: grid; grid-template-columns: 16px minmax(0, 1fr) 210px; gap: 4px 16px; padding-block: 14px; font-weight: 400; list-style: none; }
+.branch summary::-webkit-details-marker { display: none; }
+.branch summary::before { content: "+"; font-weight: 600; }
+.branch[open] summary::before { content: "\2212"; }
+.branch-text { display: grid; gap: 2px; }
+.branch-name { font-weight: 600; }
+.branch-top { font-family: var(--read); font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.branch-note { font-size: 15px; color: var(--muted); }
+.branch summary .coverage { margin-top: 6px; align-content: start; }
+.branch summary .scale { height: 8px; }
+.branch ul { padding-left: 32px; }
+.also-grid .branch summary { grid-template-columns: 16px minmax(0, 1fr); }
+.also-grid .branch summary .coverage { grid-column: 2; }
+@media (max-width: 600px) {
+  .branch summary { grid-template-columns: 16px minmax(0, 1fr); }
+  .branch summary .coverage { grid-column: 2; }
+  .branch ul { padding-left: 16px; }
+}
 .row-note { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
 .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .side-col { padding: 10px 18px 0 0; min-width: 0; border-top: 3px solid var(--lean); }
