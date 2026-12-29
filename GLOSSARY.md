@@ -12,6 +12,8 @@
 
 **Score** and **lane**: how widely a story was covered, from its sources, and whether that puts it in the main list, the official list or neither. The only rules kept in both Python (`rubric.py`, for the pipeline) and JS (`core.js`, for readers who change settings); `tests/test_parity.py` keeps them equal.
 
+**Big subject**: a name that at least 4 of an edition's stories are about (`standardedition/subjects.py`). It gets one place on the front page, and its other stories are listed under that one.
+
 **Writer**: turns a prompt into text (`ClaudeWriter`, `MockWriter`). It knows nothing about stories; parsing, retries and linting apply to every writer.
 
 **Inputs**: where a run gets articles and market closes (`LiveInputs`, `FixtureInputs`).
