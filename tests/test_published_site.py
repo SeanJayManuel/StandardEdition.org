@@ -161,7 +161,7 @@ jsdom = pytest.mark.skipif(not (config.ROOT / "node_modules" / "jsdom").exists()
 def test_page_renders_the_edition(site):
     page = open_page(site, f"{BASE}/")
     assert page["errors"] == []
-    assert page["lede"].startswith("Five stories today.") and page["spotlight"] == 5
+    assert page["lede"] == "Today’s stories" and page["ledeHidden"] and page["spotlight"] == 5
     assert page["ticker"] == 8 and page["dataLink"]
     assert "uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis." in page["fredNotice"]
     assert page["feedUrl"] == f"{BASE}/feed.xml?threshold=strict"
@@ -386,12 +386,6 @@ def test_earlier_days_say_so_when_the_index_is_unavailable(two_days, research):
     assert page["earlier"]["days"] == [] and "aren't available" in page["earlier"]["message"]
 
 
-def test_opening_sentence_names_a_side_the_reader_left_out(site):
-    left = "bay-chronicle,metro-ledger,northside-tribune"
-    lede = open_page(site, f"{BASE}/?exclude={left}")["lede"]
-    assert lede.endswith(" stories today. No left outlet you kept ran these.")
-
-
 @jsdom
 def test_a_link_to_a_story_outside_todays_edition(two_days):
     data = json.loads((two_days / "research.json").read_text())
@@ -461,7 +455,7 @@ def test_page_says_when_the_edition_is_old(tmp_path, site):
 @jsdom
 def test_page_with_no_stories_says_so(tmp_path, site):
     page = open_page(with_data(site, tmp_path, stories=[]), f"{BASE}/")
-    assert page["errors"] == [] and page["lede"] == "No stories in this edition."
+    assert page["errors"] == [] and page["lede"] == "No stories in this edition." and not page["ledeHidden"]
 
 
 @jsdom

@@ -76,7 +76,6 @@ Agreement only counts when sources are independent, and every outlet can miss th
 
 ### Sentences that sound right
 
-- Five stories today. Left, center and right covered three of them.
 - Among the outlets we read, no left outlet ran this.
 - A gap isn't proof of anything. It's worth a second look.
 - We couldn't read right outlets today, so we can't say whether they covered this.
@@ -216,7 +215,7 @@ Four segments, told apart by lightness and fill as well as hue. Each one measure
 | Family | Role |
 | --- | --- |
 | **Archivo ExtraBold** | The logo and the SE square, nothing else |
-| **Literata** | Headlines, the opening sentence, story text |
+| **Literata** | Headlines, opening sentences, story text |
 | **Source Sans 3** | Navigation, labels, notes, controls, tables |
 | **System mono** (`ui-monospace`) | Code and feed addresses only |
 
@@ -291,9 +290,6 @@ Below 880px, everything falls into one column, with the lead story first. The DO
  │ address       │ Today  All stories  Outlets  ...  About
  └───────────────┘ ────────────────────────────
 
- Five stories today. Left, center and right
- covered three of them.
-
  Lead headline                   Also today
  ▮▮ ▮▮ ▮▮▮                       ─────────────
  Left 2  Center 2  Right 3       Story
@@ -313,7 +309,7 @@ Below 880px, everything falls into one column, with the lead story first. The DO
  100% transparent. 100% free. Always.
 ```
 
-**The order of importance:** logo, opening sentence, lead headline, coverage scale, everything else.
+**The order of importance:** logo, lead headline, coverage scale, everything else.
 
 ### Other pages
 
@@ -353,7 +349,7 @@ The plate sits top left. Beside it is the date, with when the edition was last u
 
 ### Opening sentence
 
-One to three plain sentences that sum up the day from real data: how many stories, how many had all sides, and what's notable. This replaces the old "Five stories today" title and explanation. It's generated from the edition, and must stay true for every reader's settings.
+Today has none: it leads with the stories, and each story shows its own coverage. Its heading, "Today's stories," is there only for screen readers. A sentence appears in its place when there are no stories to show, saying why and what to do next. About and Ledger still open with a sentence.
 
 ### Lead story
 
@@ -577,7 +573,7 @@ Do these in order, in small changes. Nothing here changes the rubric or the data
 1. **Tokens and type:** replace the color values and fonts in `web/style.css`, and update the Google Fonts link in `web/index.html`.
 2. **Masthead:** new logo and About in the navigation. Update the site's name to The Standard Edition, along with feed titles and page titles.
 3. **Coverage scale:** ticks and stripes as specified, keeping the existing three states and screen-reader labels.
-4. **Today page:** the opening sentence, the lead and list layout, the one-sided band and the closing.
+4. **Today page:** the lead and list layout, the one-sided band and the closing.
 5. **Other tabs:** apply the type and spacing, then remove the old card styles.
 6. **Market closes:** restyle the scrolling ticker.
 7. **About page:** build it once its words are written (L11).
@@ -627,6 +623,7 @@ Before merging any change a reader can see:
 | 2026-12-29 | Logo: the plate, in place of the Old English S | The old letter read as a gimmick and borrowed another paper's look. The plate is modern and plain |
 | 2026-12-29 | No "The" in the logo | It matches standardedition.org. The name in text stays The Standard Edition |
 | 2026-12-29 | Left-aligned masthead and footer | A box centered over a page looks like a sticker. Sharing a row with the navigation also brings the news up the page |
+| 2026-12-29 | Today leads with the stories, with no opening sentence | The count and coverage summary repeated what each story already shows. Coverage health moved to the bottom of the page |
 
 ### What we took from the references
 
@@ -646,7 +643,7 @@ The palette and reading typography remain. These rules supersede conflicting ver
 
 - Lead text comes first on phones; the duplicate large coverage picture is hidden below 881px. Compact labeled coverage bars remain visible.
 - Market closes live in an optional disclosure under How it works, not in the masthead of every page.
-- Coverage health has a compact disclosure: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
+- Coverage health has a compact disclosure at the bottom of Today: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
 - Reader settings use a single column. Topics, breadth and reading length are primary; ranking weights and individual sources are under Advanced. All categories is explicit, and narrowing retains at least one category. URL recipes keep their existing contract.
 - Put summary provenance near the reading text. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.
 - Past editions and stories have permanent dated URLs and readable HTML without JavaScript. Share links target these pages. Keep navigation, readable line length and the same type families across both reader and archive.

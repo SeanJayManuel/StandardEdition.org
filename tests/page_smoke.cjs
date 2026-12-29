@@ -82,7 +82,7 @@ async function main() {
 
   const report = {
     errors,
-    lede: byId("lede").textContent,
+    lede: byId("lede").textContent, ledeHidden: byId("lede").className === "sr-only",
     spotlight: document.querySelectorAll("#spotlight article.story, #spot-rest article.story").length,
     anchors,
     duplicates: anchors.filter((id, i) => anchors.indexOf(id) !== i),
