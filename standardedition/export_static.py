@@ -121,7 +121,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     # The icons, the web app manifest and the image a shared link previews with.
     (out / "brand").mkdir(exist_ok=True)
     for f in sorted(BRAND.rglob("*")):
-        if f.is_file() and f.suffix in {".png", ".woff2", ".woff", ".txt", ".webmanifest"}:
+        if f.is_file() and f.suffix in {".png", ".svg", ".woff2", ".woff", ".txt", ".webmanifest"}:
             target = out / "brand" / f.relative_to(BRAND)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, target)
@@ -132,7 +132,7 @@ def export(edition: Edition, research_index: dict, out: Path, base_url: str, sam
     offline.parent.mkdir(exist_ok=True)
     offline.write_text(render_offline(base_url))
     saved = {"/offline/": offline.read_bytes()}
-    for f in [out / "brand" / "favicon.png", *sorted((out / "brand" / "fonts").glob("*.woff"))]:
+    for f in [out / "brand" / "favicon.png", out / "brand" / "favicon.svg", *sorted((out / "brand" / "fonts").glob("*.woff"))]:
         saved["/" + f.relative_to(out).as_posix()] = f.read_bytes()
     (out / "sw.js").write_text(render_service_worker(saved) if config.OFFLINE_COPY
                                else (config.ROOT / "web" / "sw-withdraw.js").read_text())

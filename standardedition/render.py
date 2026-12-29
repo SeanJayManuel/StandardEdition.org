@@ -157,7 +157,8 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 <meta property="og:description" content="{_escape(description)}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{_escape(base_url.rstrip('/'))}/brand/social.png">
-<link rel="icon" href="/brand/favicon.png?v=2"><style>{css}
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon.png?v=3">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/brand/favicon.svg?v=3"><style>{css}
 .archive-reading {{ max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }}
 .archive-reading.wide {{ max-width: 1180px; padding-inline: var(--gutter); }}
 .archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; }}
@@ -179,7 +180,7 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
   .archive-reading .edition-stories article {{ break-inside:avoid; }}
 }}
 </style></head><body><div class="archive-reading{' wide' if wide else ''}">
-<header><a href="/" class="headline">The Standard Edition</a><nav class="archive-nav" aria-label="Sections"><a href="/">Today</a><a href="/editions/">Past editions</a><a href="/#how-it-works">How it works</a></nav></header>
+<header><a href="/" class="logo logo-small" aria-label="The Standard Edition" translate="no"><span class="logo-name" aria-hidden="true">Standard<br>Edition</span></a><nav class="archive-nav" aria-label="Sections"><a href="/">Today</a><a href="/editions/">Past editions</a><a href="/#how-it-works">How it works</a></nav></header>
 <main id="main">{body}</main><footer><p>100% transparent. 100% free. Always.</p></footer>
 </div></body></html>'''
 

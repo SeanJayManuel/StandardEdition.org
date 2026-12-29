@@ -504,7 +504,7 @@ A small flag and country code in the corner of the masthead (US, Canada, Mexico)
 The site's own words: navigation, settings, How it works, Research.
 
 - **Exists:** English only, written directly into `web/index.html` and `web/app.js`. Dates are fixed to `en-US`.
-- **Gaps:** a `lang` setting, words moved into per-language files, right-to-left layout for Arabic and Hebrew, and fonts for each script. Blackletter is used only in the logo, which stays the same in every language. The political scale keeps left, center and right in the same order in every language, including right-to-left ones.
+- **Gaps:** a `lang` setting, words moved into per-language files, right-to-left layout for Arabic and Hebrew, and fonts for each script. The logo stays the same in every language. The political scale keeps left, center and right in the same order in every language, including right-to-left ones.
 - **Needs a person:** which languages come first, and a fluent reader for each.
 - **Done when:** the whole site works in one left-to-right and one right-to-left language, chosen in a language's own name (Español, العربية), and the first visit follows the browser's language.
 

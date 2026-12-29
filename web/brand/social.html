@@ -1,18 +1,15 @@
 <!doctype html>
 <!-- Source for social.png, the image a shared link previews with. Render at 1200x630. -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400&display=block">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manufacturing+Consent&text=S&display=block">
 <style>
+  @font-face { font-family: "Archivo"; font-weight: 800; src: url("fonts/archivo-800.woff") format("woff"); font-display: block; }
+  @font-face { font-family: "Source Sans 3"; font-weight: 400; src: url("fonts/source-sans-400.woff") format("woff"); font-display: block; }
   html, body { margin: 0; width: 1200px; height: 630px; background: #ffffff; color: #17181c; overflow: hidden; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Literata", serif; text-align: center; }
-  .name { font-size: 104px; line-height: 1.1; letter-spacing: -0.015em; margin: 0; white-space: nowrap; }
-  .initial { font-family: "Manufacturing Consent", serif; font-size: 1.42em; line-height: 1; letter-spacing: 0; }
-  .address { font-size: 28px; color: #4c4d53; margin: 8px 0 0; }
-  .rule { width: 960px; border-top: 2px solid #17181c; margin: 40px 0; }
-  .line { font-size: 40px; letter-spacing: -0.01em; margin: 0; }
+  body { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 76px 80px; font-family: "Source Sans 3", sans-serif; }
+  .logo { font-size: 104px; border: 5px solid; padding: 0.44em 0.48em 0.34em; }
+  .name { display: block; font: 800 1em/0.93 "Archivo", sans-serif; letter-spacing: -0.025em; margin-left: -0.03em; }
+  .address { display: block; border-top: 5px solid; margin-top: 0.5em; padding-top: 0.5em; font-size: 32px; line-height: 1.2; }
+  .line { font-size: 48px; line-height: 1.2; margin: 0; }
 </style>
-<p class="name">The <span class="initial">S</span>tandard Edition</p>
-<p class="address">standardedition.org</p>
-<div class="rule"></div>
+<div class="logo"><span class="name">Standard<br>Edition</span><span class="address">standardedition.org</span></div>
 <p class="line">100% transparent. 100% free. Always.</p>

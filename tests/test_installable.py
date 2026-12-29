@@ -52,12 +52,12 @@ def test_manifest_is_published_linked_and_complete(site):
 
 
 @pytest.mark.parametrize("name,reach", [("app-icon-192", 0.5), ("app-icon-512", 0.5), ("app-icon-maskable-512", 0.4)])
-def test_the_s_is_centred_and_nothing_crops_it(name, reach):
+def test_the_letters_are_centred_and_nothing_crops_them(name, reach):
     """A phone may cut a maskable icon to a circle 80% as wide as the image."""
     image = Image.open(config.ROOT / "web/brand" / f"{name}.png").convert("RGB")
     size, grey = image.width, image.convert("L")
-    assert image.getpixel((0, 0)) == (255, 255, 255)
-    ink = [(x, y) for x in range(size) for y in range(size) if grey.getpixel((x, y)) < 250]
+    assert image.getpixel((0, 0)) == (23, 24, 28)
+    ink = [(x, y) for x in range(size) for y in range(size) if grey.getpixel((x, y)) > 40]
     for axis in (0, 1):
         low, high = min(p[axis] for p in ink), max(p[axis] for p in ink)
         assert abs(low - (size - 1 - high)) <= 2
