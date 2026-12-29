@@ -72,8 +72,6 @@
     return arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  var WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-  function countWord(n) { return n < WORDS.length ? WORDS[n] : String(n); }
   function longDate(iso) {
     return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US",
       { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -457,24 +455,6 @@
     ]));
   }
 
-  // The page's opening: how many stories, and what the day's coverage shows.
-  // Written from what this reader sees, so it stays true for any settings.
-  function openingWords(top) {
-    var n = top.length, count = countWord(n) + (n === 1 ? " story today." : " stories today.");
-    var others = top.filter(function (x) { return x.score.leans.length < 3; });
-    var all = n - others.length;
-    if (!others.length) return count + (n === 1 ? " Left, center and right all covered it." : " Left, center and right covered all of them.");
-    var text = count + (all ? " Left, center and right covered " + countWord(all).toLowerCase() + " of them." : "");
-    var word = countWord(others.length).toLowerCase();
-    var those = all ? (others.length === 1 ? "the other one" : "the other " + word) : (n === 1 ? "it" : "these");
-    var gaps = others.map(function (x) { return C.coverageGap(x.score, prefs); });
-    if (gaps.some(function (g) { return g.unreadSides.length; })) return text + (D.coverage_known === false ? " We can't say whether every side ran " : " We couldn't read every side for ") + those + ".";
-    var side = gaps[0].missing.length === 1 ? gaps[0].missing[0] : null;
-    var same = side && gaps.every(function (g) { return g.missing.length === 1 && g.missing[0] === side; });
-    if (same) return text + " No " + side + " outlet " + (gaps[0].ours ? "we read" : "you kept") + " ran " + those + ".";
-    return text + (all ? " At least one side is missing from " + those + "." : " At least one side is missing from each.");
-  }
-
   // Plain notes above the day's stories, stating what the reader should know.
   function renderNotices() {
     var box = $("notices"), sayNote = function (children) { box.appendChild(el("p", { className: "notice" }, children)); };
@@ -517,7 +497,9 @@
     var top = spotlight(res.shown);
     var rest = res.shown.length - top.length;
     var hl = prefs.length === "headlines", none = !D.stories.length;
-    $("lede").textContent = top.length ? openingWords(top) : none ? "No stories in this edition." : "Nothing matches your settings.";
+    // The page leads with the stories, so its heading is only seen when there are none.
+    $("lede").className = top.length ? "sr-only" : "lede";
+    $("lede").textContent = top.length ? "Today’s stories" : none ? "No stories in this edition." : "Nothing matches your settings.";
     $("sublede").textContent = top.length
       ? (prefs.weights ? "Ranked by your own weights: " + weightWords() + "." : "")
       : none ? "No story met the published rule. The next edition comes out tomorrow." : "Try needing less agreement, or turn on more categories.";
