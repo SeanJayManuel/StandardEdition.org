@@ -632,6 +632,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .mast-top { display: contents; }
   .mast-top > div:first-child { grid-area: 2 / 1 / auto / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; margin-top: 14px; }
   .mast-controls { grid-area: 1 / 2; align-self: start; flex-wrap: wrap; justify-content: flex-end; }
+  .mast-controls > button { padding-inline: 12px; }
   .days { top: 68px; left: var(--gutter); right: var(--gutter); width: auto; max-width: none; }
   .tabs { grid-row: 3; margin-top: 4px; gap: 0 18px; justify-content: flex-start; flex-wrap: wrap; overflow-x: visible; }
   .key div { grid-template-columns: 1fr; gap: 6px; }
@@ -642,6 +643,10 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .defs div { grid-template-columns: 1fr; gap: 2px; }
   .track { width: 80px; }
   .params td:first-child { width: 42%; white-space: normal; overflow-wrap: anywhere; }
+}
+/* Here the buttons take two rows, and the calendar opens below both. */
+@media (max-width: 371px) {
+  .days { top: 120px; }
 }
 /* A tap leaves hover switched on in Safari, so these underlines would stick. */
 @media (hover: none) {

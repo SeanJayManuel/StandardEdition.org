@@ -117,7 +117,7 @@ The logo is a plate: the name on two lines, one rule and the address, inside a s
 - **Name:** Archivo ExtraBold, tracking −0.025em, line height 0.93.
 - **Border and rule:** one weight, about 4% of the name's size and never under 2px.
 - **Padding:** just under half the name's size on each side.
-- **Address:** Source Sans 3 Regular, 27% of the name's size and never under 14px.
+- **Address:** Source Sans 3 Regular, about a third of the name's size and never under 14px.
 
 The logo leaves out "The" so it matches the address. In sentences, page titles and feeds, the name is still The Standard Edition.
 
@@ -131,7 +131,7 @@ The logo leaves out "The" so it matches the address. In sentences, page titles a
 
 ### Rules
 
-- **Clear space:** at least the height of the capital S on every side.
+- **Clear space:** at least the height of the capital S on every side, or 12px on a phone.
 - **Minimum size:** the full plate is 200px wide and the name plate 120px. Below that, use the SE square.
 - **Colors:** `--ink` on `--desk`, or reversed. One color only, with no tint inside the plate.
 - **The SE square:** white letters on ink. On a dark browser it reverses. The letters fill more of the square at 32px and below, so they stay readable.
