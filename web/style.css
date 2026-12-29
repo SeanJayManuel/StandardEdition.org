@@ -497,6 +497,16 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 }
 .headline a { text-decoration: none; }
 .headline a:hover { text-decoration: underline; }
+#one-side .quick + .row-note { margin-top: 24px; }
+.subject-coverage p { margin: 18px 0 0; font-size: 15px; font-weight: 600; }
+.subject-coverage .coverage { margin-top: 8px; }
+.more-on { margin-top: 12px; }
+.more-on summary { font-weight: 600; }
+.more-on ul { list-style: none; margin: 0; padding: 4px 0 8px; }
+.more-on li { padding: 10px 0; border-top: 1px solid var(--line); }
+.more-on li a { font-family: var(--read); font-size: 17px; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.more-on li a:hover { text-decoration: underline; }
+.more-on li span { display: block; font-size: 15px; color: var(--muted); }
 .row-note { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
 .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .side-col { padding: 10px 18px 0 0; min-width: 0; border-top: 3px solid var(--lean); }

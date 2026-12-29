@@ -361,6 +361,10 @@ The headlines appear plain and unmarked. No highlighting, underlining or scoring
 
 Coverage picture on the left. Beside it: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." No topic label unless it's the page's way of grouping. The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account.
 
+### More on a subject
+
+When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale and picture show the whole subject, labelled "Coverage of all 32 stories on Cuba," and its own counts follow in words. It's always closed at first, because its job is to keep one event from filling the page.
+
 ### Coverage picture
 
 The site's only imagery, generated for each story from its coverage. Three overlapping circles in fixed order, left, center and right, with one ring per outlet. Circles overlap to show sides covering the same story.
@@ -405,7 +409,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The picture and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. It ends with a link to past days.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The picture and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
 
 ### Blind spots page
 

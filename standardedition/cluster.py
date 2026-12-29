@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from math import ceil
 from pathlib import Path
@@ -43,7 +44,7 @@ _NEVER = 1e6  # a distance no average can bring under the threshold
 _BOILERPLATE = re.compile(r"Continue reading\.\.\.|Sign up for [^.]*?email|\{beacon\}|Presented by \w+|© [A-Z]\w+ \w+")
 _BYLINE = re.compile(r"\s\|\s[A-Z][\w .'’-]+$")  # "| Author" on opinion headlines
 _LIVE = re.compile(r"\blive\b(?!s)|live updates|^\d+/\d+:|The Latest\b|– video$", re.I)
-_WORD = re.compile(r"[A-Za-z][A-Za-z'’\-]+")
+WORD = re.compile(r"[A-Za-z][A-Za-z'’\-]+")
 _NOT_NAMES = frozenset(
     "the a an in on at of for to and but or as by with from new after before says said will has have his her he she "
     "it its they their this that these those who what how why when where while not no is are was were be been more "
@@ -105,27 +106,37 @@ def best_available(cache_dir: Path = config.MODEL_CACHE) -> Grouping:
     return embedded(lambda texts: np.array(list(model.embed(texts))))
 
 
-def _names(articles: list[Article]) -> list[set[str]]:
-    """Each article's proper names. A word is a name if the day's text capitalises it
-    mid-sentence and rarely uses it in lower case. Headlines that capitalise every
-    word can't teach this, so only sentence-case ones count."""
+def bare(word: str) -> str:
+    return re.sub(r"['’]s$", "", word)
+
+
+def proper_names(sentences: Iterable[str]) -> set[str]:
+    """A word is a name if the text capitalises it mid-sentence and rarely uses it in lower case."""
     capital, lower = Counter(), Counter()
+    for sentence in sentences:
+        for k, word in enumerate(WORD.findall(sentence)):
+            word = bare(word)
+            if word[0].isupper() and k > 0:
+                capital[word.lower()] += 1
+            elif word[0].islower():
+                lower[word.lower()] += 1
+    return {w for w, n in capital.items() if lower[w] <= n * 0.25 and w not in _NOT_NAMES and len(w) > 2}
+
+
+def _names(articles: list[Article]) -> list[set[str]]:
+    """Each article's proper names, learned from the day's text. Headlines that capitalise
+    every word can't teach which words are names, so only sentence-case ones count."""
+    sentences = []
     for a in articles:
         title = _title(a)
-        words = _WORD.findall(title)
+        words = WORD.findall(title)
         sentence_case = sum(w[0].isupper() for w in words) * 2 <= len(words)
-        for sentence in re.split(r"(?<=[.!?])\s+", _BOILERPLATE.sub(" ", a.summary or "")) + ([title] if sentence_case else []):
-            for k, word in enumerate(_WORD.findall(sentence)):
-                word = re.sub(r"['’]s$", "", word)
-                if word[0].isupper() and k > 0:
-                    capital[word.lower()] += 1
-                elif word[0].islower():
-                    lower[word.lower()] += 1
-    names = {w for w, n in capital.items() if lower[w] <= n * 0.25 and w not in _NOT_NAMES and len(w) > 2}
+        sentences += re.split(r"(?<=[.!?])\s+", _BOILERPLATE.sub(" ", a.summary or "")) + ([title] if sentence_case else [])
+    names = proper_names(sentences)
     found = []
     for a in articles:
-        words = _WORD.findall(f"{_title(a)} {_summary(a)}")
-        found.append({re.sub(r"['’]s$", "", w).lower() for w in words if w[0].isupper()} & names)
+        words = WORD.findall(f"{_title(a)} {_summary(a)}")
+        found.append({bare(w).lower() for w in words if w[0].isupper()} & names)
     return found
 
 

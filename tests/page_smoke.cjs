@@ -131,6 +131,13 @@ async function main() {
     plates: document.querySelectorAll("#view-today .plate").length,
     gapCircles: document.querySelectorAll("#view-today .plate-gap").length,
     leadRings: document.querySelectorAll(".lead .plate-ring").length,
+    moreOn: [...document.querySelectorAll("#view-today .more-on")].map((n) => ({
+      label: text(n.querySelector("summary")), open: n.open,
+      links: [...n.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),
+    subjectCoverage: texts("#view-today .subject-coverage > p"),
+    leadCounts: texts("#spotlight .scale-counts span"),
+    leadOwn: text(document.querySelector("#spotlight .meta .coverage")),
+    oneSideNote: text(document.querySelector("#one-side .row-note")),
     summaries: document.querySelectorAll("#spotlight .what, #spot-rest .what").length,
     gapSides,
     oneSide,

@@ -41,7 +41,20 @@ A story is in the main edition when **both** are true:
 
 Official records and statements that no outlet has covered yet are listed separately under their topic, because they matter whether or not anyone wrote about them. Readers can hide them.
 
-The five highest-scoring stories are the day's spotlight.
+The five highest-scoring stories are the day's spotlight, with one place for each big subject.
+
+## One place for each big subject
+
+When one event fills the news, dozens of stories can be about it. On 29 December 2026, 35 of 91 stories were about Cuba, and they took the top three places. So on the front page each **big subject** gets one place:
+
+- **A big subject is a name that at least 4 of the day's stories are about.** A story is about a name if the name is in its headline, or in most of its reports' headlines. "Cuban" counts as Cuba. The rule is in [`subjects.py`](../standardedition/subjects.py).
+- **The highest-scoring story takes the place.** The subject's other stories that pass the reader's settings are listed under it, closed, as "31 more stories on Cuba". The places this frees go to the next stories by score.
+- **The scale and picture on top show the whole subject.** They count every outlet that ran any of its listed stories, once each, under the label "Coverage of all 32 stories on Cuba". On 29 December the top story, on Democrats' response, had 1 left outlet while 8 had covered Cuba, so its own count alone would mislead. That count is given in words below, and each listed story shows its own.
+- **One-sided stories follow the same rule.** Once a subject has its place, its other one-sided stories aren't shown in that section, which says how many there are.
+- **Scores don't change, and nothing is dropped.** All stories, the full feed, the Blind spots page and the edition file are as before. A spotlight feed (`spotlight=1`) follows the front page.
+- **Some names never count,** because they run through unrelated stories: the president, public bodies, parties, US states, dates and holidays. The list is `TOO_GENERAL` in the same file. No list names a subject to limit: the rule treats whatever fills the news the same way.
+
+What this still gets wrong: a name is a blunt tool. Two unrelated stories on Russia share one place on a day with 4 or more. A subject with no single name, like a storm, isn't caught. The minimum of 4 is provisional, from the nine editions up to 29 December 2026. In those, the only big subjects were Cuba, Havana, Russia, Ukraine and Israel.
 
 ## Only one side covered
 
@@ -94,6 +107,7 @@ Each story on the site carries a one-line reason, for example: "6 outlets across
 
 ## History
 
+- **2026-12-29**: one place for each big subject on the front page. It changes where a story appears and not how anything scores, so the rubric's version stays the same.
 - **2026-11-04**: no sports, for now. This decides what is written and not how anything scores, so the rubric stays at v0.4.
 - **v0.5** (2026-11-05): added the blind-spot lane. Scores and the main list didn't change.
 - **v0.4** (2026-11-04): coverage counts weighted outlets, so each side counts equally.

@@ -236,8 +236,44 @@
       });
       return { shown: shown.sort(byScore), hidden: filtered.length, filtered: filtered.sort(byScore) };
     }
+    // Everyone who covered any part of a subject. One part's own count would read as if
+    // it were the whole subject's. An outlet counts once, however many parts it ran.
+    function together(p) {
+      var articles = [p.item].concat(p.more).reduce(function (all, x) { return all.concat(x.articles); }, []);
+      return { story: p.item.story, articles: articles, score: score(articles.map(function (a) { return a.source_id; })) };
+    }
+    // The front page: the top stories, with one place for each big subject
+    // (standardedition/subjects.py). Another story on a subject that already has its
+    // place goes in that story's `more`, so one event can't fill the page. The same
+    // rule holds for one-sided stories. Order and scores don't change.
+    function frontPage(shown) {
+      var placed = [], oneSided = [], folded = [];
+      function holder(x) {
+        return placed.filter(function (p) { return p.subject && (x.story.subjects || []).indexOf(p.subject) >= 0; })[0];
+      }
+      function place(x) {
+        var p = { item: x, subject: (x.story.subjects || [])[0] || null, more: [] };
+        placed.push(p);
+        return p;
+      }
+      var top = [];
+      shown.forEach(function (x) {
+        if (x.lane === "main" && top.length < R.spotlight && !holder(x)) top.push(place(x));
+      });
+      function onTop(x) { return top.some(function (p) { return p.item === x; }); }
+      shown.forEach(function (x) {
+        if (onTop(x) || !x.score.outlets) return;
+        var p = holder(x);
+        if (p) p.more.push(x);
+        if (!isBlindspot(x.score)) return;
+        if (p) folded.push({ item: x, subject: p.subject });
+        else { oneSided.push(x); place(x); }
+      });
+      top.forEach(function (p) { p.whole = p.more.length ? together(p) : null; });
+      return { top: top, oneSided: oneSided, folded: folded };
+    }
     function spotlight(shown) {
-      return shown.filter(function (x) { return x.lane === "main"; }).slice(0, R.spotlight);
+      return frontPage(shown).top.map(function (p) { return p.item; });
     }
 
     // ---------- preferences
@@ -340,7 +376,7 @@
 
     return {
       DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, explain: explain, scoreStory: scoreStory,
-      select: select, spotlight: spotlight, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
+      select: select, spotlight: spotlight, frontPage: frontPage, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
       blindspots: blindspots, blindspotRss: blindspotRss,
       isStatement: isStatement, excluded: excluded, cleanWeights: cleanWeights, cleanName: cleanName,
       weightsFor: weightsFor, link: link, recipes: recipes

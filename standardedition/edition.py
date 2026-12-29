@@ -36,6 +36,7 @@ from . import config, db, ledger, rubric, threads
 from .db import Article, Story
 from .reposts import reposts
 from .sources import Source
+from .subjects import subjects
 from .topics import LEGACY, TOPIC_DESCRIPTIONS, TOPICS
 
 # 4 leaves outlets' feed summaries blank; 3 added article action identities and collection context. Reads 1 to 3.
@@ -193,6 +194,7 @@ class Edition:
         """What the reader page and the feed function work from.
         `days` are the dates that have a page of their own."""
         related = threads.related(self.stories, self.sources)
+        about = subjects(self.stories)
         return {
             "edition": self.date,
             "updated_at": self.updated_at,
@@ -228,6 +230,7 @@ class Edition:
                     "day": s.day,
                     "sides": s.sides,
                     "related": related[s.id],
+                    "subjects": about[s.id],
                     "articles": _page_articles(s.articles, self.reposts.get(str(s.id), {})),
                 }
                 for s in self.stories
