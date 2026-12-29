@@ -31,7 +31,7 @@ def problems(edition: dict) -> list[str]:
     borrowed = [s for s in stories if s.get("written_by") != "fallback"
                 and ((s.get("checks") or {}).get("headline") or {}).get("from") == "outlet"]
     if borrowed:
-        found.append(f"{len(borrowed)} of {len(stories)} stories use an outlet's title, because their own headline failed the fact check twice.")
+        found.append(f"{len(borrowed)} of {len(stories)} stories use an outlet's title, because their own headline failed the checks twice.")
     return found
 
 

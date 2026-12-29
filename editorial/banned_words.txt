@@ -31,6 +31,7 @@ devastating
 outrage
 outraged
 furious
+# "act of war" is allowed, even before "on".
 war on
 destroys
 epic

@@ -11,7 +11,9 @@ The writers, chosen in pipeline.pick_writer:
 Local and Claude both follow editorial/style_guide.md.
 
 Every result goes through the linter. A model draft that fails is retried once
-with the violations named; if it still fails, the fallback is used.
+with the offending lines quoted. If it still fails, only those lines are removed,
+and a headline that fails is written again. The fallback is used when no bullet
+is left, or no reply could be read. `Draft.checks` says why either way.
 
 Then every draft is fact-checked against its sources (`check_facts`):
   - numbers: every number in a bullet, the headline or "what's next" must appear
@@ -29,7 +31,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .db import Article
@@ -42,6 +44,7 @@ SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 TYPE_PRIORITY = {"wire": 0, "primary": 1, "national": 2, "international": 3, "regional": 4}
 LEAN_PRIORITY = {"center": 0, "unrated": 1, "left": 2, "right": 2}
 SPECTRUM = ("left", "center", "right")
+BANNED_REASON = "words the style guide bans: "
 
 
 @dataclass
@@ -67,20 +70,18 @@ def load_banned(path: Path) -> list[str]:
     return words
 
 
+# "An act of war on Monday" isn't the "war on" the list means.
+ACT_OF_WAR_RE = re.compile(r"\bacts? of war\b", re.I)
+
+
 def lint(text: str, banned: list[str]) -> list[str]:
     """Return banned terms found outside quotation marks."""
-    unquoted = QUOTE_RE.sub(" ", text).lower()
+    unquoted = ACT_OF_WAR_RE.sub(" ", QUOTE_RE.sub(" ", text)).lower()
     found = []
     for term in banned:
         if re.search(rf"(?<![\w-]){re.escape(term)}(?![\w-])", unquoted):
             found.append(term)
     return found
-
-
-def lint_draft(d: Draft, banned: list[str]) -> list[str]:
-    side_text = [line for lines in d.sides.values() for line in lines]
-    text = " ".join([d.headline, *d.bullets, d.whats_next or "", *side_text])
-    return lint(text, banned)
 
 
 OUTLET_ALIASES = {
@@ -268,44 +269,93 @@ class MockWriter:
 TITLE_RE = re.compile(r"^Title: (.*)$", re.M)
 
 
+class NoUsableDraft(RuntimeError):
+    """The model answered, but nothing it wrote can run. `dropped` lists the lines that broke the style guide."""
+
+    def __init__(self, reason: str, dropped: list[dict]):
+        super().__init__(reason)
+        self.dropped = dropped
+
+
+def style_problems(line: str, banned: list[str], credits: re.Pattern | None = None) -> str:
+    """Why a line breaks the style guide, or "". Outlet credits only count when `credits` is given."""
+    found = []
+    words = lint(line, banned)
+    if words:
+        found.append(BANNED_REASON + ", ".join(words))
+    if credits and credits.search(line):
+        found.append("credits a news outlet")
+    return "; ".join(found)
+
+
+def remove_style_breaks(draft: Draft, banned: list[str], credits: re.Pattern) -> tuple[Draft, list[dict]]:
+    """The draft without the lines that break the style guide, and those lines with their reasons.
+    A headline is only listed, because a story needs one: write_story replaces it."""
+    dropped = []
+
+    def passes(line: str, label: str = "", credits: re.Pattern | None = None) -> bool:
+        problem = style_problems(line, banned, credits)
+        if problem:
+            dropped.append({"text": line, "reason": _named(label, problem)})
+        return not problem
+
+    passes(draft.headline, HEADLINE.lower())
+    bullets = [b for b in draft.bullets if passes(b, credits=credits)]
+    whats_next = draft.whats_next if draft.whats_next and passes(draft.whats_next, WHATS_NEXT.lower()) else None
+    sides = {lean: [line for line in lines if passes(line, lean)] for lean, lines in draft.sides.items()}
+    return replace(draft, bullets=bullets, whats_next=whats_next, sides=sides), dropped
+
+
 def draft_from_writer(writer, style_guide: str, articles: list[Article], sources: dict[str, Source],
-                      banned: list[str]) -> Draft | None:
-    """Ask for a story, and once more if the reply is unusable or breaks the style guide."""
+                      banned: list[str]) -> tuple[Draft, list[dict]]:
+    """Ask for a story, and once more if the reply is unusable or breaks the style guide.
+    If the second try is no better, keep the lines that pass. Returns the draft and the lines
+    removed from it, and raises NoUsableDraft when no bullet is left."""
     system = style_guide + "\n\n" + OUTPUT_CONTRACT
     messages = [{"role": "user", "content": build_prompt(articles, sources)}]
     credits = outlet_credits(sources)
+    usable, tries, broken = None, [], []
     for _attempt in range(2):
         try:
             text = writer.complete(system, messages)
         except FailedReply as exc:
             print(f"  failed reply from {writer.model}: {exc}")
+            tries.append(f"failed reply ({exc})")
             if not exc.retry:
-                return None
+                break
             continue
         try:
             data = _parse(text)
-        except (ValueError, json.JSONDecodeError):
+        except (ValueError, json.JSONDecodeError) as exc:
+            print(f"  unreadable reply from {writer.model}: {exc}")
+            tries.append("unreadable reply")
             messages += [
                 {"role": "assistant", "content": text},
                 {"role": "user", "content": "That was not valid JSON with the required keys. Return only the JSON object."},
             ]
             continue
-        draft = _to_draft(data, articles, sources, writer.model)
-        problems = []
-        banned_terms = lint_draft(draft, banned)
-        if banned_terms:
-            problems.append(f"Remove these banned terms: {', '.join(banned_terms)}.")
-        if any(credits.search(line) for line in draft.bullets):
-            problems.append("Do not cite an outlet in the bullets. Attribute the detail to the original speaker "
-                            "or document, qualify it as a single report, or omit it. If the outlet is itself the news, "
-                            "state what it did.")
-        if not problems:
-            return draft
+        draft, dropped = remove_style_breaks(_to_draft(data, articles, sources, writer.model), banned, credits)
+        if not dropped:
+            return draft, []
+        for d in dropped:
+            print(f"  breaks the style guide: {d['reason']}: {d['text']}")
+        tries.append("broke the style guide")
+        broken += dropped
+        if draft.bullets:
+            usable = draft, dropped
         messages += [
             {"role": "assistant", "content": text},
-            {"role": "user", "content": " ".join(problems) + " Return only the JSON object."},
+            {"role": "user", "content": "These lines break the style guide:\n"
+                + "\n".join(f"- {d['text']}\n  Problem: {d['reason']}" for d in dropped)
+                + "\nRewrite these lines and keep the rest. Say it in plain words instead of the banned ones, which are allowed only "
+                  "inside a short, attributed quote in double quotation marks. Where a bullet credits a news outlet, "
+                  "attribute the detail to the original speaker or document, qualify it as a single report, or omit "
+                  "it. If the outlet is itself the news, state what it did. Return only the JSON object, "
+                  "with the whole story."},
         ]
-    return None
+    if usable:
+        return usable
+    raise NoUsableDraft("no usable draft: " + ", then ".join(tries), broken)
 
 
 def _verify_with_model(writer, statements, articles, sources) -> dict[int, dict]:
@@ -516,9 +566,15 @@ def _named(kind: str, text: str) -> str:
     return f"{kind}: {text}" if kind else text
 
 
-def check_facts(draft: Draft, articles: list[Article], sources: dict[str, Source], writer=None) -> Draft:
+def _is_headline(dropped: dict, headline: str) -> bool:
+    return dropped["text"] == headline and dropped["reason"].startswith(HEADLINE.lower())
+
+
+def check_facts(draft: Draft, articles: list[Article], sources: dict[str, Source], writer=None,
+                broke_style: list[dict] | None = None) -> Draft:
+    """`broke_style` lists lines already removed for breaking the style guide, so the log has them all."""
     source_text = " ".join(a.title + " " + a.summary for a in articles)
-    dropped = []
+    dropped = list(broke_style or [])
 
     def drop(kind: str, text: str, reason: str) -> None:
         dropped.append({"text": text, "reason": _named(kind.lower(), reason)})
@@ -526,7 +582,8 @@ def check_facts(draft: Draft, articles: list[Article], sources: dict[str, Source
     stated = [("", b) for b in draft.bullets]
     if draft.whats_next:
         stated.append((WHATS_NEXT, draft.whats_next))
-    stated.append((HEADLINE, draft.headline))
+    if not any(_is_headline(d, draft.headline) for d in dropped):  # one that broke the style guide is out already
+        stated.append((HEADLINE, draft.headline))
     kept = []
     for kind, text in stated:
         bad = unsupported_numbers(text, source_text)
@@ -589,7 +646,7 @@ Return ONLY a JSON object, no prose: {"headline": string, under 12 words}
 def _ask_for_headline(draft: Draft, why: str, articles, sources, writer, style_guide) -> str:
     """One new headline from the writer, which is told what was wrong with the last one."""
     content = (list_articles(articles, sources) + "\n\nThe story:\n" + "\n".join(f"- {b}" for b in draft.bullets)
-               + f"\n\nThis headline failed the fact check: {draft.headline}\n"
+               + f"\n\nThis headline can't be used: {draft.headline}\n"
                + f"Why: {why}\n"
                + "Write a new headline that fixes this, using only facts found in the articles.")
     text = writer.complete(style_guide + "\n\n" + HEADLINE_PROMPT, [{"role": "user", "content": content}])
@@ -608,7 +665,7 @@ def _check_headline(headline: str, rejected: str, articles, sources, banned, wri
         return "numbers not in sources: " + ", ".join(sorted(bad)), {}
     words = lint(headline, banned)
     if words:
-        return "words the style guide bans: " + ", ".join(words), {}
+        return BANNED_REASON + ", ".join(words), {}
     if not writer.checks_facts:
         return "", {"status": "numbers-only", "sources": []}
     try:
@@ -621,10 +678,10 @@ def _check_headline(headline: str, rejected: str, articles, sources, banned, wri
 
 
 def replace_headline(draft: Draft, articles, sources, banned, writer, style_guide) -> Draft:
-    """Give a story whose headline failed the fact check a new one, and keep its checked
+    """Give a story whose headline broke the style guide or failed the fact check a new one, and keep its checked
     bullets. The writer gets one try. After that the story runs under an outlet's title."""
     rejected, checks = draft.headline, draft.checks
-    why = next(d["reason"] for d in checks["dropped"] if d["text"] == rejected and d["reason"].startswith("headline"))
+    why = next(d["reason"] for d in checks["dropped"] if _is_headline(d, rejected))
     try:
         headline = _ask_for_headline(draft, why, articles, sources, writer, style_guide)
     except Exception as exc:  # there is no second headline to log as removed, only this note
@@ -645,20 +702,24 @@ def replace_headline(draft: Draft, articles, sources, banned, writer, style_guid
 
 
 def write_story(articles, sources, banned, writer=None, style_guide="") -> Draft:
+    replaced = None  # why the model's draft isn't used
     if writer is not None:
         try:
-            draft = draft_from_writer(writer, style_guide, articles, sources, banned)
+            draft, broke_style = draft_from_writer(writer, style_guide, articles, sources, banned)
+        except NoUsableDraft as exc:
+            print(f"  using fallback: {exc}")
+            replaced = {"reason": str(exc), "dropped": exc.dropped}
         except Exception as exc:  # API errors shouldn't kill the edition
             print(f"  writer error, using fallback: {exc}")
-            draft = None
-        if draft is not None:
-            draft = check_facts(draft, articles, sources, writer)
+            replaced = {"reason": f"writer error ({exc.__class__.__name__})", "dropped": []}
+        else:
+            draft = check_facts(draft, articles, sources, writer, broke_style)
             if draft.bullets and not draft.checks["headline_ok"]:
                 return replace_headline(draft, articles, sources, banned, writer, style_guide)
             if draft.bullets:
                 return draft
-            fb = check_facts(fallback(articles, sources, banned), articles, sources)
-            fb.checks["replaced_draft"] = {"reason": "every bullet failed the fact check",
-                                           "dropped": draft.checks["dropped"]}
-            return fb
-    return check_facts(fallback(articles, sources, banned), articles, sources)
+            replaced = {"reason": "every bullet failed the fact check", "dropped": draft.checks["dropped"]}
+    story = check_facts(fallback(articles, sources, banned), articles, sources)
+    if replaced:
+        story.checks["replaced_draft"] = replaced
+    return story
