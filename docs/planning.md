@@ -200,7 +200,8 @@ So today a three-outlet story on the left is dropped and the same story on the r
 
 ### T3. A larger, balanced source list 🟡 M
 
-- **Now (2026-12-14):** 24 outlets: 8 left, 8 center, 7 right, 1 unrated. Axios was removed (L9) and Al Jazeera English moved to left (T2).
+- **Now (2026-12-29):** 23 outlets: 8 left, 8 center, 6 right, 1 unrated. The Washington Times was removed because its site refused our feed reader on every run from 22 to 29 December.
+- **Before that (2026-12-14):** 24 outlets: 8 left, 8 center, 7 right, 1 unrated. Axios was removed (L9) and Al Jazeera English moved to left (T2).
 - **Exists (2026-11-13):** 25 outlets: 8 left, 8 center, 7 right, 2 unrated. Types: 17 national, 4 international, 3 regional, 1 wire. Added: Washington Post, Politico, Axios, LA Times (left); UPI, Christian Science Monitor, NewsNation, Reason, The Oregonian (center); Washington Examiner, The Dispatch, National Review, The Center Square (right); DW (center) and France 24 (unrated) as international. Each passed `check-feeds` that day. Leans follow AllSides as reported by search results; each rating page still needs opening in a browser (AllSides refuses automated requests) before it moves into `ratings` (T2). The LA Times has no AllSides page found, so its lean is hand-set. NewsNation and The Hill have the same owner (T7).
 - **Shortlist (2026-11-05):** UPI (center wire, a new type), NewsNation (center, both raters agree; check whether its owner also owns The Hill), The Oregonian (center regional). Straight Arrow News is the alternative on coverage gain. All have working feeds. AllSides ratings came from search summaries and need checking before citing, and feed terms aren't confirmed.
 - **Balance:** adding only center outlets widens the gap between sides, to left 1.08, center 0.72 and right 1.44 with those three, so pair them with right outlets. The only non-national right option found is The Center Square, rated by AllSides only.
@@ -244,7 +245,7 @@ The thesis rests on sources agreeing independently, so agreement should only cou
 Readers of commercial comparison sites can see who owns an outlet. It also fixes a gap here: two outlets with one owner aren't two independent sources (T7).
 
 - **Built (2026-12-14):** 21 of the 24 outlets have an `owner` in `sources.yaml`, with the page that says so and the date checked. The Outlets tab, story pages and permanent story pages show it, and a story says when two or more of its outlets share an owner. `docs/labeling.md` has the rule for which level of owner is recorded. Edition files, the public API and the MCP server carry the field.
-- **Gaps:** UPI, The Washington Times and National Review have no owner yet, because their pages refuse automated requests and need opening by hand. The other owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
+- **Gaps:** UPI and National Review have no owner yet, because their pages refuse automated requests and need opening by hand. The other owners were looked up by an AI agent and need the maintainer's review. Nothing re-checks them, and owners change: CBS News got a new parent in October 2026. Editions from before this field show no owner.
 - **Rule:** ownership is shown as a fact with its source. It never changes an outlet's lean label.
 - **Done when:** every outlet shows its owner and where that came from, and a story says when two of its outlets share an owner.
 
