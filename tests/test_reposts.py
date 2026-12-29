@@ -2,7 +2,7 @@
 
 from standardedition.db import Article
 from standardedition.reposts import reposts
-from standardedition.rewrite import Draft, _parse, _to_draft, build_prompt, check_facts, lint_draft
+from standardedition.rewrite import Draft, _parse, _to_draft, build_prompt, check_facts, outlet_credits, remove_style_breaks
 from standardedition.sources import Source
 
 LONG = "The mayor declared a local emergency after a storm surge flooded downtown and cut power to about 18,000 customers."
@@ -70,4 +70,5 @@ def test_one_side_left_after_checking_is_not_kept():
 
 
 def test_loaded_words_are_caught_in_a_side_summary():
-    assert lint_draft(draft({"left": ["It was a historic vote."]}), ["historic"]) == ["historic"]
+    kept, dropped = remove_style_breaks(draft({"left": ["It was a historic vote."]}), ["historic"], outlet_credits({}))
+    assert kept.sides == {"left": []} and [d["text"] for d in dropped] == ["It was a historic vote."]

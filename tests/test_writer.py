@@ -11,7 +11,8 @@ from standardedition import config
 from standardedition.db import Article
 from standardedition.pipeline import pick_writer
 from standardedition.rewrite import (
-    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, load_banned, outlet_credits, write_story,
+    VERIFY_PROMPT, ClaudeWriter, FailedReply, LocalWriter, MockWriter, lint, load_banned,
+    outlet_credits, write_story,
 )
 from standardedition.sources import load_sources
 
@@ -80,9 +81,72 @@ def test_banned_word_gets_one_retry_naming_it():
     assert BANNED[0] in w.calls[1][1][-1]["content"]
 
 
-def test_banned_word_twice_uses_the_fallback():
-    bad = dict(GOOD, bullets=[f"Unemployment held at 4.1%, a {BANNED[0]} result."])
-    assert write(Scripted(bad, bad)).written_by == "fallback"
+LOADED = f"Unemployment held at 4.1%, a {BANNED[0]} result."
+BANS = f"words the style guide bans: {BANNED[0]}"
+
+
+def test_story_with_no_clean_bullet_uses_the_fallback_and_says_why(capsys):
+    d = write(Scripted(dict(GOOD, bullets=[LOADED]), "not json"))
+    assert d.written_by == "fallback"
+    assert d.checks["replaced_draft"] == {
+        "reason": "no usable draft: broke the style guide, then unreadable reply",
+        "dropped": [{"text": LOADED, "reason": BANS}]}
+    out = capsys.readouterr().out
+    assert BANS in out and "unreadable reply" in out and "using fallback" in out
+
+
+def test_retry_quotes_the_line_that_broke_the_rule():
+    w = Scripted(dict(GOOD, bullets=[*GOOD["bullets"], LOADED]), GOOD)
+    d = write(w)
+    asked = w.calls[1][1][-1]["content"]
+    assert LOADED in asked and BANS in asked and GOOD["bullets"][0] not in asked
+    assert d.checks["dropped"] == []  # the second draft replaced the first
+
+
+def test_only_the_lines_that_break_the_style_guide_twice_are_removed():
+    bad = dict(GOOD, bullets=[LOADED, *GOOD["bullets"], "Capital Wire reports that jobs grew."],
+               whats_next=f"A {BANNED[0]} vote is due.")
+    d = write(Scripted(bad, bad))
+    assert d.written_by == "test-model" and d.headline == GOOD["headline"]
+    assert d.bullets == GOOD["bullets"] and d.whats_next is None
+    assert d.checks["dropped"] == [
+        {"text": LOADED, "reason": BANS},
+        {"text": "Capital Wire reports that jobs grew.", "reason": "credits a news outlet"},
+        {"text": bad["whats_next"], "reason": f"what's next: {BANS}"}]
+    assert d.checks["checked"] == 5
+
+
+def test_a_loaded_side_line_does_not_cost_the_story():
+    articles = [Article(s, f"https://x/{s}", "Jobs rise", "Jobs rose.", "2026-11-04") for s in ("left", "center", "right")]
+    sources = {s: SimpleNamespace(name=s, lean=s, type="national", topic=None) for s in ("left", "center", "right")}
+    bad = dict(GOOD, headline="Jobs rise", bullets=["Jobs rose."],
+               sides={"left": [LOADED], "center": ["Jobs rose."], "right": ["Jobs went up."]})
+    d = write_story(articles, sources, BANNED, Scripted(bad, bad))
+    assert d.written_by == "test-model" and d.sides == {"center": ["Jobs rose."], "right": ["Jobs went up."]}
+    assert d.checks["dropped"] == [{"text": LOADED, "reason": f"left: {BANS}"}]
+
+
+def test_a_loaded_headline_is_written_again_and_the_bullets_stay():
+    bad = dict(GOOD, headline=f"Westmark adds {BANNED[0]} 14,200 jobs")
+    w = checked(bad, bad, verdicts(True), {"headline": GOOD["headline"]}, verdicts(True))
+    d = write(w)
+    assert w.replies == [] and d.written_by == "test-model"
+    assert d.headline == GOOD["headline"] and d.bullets == GOOD["bullets"]
+    assert "Headline:" not in w.calls[2][1][0]["content"]  # already out, so the model isn't asked
+    assert BANS in w.calls[3][1][0]["content"]
+    assert d.checks["dropped"] == [{"text": bad["headline"], "reason": f"headline: {BANS}"}]
+    assert d.checks["headline"]["from"] == "rewrite"
+
+
+@pytest.mark.parametrize("second", ["not json", FailedReply("refusal", retry=False)])
+def test_first_draft_is_kept_when_the_retry_cannot_be_read(second):
+    d = write(Scripted(dict(GOOD, bullets=[LOADED, *GOOD["bullets"]]), second))
+    assert d.written_by == "test-model" and d.bullets == GOOD["bullets"]
+
+
+def test_act_of_war_is_not_the_banned_war_on():
+    assert lint("The mayor called it an act of war on Monday.", BANNED) == []
+    assert lint("The mayor began a war on parking.", BANNED) == ["war on"]
 
 
 @pytest.mark.parametrize("bullet", [
@@ -145,7 +209,9 @@ def test_old_topic_from_the_model_is_normalized():
 
 
 def test_writer_error_uses_the_fallback():
-    assert write(Scripted(TimeoutError())).written_by == "fallback"
+    d = write(Scripted(TimeoutError()))
+    assert d.written_by == "fallback"
+    assert d.checks["replaced_draft"] == {"reason": "writer error (TimeoutError)", "dropped": []}
 
 
 def test_failed_fact_check_replaces_the_draft_and_says_why():

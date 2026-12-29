@@ -39,7 +39,7 @@ def test_stories_under_an_outlets_title_are_counted_once():
     e["stories"][2]["checks"] = {"headline": {"from": "rewrite"}}
     assert health.problems(e) == [
         "1 of 6 stories were written by the fallback writer, not a model.",
-        "1 of 6 stories use an outlet's title, because their own headline failed the fact check twice."]
+        "1 of 6 stories use an outlet's title, because their own headline failed the checks twice."]
 
 
 def test_the_command_prints_one_line_per_problem(tmp_path, capsys):

@@ -209,7 +209,7 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
             )
         )
         dropped = len(draft.checks.get("dropped", []))
-        note = f", {dropped} dropped by fact check" if dropped else ""
+        note = f", {dropped} dropped by the checks" if dropped else ""
         print(f"  [{sc.total:.2f}] {draft.headline}  ({len(group)} articles, {draft.written_by}{note})")
 
     for s in kept:
