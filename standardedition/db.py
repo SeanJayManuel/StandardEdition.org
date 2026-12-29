@@ -173,6 +173,15 @@ def articles_between(conn: sqlite3.Connection, start: str, end: str) -> list[Art
     return [_article(r) for r in rows]
 
 
+def _next_story_id(conn: sqlite3.Connection) -> int:
+    """One past every id ever used. A story joined into another leaves no row, but its
+    old link still works (`moved`), so its id can't go to a different story."""
+    used = [conn.execute("SELECT MAX(id) FROM stories").fetchone()[0] or 0]
+    for (data,) in conn.execute("SELECT data FROM extras WHERE key = 'moved'"):
+        used += map(int, json.loads(data))
+    return max(used) + 1
+
+
 def replace_edition(conn: sqlite3.Connection, edition_date: str, stories: list[Story]) -> None:
     """Write an edition, replacing any earlier run for the same date (re-runs are safe).
     Stories without an id get a new one; restored stories keep theirs, so they go in
@@ -183,7 +192,7 @@ def replace_edition(conn: sqlite3.Connection, edition_date: str, stories: list[S
             cur = conn.execute(
                 "INSERT INTO stories (id, edition_date, headline, bullets, whats_next, topic, region, written_by, "
                 "created_at, checks, thread_id, day, sides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (s.id, s.edition_date, s.headline, json.dumps(s.bullets), s.whats_next, s.topic, s.region,
+                (s.id or _next_story_id(conn), s.edition_date, s.headline, json.dumps(s.bullets), s.whats_next, s.topic, s.region,
                  s.written_by, now_iso(), json.dumps(s.checks), s.thread_id, s.day, json.dumps(s.sides)),
             )
             s.id = cur.lastrowid
