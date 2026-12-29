@@ -7,7 +7,7 @@ Last updated: 2026-12-14.
 ## Where the project is
 
 - The site is live at [standardedition.org](https://standardedition.org), with its first edition published on 2026-11-13.
-- It reads 24 outlets across left, center and right, along with federal records.
+- It reads 23 outlets across left, center and right, along with federal records.
 - Scheduled publishing is on: twice a day, since 2026-12-22.
 
 ## Now

@@ -34,7 +34,7 @@ Standard Edition takes the opposite position. A news feed is a set of decisions,
 
 8. **Open books.** Every dollar in and every dollar out is published on the site and in [`LEDGER.md`](LEDGER.md). If donations ever exist, they exist only to keep the servers running, and the ledger shows it.
 
-9. **No tracking.** No third-party analytics, no ad pixels, no profiles. Your settings live in your browser and your feed address.
+9. **No tracking.** No third-party analytics, no ad pixels, no profiles. Our host, Cloudflare, runs a bot check that can set a cookie to tell people from bots. Your settings live in your browser and your feed address.
 
 ## What Standard Edition is not
 

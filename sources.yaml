@@ -159,15 +159,6 @@ sources:
     owner: {name: News Corp, url: https://newscorp.com/business/new-york-post/, checked: 2026-12-14}
     ratings:
       AllSides: {label: Right, url: https://www.allsides.com/news-source/new-york-post-news-media-bias, checked: 2026-12-14}
-  - id: washington-times
-    name: The Washington Times
-    url: https://www.washingtontimes.com/rss/headlines/news/politics/
-    lean: right
-    type: national
-    # Owner not confirmed yet: the page that names it refused an automated request.
-    # Open it by hand before adding one.
-    ratings:
-      AllSides: {label: Lean Right, url: https://www.allsides.com/news-source/washington-times-media-bias, checked: 2026-12-14}
   - id: washington-examiner
     name: Washington Examiner
     url: https://www.washingtonexaminer.com/feed/
