@@ -1,4 +1,4 @@
-"""Categories. Six of them, one per story, each with a plain description that
+"""Categories. Seven of them, one per story, each with a plain description that
 the site shows to readers and the model is given when it picks one.
 
 (Stories also keep an internal `region` guess, which is not shown or filtered on.)
@@ -13,6 +13,7 @@ TOPICS = {
     "world": "World",
     "health-science": "Health & Science",
     "tech": "Technology",
+    "culture": "Culture",
 }
 
 TOPIC_DESCRIPTIONS = {
@@ -22,6 +23,7 @@ TOPIC_DESCRIPTIONS = {
     "world": "Other countries and international affairs.",
     "health-science": "Medicine, public health, research and the environment.",
     "tech": "Tech companies, product recalls, data breaches and the internet.",
+    "culture": "Film, TV, music, books, the arts, religion and celebrities.",
 }
 
 # Older category names map to the current ones, so old editions still read correctly.
@@ -44,6 +46,8 @@ _KEYWORDS = {
                        "measles"],
     "tech": ["recall", "software", "artificial intelligence", "chip", "app", "e-bike", "cyber", "data breach",
              "hackers"],
+    # Spaces keep "actor" from matching "factor", and "film" from matching "filmed".
+    "culture": [" actor", " actress", " film ", " films", " filmmaker", " movie", " singer", " album", " musician", " novelist", " museum", " box office"],
 }
 
 
