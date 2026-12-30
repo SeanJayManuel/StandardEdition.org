@@ -4,7 +4,7 @@ Each new story is matched to at most one story from the previous edition:
 first by shared articles (the edition window overlaps, so a story still in
 the news often keeps some of yesterday's articles), then by how similar their
 headlines and article titles are. A match continues that story's thread, so
-the page can say "Day 3" instead of presenting it as new.
+the page can say "Continuing story" instead of presenting it as new.
 
 `related` finds stories in one edition that are about the same thing, so a story
 page can point to them. Sharing a category isn't enough: most of a day's politics

@@ -354,7 +354,7 @@ which the export writes next to the page.
   storage (committed nightly, published at `/archive/`), and
   `python -m standardedition.archive restore` rebuilds the database from them.
 - **Developing stories.** A story that continues from the previous edition
-  keeps its thread and shows "Day 2", "Day 3" (`standardedition/threads.py`).
+  keeps its thread and is marked "Continuing story" (`standardedition/threads.py`).
 - **Related stories.** A story page links others in the same edition whose
   wording is alike, never just ones in the same category. The cutoff comes from
   two real editions, so it's provisional.

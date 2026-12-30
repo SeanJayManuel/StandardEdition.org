@@ -298,7 +298,7 @@
 
   function topicLine(s, sc) {
     var line = el("p", { className: "topic" }, [el("span", { className: "topic-name", text: D.topics[s.topic] || s.topic })]);
-    if (s.day > 1) line.appendChild(el("span", { className: "badge day", text: "Day " + s.day }));
+    if (s.day > 1) line.appendChild(el("span", { className: "badge day", text: "Continuing story" }));
     if (sc.hasRecord) line.appendChild(el("span", { className: "badge", text: "Government record",
       title: "Backed by a law, rule, court ruling, vote or official statistics" }));
     else if (sc.hasStatement) line.appendChild(el("span", { className: "badge statement", text: "Government statement",
@@ -396,7 +396,7 @@
     var under = text.appendChild(el("div"));
     if (sc.outlets) { node.insertBefore(plate(whole || item), text); under.appendChild(whole ? subjectCoverage(place) : coverage(item)); }
     var notes = [];
-    if (s.day > 1) notes.push("Day " + s.day + ".");
+    if (s.day > 1) notes.push("Continuing story.");
     if (sc.hasRecord) notes.push("Backed by a government record.");
     else if (sc.hasStatement) notes.push("Includes a government statement.");
     if (whole) notes.push(ownCoverage(item));
