@@ -200,7 +200,7 @@ const dom = new JSDOM(require("fs").readFileSync(process.argv[1], "utf8"), { url
   runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) { w.scrollTo = () => {}; } });
 const box = dom.window.document.getElementById("story-page"), all = (q) => [...box.querySelectorAll(q)];
 console.log(JSON.stringify({ sides: all(".side-col").map((n) => n.textContent), links: all(".side-col a").map((a) => a.getAttribute("href")),
-  scale: box.querySelector(".scale").getAttribute("aria-label"), gaps: all(".side.gap, .plate-gap").length,
+  scale: box.querySelector(".scale").getAttribute("aria-label"), gaps: all(".side.gap").length,
   counts: all(".scale-counts span").map((n) => n.textContent), key: box.querySelector(".story-key").textContent }));
 dom.window.close();"""
     out = json.loads(subprocess.run(["node", "-e", script, str(tmp_path / "p.html")], cwd=config.ROOT,

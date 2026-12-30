@@ -132,9 +132,10 @@ async function main() {
     sharedOwners: texts("#story-page .shared-owner"),
     wrongLink: document.querySelector("#story-page .story-wrong a") && document.querySelector("#story-page .story-wrong a").href,
     relatedLinks: document.querySelectorAll("#story-page .related a").length,
-    plates: document.querySelectorAll("#view-today .plate").length,
-    gapCircles: document.querySelectorAll("#view-today .plate-gap").length,
-    leadRings: document.querySelectorAll(".lead .plate-ring").length,
+    symbols: [...document.querySelectorAll("#view-today .symbol")].map((n) => ({
+      name: text(n.querySelector(".symbol-name")), drawn: !!n.querySelector("svg > *"),
+      hidden: n.querySelector(".symbol-art").getAttribute("aria-hidden") })),
+    symbolKey: [...document.querySelectorAll("#symbol-key > div")].map((n) => ({ name: text(n.querySelector("dt")), drawn: !!n.querySelector("svg > *") })),
     moreOn: [...document.querySelectorAll("#view-today .more-on")].map((n) => ({
       label: text(n.querySelector("summary")), open: n.open,
       links: [...n.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),

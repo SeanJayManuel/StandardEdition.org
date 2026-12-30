@@ -353,35 +353,39 @@ Today has none: it leads with the stories, and each story shows its own coverage
 
 ### Lead story
 
-Headline, coverage scale with counts, the summary, "What's next" when there is one, then a link to the outlets and their headlines. The coverage picture sits beside it.
+Headline, coverage scale with counts, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
 
 The headlines appear plain and unmarked. No highlighting, underlining or scoring of outlets' words, here or anywhere.
 
 ### Story row
 
-Coverage picture on the left. Beside it: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." No topic label unless it's the page's way of grouping. The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account.
+Category symbol and name on the left. Beside them: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account.
 
 ### More on a subject
 
-When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale and picture show the whole subject, labelled "Coverage of all 32 stories on Cuba," and its own counts follow in words. It's always closed at first, because its job is to keep one event from filling the page.
+When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of all 32 stories on Cuba," and its own counts follow in words. It's always closed at first, because its job is to keep one event from filling the page.
 
 When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, its top story's headline, how many stories it has, and its own compact scale, beside the text on a wide screen and under it on a phone. The headline isn't a link, because the subject has no page of its own. A gap in a branch is said of the group: "No right outlet we read is in this group."
 
-### Coverage picture
+### Category symbol
 
-The site's only imagery, generated for each story from its coverage. Three overlapping circles in fixed order, left, center and right, with one ring per outlet. Circles overlap to show sides covering the same story.
+One line drawing per category, beside each story on Today, in the one-sided band and on Blind spots. It says what kind of story it is. The scale alone shows coverage.
 
-| Part | Look | Meaning |
-| --- | --- | --- |
-| **Ring** | Solid `--ink` | One outlet ran it |
-| **Dotted circle** | `--gap` | We read that side, and nothing ran |
-| **Dashed circle** | `--control` | That side's feeds failed or it ran something similar, so we don't know. Also a side that ran it in a separate report |
-| **Square** | `--ink`, bottom right | A government record backs it |
-| **Ground** | `--sheet`, or `--desk` on the one-sided band | Nothing. It's only a surface |
+| Category | Symbol |
+| --- | --- |
+| **Politics & Government** | Capitol dome |
+| **States & Cities** | Stepped tower between a tree and a house |
+| **Economy & Business** | Briefcase |
+| **World** | Globe |
+| **Health & Science** | Flask |
+| **Technology** | Chip |
 
-The picture stays ink. The scale beside it already shows the same coverage in color, and two colored versions side by side read as noise, so color belongs to the scale and amber to the gap. Don't tint the ground by topic: a color nobody can decode is decoration.
-
-Hidden from screen readers, because the scale beside it says the same thing in words. Never replace the scale with the picture.
+- **Drawn in `--ink` only,** as 2px outlines on a 48-unit grid. It sits straight on the page, with no ground, box or tint.
+- **88px on the lead story,** 72px beside a row and 56px in the one-sided band and on a phone.
+- **Always with the category's name** under it, in 14px `--muted` text, because a drawing alone can be misread. The drawing is hidden from screen readers and the name isn't.
+- **On a story page** it's 28px and sits beside the category name above the headline.
+- **One per category, never per story.** A symbol picked for a story would frame it.
+- **Nothing that looks like data.** Avoid shapes that read as a chart, such as plain blocks of different heights.
 
 ### Coverage scale
 
@@ -412,7 +416,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The picture and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The symbol and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
 
 ### Blind spots page
 
@@ -471,11 +475,11 @@ Say what happened and what to do next, with no apology, illustration or joke.
 
 ## 8. Imagery and icons
 
-**No photos in the edition.** RSS gives us no rights to them, and a photo chosen by us would frame the story. Each story's [coverage picture](#coverage-picture) gives the page its imagery instead, and it's evidence, not decoration.
+**No photos in the edition.** RSS gives us no rights to them, and a photo chosen by us would frame the story. Each story has a [category symbol](#category-symbol) instead, which is the same for every story in its category.
 
 If an image is ever needed outside the edition, like a social preview, use the logo on `--desk` or `--ink` with one line of text. No stock photos, AI images, illustrations of people, or gradients.
 
-**Icons:** prefer words. Where an icon is needed, use a simple 1.5px outline at 16 or 20px, and add a text label unless its meaning is universal. No emoji in the interface.
+**Icons:** prefer words. The category symbols have their own rules. Where an icon is needed, use a simple 1.5px outline at 16 or 20px, and add a text label unless its meaning is universal. No emoji in the interface.
 
 **Icons:** the SE square. `favicon.svg` reverses on a dark browser, and `favicon.png` is there for browsers that can't use it. The app icons come from `app-icon.html`, with letters small enough to stay inside the middle 80%, which Android never crops. **Social preview:** a 1200×630 image with the full plate at the left and the tagline beneath. All live in `web/brand/` with their sources, and need rendering again when the logo changes. The preview is the same every day for now, and a story's link previews with the site's image, because the part of a link after the # never reaches the server.
 
@@ -632,6 +636,7 @@ Before merging any change a reader can see:
 | 2026-12-29 | Left-aligned masthead and footer | A box centered over a page looks like a sticker. Sharing a row with the navigation also brings the news up the page |
 | 2026-12-29 | Today leads with the stories, with no opening sentence | The count and coverage summary repeated what each story already shows. Coverage health moved to the bottom of the page |
 | 2026-12-30 | Market closes are a still row on Today | Replaces the scrolling ticker, which had ended up in a closed section nobody found. A still row needs no way to stop it |
+| 2026-12-30 | Category symbols in place of the coverage pictures | The circles repeated the scale beside them. A symbol adds something new: what kind of story it is |
 
 ### What we took from the references
 
@@ -649,7 +654,7 @@ Before merging any change a reader can see:
 
 The palette and reading typography remain. These rules supersede conflicting version-1 component guidance above:
 
-- Lead text comes first on phones; the duplicate large coverage picture is hidden below 881px. Compact labeled coverage bars remain visible.
+- Compact labeled coverage bars remain visible on phones. (Changed 2026-12-30: the lead's coverage picture was replaced by its category symbol, which shows at every size.)
 - Market closes are a still row on Today, after the stories, not in the masthead of every page. (Changed 2026-12-30: they were in a closed section under How it works, where readers didn't find them.)
 - Coverage health has a compact disclosure at the bottom of Today: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
 - Reader settings use a single column. Topics, breadth and reading length are primary; ranking weights and individual sources are under Advanced. All categories is explicit, and narrowing retains at least one category. URL recipes keep their existing contract.
