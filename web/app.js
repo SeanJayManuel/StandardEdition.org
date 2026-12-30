@@ -205,7 +205,8 @@
     "economy": '<path d="M5 15H43V40H5ZM17 15V9H31V15M5 25C11 28 16 29 20.5 29.3M27.5 29.3C32 29 37 28 43 25M20.5 26.5H27.5V32.5H20.5Z"/>',
     "world": '<circle cx="24" cy="24" r="18"/><ellipse cx="24" cy="24" rx="8" ry="18"/><path d="M6 24H42M8.4 15H39.6M8.4 33H39.6"/>',
     "health-science": '<path d="M18 6H30M20.5 6V18L8.8 37.5C7.5 39.8 8.9 42 11.3 42H36.7C39.1 42 40.5 39.8 39.2 37.5L27.5 18V6M14 29H34"/><circle cx="21" cy="35.5" r="1.6"/><circle cx="28" cy="34" r="1.6"/>',
-    "tech": '<path d="M12 12H36V36H12ZM19 19H29V29H19ZM17 12V6M24 12V6M31 12V6M17 42V36M24 42V36M31 42V36M12 17H6M12 24H6M12 31H6M42 17H36M42 24H36M42 31H36"/>'
+    "tech": '<path d="M12 12H36V36H12ZM19 19H29V29H19ZM17 12V6M24 12V6M31 12V6M17 42V36M24 42V36M31 42V36M12 17H6M12 24H6M12 31H6M42 17H36M42 24H36M42 31H36"/>',
+    "culture": '<path d="M24 6C13 6 5 14 5 24S13 42 23 42C26 42 27.5 40 27.5 37.8C27.5 36 26 35 26 33C26 30.8 27.8 29.5 30 29.5H35C40 29.5 43 26 43 21.5C43 12.5 34.5 6 24 6Z"/><circle cx="14" cy="25" r="2.2"/><circle cx="17.5" cy="15.5" r="2.2"/><circle cx="27" cy="13" r="2.2"/><circle cx="35.5" cy="19" r="2.2"/>'
   };
   function drawing(topic) {
     var box = el("span", { className: "symbol-art", "aria-hidden": "true" });

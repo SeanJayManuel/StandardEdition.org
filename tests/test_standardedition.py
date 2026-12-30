@@ -181,6 +181,7 @@ from datetime import datetime, timezone
 from standardedition.ingest import congress_items, federal_register_items
 from standardedition.pipeline import cap_official
 from standardedition.db import Article
+from standardedition.topics import guess_topic
 
 SINCE = datetime(2026, 11, 3, tzinfo=timezone.utc)
 
@@ -354,3 +355,8 @@ def test_feed_times_are_read_as_utc_on_any_machine(monkeypatch):
     finally:
         monkeypatch.undo()
         time.tzset()
+
+
+def test_culture_stories_are_told_apart_from_words_that_only_look_alike():
+    assert guess_topic("Yellowstone actor dies at 80") == "culture"
+    assert guess_topic("Factors behind the rise in unemployment") == "economy"

@@ -277,7 +277,7 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `topics` | comma list of categories: government, states, economy, world, health-science, tech | all |
+| `topics` | comma list of categories: government, states, economy, world, health-science, tech, culture | all |
 | `exclude` | comma list of source ids | none |
 | `threshold` | broad (0.30), standard (0.40), strict (0.55) | standard |
 | `weights` | four whole numbers, 0 to 100, for breadth, coverage, diversity and record, each counted as its share. Re-ranks written stories only | the published rule |

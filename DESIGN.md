@@ -379,6 +379,7 @@ One line drawing per category, beside each story on Today, in the one-sided band
 | **World** | Globe |
 | **Health & Science** | Flask |
 | **Technology** | Chip |
+| **Culture** | Palette |
 
 - **Drawn in `--ink` only,** as 2px outlines on a 48-unit grid. It sits straight on the page, with no ground, box or tint.
 - **88px on the lead story,** 72px beside a row and 56px in the one-sided band and on a phone.
@@ -637,6 +638,7 @@ Before merging any change a reader can see:
 | 2026-12-29 | Today leads with the stories, with no opening sentence | The count and coverage summary repeated what each story already shows. Coverage health moved to the bottom of the page |
 | 2026-12-30 | Market closes are a still row on Today | Replaces the scrolling ticker, which had ended up in a closed section nobody found. A still row needs no way to stop it |
 | 2026-12-30 | Category symbols in place of the coverage pictures | The circles repeated the scale beside them. A symbol adds something new: what kind of story it is |
+| 2026-12-30 | A Culture category, not Other | Stories about actors, films and the arts were filed under States & Cities, Health & Science or Technology. "Other" would tell readers nothing |
 
 ### What we took from the references
 
