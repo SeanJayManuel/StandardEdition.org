@@ -134,6 +134,10 @@ async function main() {
     moreOn: [...document.querySelectorAll("#view-today .more-on")].map((n) => ({
       label: text(n.querySelector("summary")), open: n.open,
       links: [...n.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),
+    branches: [...document.querySelectorAll("#view-today .branch")].map((n) => ({
+      name: text(n.querySelector(".branch-name")), note: text(n.querySelector(".branch-note")), open: n.open,
+      links: n.querySelectorAll("li a").length, spoken: n.querySelector(".scale").getAttribute("aria-label") })),
+    leadHeadline: text(document.querySelector("#spotlight .headline")),
     subjectCoverage: texts("#view-today .subject-coverage > p"),
     leadCounts: texts("#spotlight .scale-counts span"),
     leadOwn: text(document.querySelector("#spotlight .meta .coverage")),

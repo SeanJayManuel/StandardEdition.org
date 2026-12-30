@@ -16,6 +16,7 @@ An edition file holds everything needed to check or reproduce an edition:
     fact-check log, and which writer produced it
   - which groups were joined as one event and on what basis, under
     `editorial.grouping.joins`, and published stories that went into another, as `moved`
+  - the summary, fact-check log and branches of each subject that filled the news, as `overviews`
   - what the rules left out, and the rule that did it, under `left_out`
   - when the stories last changed, as `updated_at`, and when the latest run
     wrote the file, as `generated_at`
@@ -147,6 +148,8 @@ class Edition:
     # Published stories that were later joined into another, as {old id: id of the story that
     # has its reports now}. The old link shows that story.
     moved: dict[str, int] = field(default_factory=dict)
+    # A headline, summary and branches for each subject that fills the news (overview.py)
+    overviews: list[dict] = field(default_factory=list)
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -167,7 +170,8 @@ class Edition:
                    db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None,
                    updated_at=db.load_extra(conn, date, "updated_at"),
                    reposts=marks if marks is not None else _find_reposts(stories, {}, {}),
-                   joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}))
+                   joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}),
+                   overviews=db.load_extra(conn, date, "overviews", []))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
@@ -187,6 +191,10 @@ class Edition:
             db.save_extra(conn, self.date, "articles", [article_record(a, _sources(self.sources)) for a in articles])
         if clusters is not None:
             db.save_extra(conn, self.date, "record_coverage", _record_coverage(clusters, _sources(self.sources)))
+
+    def set_overviews(self, conn, overviews: list[dict]) -> None:
+        self.overviews = overviews
+        db.save_extra(conn, self.date, "overviews", overviews)
 
     def page_data(self, base_url: str, sample: bool = False, data_url: str | None = None,
                   corrections: list[dict] | None = None, research_url: str | None = None,
@@ -218,6 +226,7 @@ class Edition:
             "topic_aliases": LEGACY,
             "sources": _sources(self.sources),
             "moved": self.moved,
+            "overviews": [{k: o[k] for k in ("subject", "headline", "bullets", "written_by", "branches")} for o in self.overviews],
             "stories": [
                 {
                     "id": s.id,
@@ -282,6 +291,7 @@ class Edition:
             "feeds_down": self.feeds_down,
             "markets": self.markets,
             "moved": self.moved,
+            "overviews": self.overviews,
             "stories": [
                 {
                     "id": s.id,
@@ -338,6 +348,7 @@ def _restore_file(conn, data: dict) -> None:
     ]
     db.save_extra(conn, data["edition"], "moved", data.get("moved", {}))
     db.replace_edition(conn, data["edition"], stories)
+    db.save_extra(conn, data["edition"], "overviews", data.get("overviews", []))
     # A second run the same day needs the first one's joins.
     grouping = (data.get("editorial") or {}).get("grouping") or {}
     db.save_extra(conn, data["edition"], "joins", grouping.get("joins"))

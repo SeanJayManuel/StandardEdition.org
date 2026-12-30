@@ -164,12 +164,12 @@
   // The scale: one colored segment per side, one tick per outlet. A side that ran
   // nothing is striped, so what wasn't covered is as visible as what was. A side
   // we couldn't fully read is left blank, because it may have run the story.
-  function scale(item) {
+  function scale(item, spoken) {
     var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     var missing = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
     var words = "Covered by " + listWords(item.score.leans) + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
       (gap.unreadSides.length ? ". Unknown for " + listWords(gap.unreadSides) : "");
-    return el("span", { className: "scale", role: "img", "aria-label": words }, SPECTRUM.map(function (l) {
+    return el("span", { className: "scale", role: "img", "aria-label": spoken || words }, SPECTRUM.map(function (l) {
       var outlets = {};
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
       return el("span", { className: "side lean-" + l + " " + (sides[l].length ? "on" : gap.unreadSides.indexOf(l) >= 0 ? "unread" : "gap") },
@@ -428,13 +428,48 @@
   function moreOn(place) {
     var n = place.more.length;
     if (!n) return null;
+    if (place.overview) return branchList(place.overview.branches);
     return el("details", { className: "more-on" }, [
       el("summary", { text: n + " more " + (n === 1 ? "story" : "stories") + " on " + place.subject }),
-      el("ul", {}, place.more.map(function (x) {
-        return el("li", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
-          el("span", { text: sideWords(x) })]);
-      }))
+      storyLinks(place.more)
     ]);
+  }
+  function storyLinks(items) {
+    return el("ul", {}, items.map(function (x) {
+      return el("li", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }), el("span", { text: sideWords(x) })]);
+    }));
+  }
+  // A subject's branches: one closed row each, with its top story and who covered it.
+  // How stories were sorted decides a gap here, so it's said of the group, never of a side.
+  function branchList(branches) {
+    return el("div", { className: "branches" }, branches.map(function (b) {
+      var gap = gapOf(b.whole), empty = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
+      var note = plural(b.items.length, "story", "stories") +
+        (empty.length ? ". No " + listWords(empty).replace(" and ", " or ") + " outlet we read is in this group." : "");
+      return el("details", { className: "more-on branch" }, [
+        el("summary", {}, [
+          el("span", { className: "branch-text" }, [el("span", { className: "branch-name", text: b.name }),
+            el("span", { className: "branch-top", text: b.items[0].story.headline }), el("span", { className: "branch-note", text: note })]),
+          el("span", { className: "coverage" }, [scale(b.whole, sideWords(b.whole)), scaleCounts(b.whole)])]),
+        storyLinks(b.items)
+      ]);
+    }));
+  }
+  // The whole subject, in place of the story that scored highest: its own headline and
+  // summary, everyone who covered any of it, then its branches.
+  function subjectNode(place, hl, lead) {
+    var o = place.overview, text = lead ? el("div") : el("div", { className: "row-text" });
+    var node = el("article", { className: "story subject" + (lead ? "" : " row-story") }, [text]);
+    text.appendChild(el(lead ? "h2" : "h3", { className: "headline", text: o.headline }));
+    var under = text.appendChild(el("div"));
+    if (!hl) {
+      if (!lead) node.insertBefore(plate(place.whole), text);
+      under.appendChild(subjectCoverage(place));
+      under.appendChild(provenance({ written_by: o.written_by }));
+      under.appendChild(summary(o));
+    }
+    under.appendChild(moreOn(place));
+    return node;
   }
 
   function sheet(title, note, items, hl, id) {
@@ -538,7 +573,8 @@
     box.innerHTML = "";
     box.className = hl ? "headlines-only" : "";
     if (top.length) {
-      var lead = storyNode(top[0].item, hl, false, true, top[0]), leadMore = moreOn(top[0]);
+      var lead = top[0].overview ? subjectNode(top[0], hl, true) : storyNode(top[0].item, hl, false, true, top[0]);
+      var leadMore = top[0].overview ? null : moreOn(top[0]);
       if (leadMore) lead.appendChild(leadMore);
       box.appendChild(el("div", { className: "lead" }, [lead, !hl && top[0].item.score.outlets ? plate(top[0].whole || top[0].item) : null]));
     }
@@ -549,6 +585,7 @@
       restBox.appendChild(el("section", { className: "sheet", "aria-label": "Also today" }, [
         el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: KEY_WORDS })]),
         el("div", { className: "also-grid" }, top.slice(1).map(function (p) {
+          if (p.overview) return subjectNode(p, hl, false);
           var row = storyRow(p, hl), more = moreOn(p);
           // Inside the row's last block, so rows side by side still line up.
           if (more) (hl ? row.querySelector(".row-text") : row.querySelector(".row-text").lastChild).appendChild(more);

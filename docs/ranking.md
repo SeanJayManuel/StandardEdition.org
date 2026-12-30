@@ -54,6 +54,20 @@ When one event fills the news, dozens of stories can be about it. On 29 December
 - **Scores don't change, and nothing is dropped.** All stories, the full feed, the Blind spots page and the edition file are as before. A spotlight feed (`spotlight=1`) follows the front page.
 - **Some names never count,** because they run through unrelated stories: the president, public bodies, parties, US states, dates and holidays. The list is `TOO_GENERAL` in the same file. No list names a subject to limit: the rule treats whatever fills the news the same way.
 
+### When a subject fills the news
+
+A subject with 8 or more stories also gets its own headline and summary, so the page doesn't lead with one part of it as if it were the whole. [`overview.py`](../standardedition/overview.py) does this after the day's stories are written:
+
+- **It's written from our own stories,** which are already checked, and goes through the same style rules and fact check against them.
+- **Both sides or neither.** The model writes what supporters and opponents say as two separate sentences. If either is missing or fails a check, both are left out.
+- **The branches are a fixed list:** What happened, The case for and against, Congress and politics, Other countries respond, Public reaction, Wider effects, and Also. The model only picks one for each story. It can't name a branch, because a name is framing. A branch with one story joins Also.
+- **Each branch shows who covered it.** How stories were sorted decides a gap there, so the page says "No right outlet we read is in this group", never that a side ignored something.
+- **Any doubt means the plain list.** That's what readers get if there's no model, the headline fails a check, the model says the stories aren't one event, or a reader's settings hide more than half of them.
+
+The summary, its fact-check log and the branches are in the edition file under `overviews`. A second run keeps them if the subject's stories are the same.
+
+**Tested on 29 December 2026** with Claude Haiku 5.5 on five archived days. An AI agent read the results; no person has checked them. It wrote usable overviews of Cuba for 28 and 29 December, and for 27 December with an earlier wording that didn't yet ask for both sides' positions separately. That earlier wording gave only the critics' position on 29 December, which is why the code now requires both. With the minimum lowered to 4, it declined Russia on two days and Ukraine on one, where the stories only shared a country. The sorting isn't fixed: over repeated runs a few stories moved between branches. The minimum of 8 is provisional. One overview uses about 15,000 input and 3,000 output tokens.
+
 What this still gets wrong: a name is a blunt tool. Two unrelated stories on Russia share one place on a day with 4 or more. A subject with no single name, like a storm, isn't caught. The minimum of 4 is provisional, from the nine editions up to 29 December 2026. In those, the only big subjects were Cuba, Havana, Russia, Ukraine and Israel.
 
 ## Only one side covered
