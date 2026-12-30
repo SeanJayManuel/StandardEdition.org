@@ -535,6 +535,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .side-col li { display: grid; gap: 1px; line-height: 1.35; }
 .side-col .who { font-size: 15px; color: var(--muted); }
 .side-col .none { color: var(--muted); margin: 0; }
+.side-col .none + ul { margin-top: 12px; }
 
 /* One band per page, reaching both edges without widening it. */
 .below {

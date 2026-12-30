@@ -73,6 +73,7 @@ An edition file is the full public record of one day:
   - `similarity`, `limit` and `asks`: how alike two groups must be, the most pairs in a run, and how many times a yes must be given
   - `pairs`: every pair considered. `groups` has each group's article keys, and `similarity` how alike they are. `same_event` is the model's answer, or null if there was none. `asks` is how many times it was asked, `events` what it said each group reports, and `reason` and `model` its reason and name. `joined` says if the groups were joined, and `earlier_run` if the answer comes from an earlier run that day. `joined` can be false when `same_event` is true, if a third group didn't match
 - `overviews`: for each subject with 8 or more stories, its `subject`, `headline`, `bullets`, `checks` and `branches` (each with an `id`, a `name` and the ids of its `stories`), `written_by`, and `state`, which changes when its stories do. Editions from before this field don't have it
+- `elsewhere`: the check for other sides' reports that grouping left out of a story ([how it works](https://github.com/SeanJayManuel/StandardEdition.org/blob/main/docs/ranking.md#checking-the-other-sides-reports)). Editions from before this field don't have it. It has `status`, the similarity `scales`, `asks` (how many times a yes must be given), and `stories`: each `story` id with its `reports`. A report has its `article` key, `source_id`, the `method` and `similarity` that found it, `answer` (`yes`, `no`, `unsure`, or null if there was none), `asks`, `reason` and `model`
 - `moved`: stories published earlier that day that were then joined into another, as `{"old id": id}`. The old story's address shows the story with that id. Editions from before this field don't have it
 - `left_out`: what the rules kept out of the edition. `left_out.sports` has the `rule` in force and `groups`, each with its `titles`, `articles`, the links `from_sports_sections` and the `score` it would have had. Editions from before this rule don't have it.
 - `markets`: market closes from FRED, the St. Louis Fed's data service. Only public-domain series
@@ -82,7 +83,7 @@ Older editions may have an earlier `format`. The current one is in `index.json` 
 
 ### Research file
 
-`research.json` has `days`, `stories` and `records`. Each record has `date`, `published_at`, `source_id`, `role` (`record` or `statement`), `title`, `summary`, `url`, the story it belongs to, and `outlets`, the number of news outlets that covered that story.
+`research.json` has `days`, `stories` and `records`. A story's `elsewhere` lists other sides' reports that aren't part of it, with `sure` false where we can't tell if they're the same news. Each record has `date`, `published_at`, `source_id`, `role` (`record` or `statement`), `title`, `summary`, `url`, the story it belongs to, and `outlets`, the number of news outlets that covered that story.
 
 ## MCP server
 
@@ -115,7 +116,7 @@ Other clients ask for the same address, sometimes under "remote" or "Streamable 
 | `search_records` | `q`, `source`, `role`, `uncovered`, `from`, `to`, `limit` (1 to 50, default 20) | Government records and statements, newest first |
 | `list_sources` | none | Outlets, leans, weights, ratings, owners and the rubric |
 
-`search_coverage` matches on shared words, so check that each result is really about your claim. `strength` is how much of your wording matched. It says nothing about whether the claim is true.
+`search_coverage` matches on shared words, so check that each result is really about your claim. `strength` is how much of your wording matched. It says nothing about whether the claim is true. `separate_reports` lists other sides' reports that weren't grouped with the story, with `same_news` false where we can't tell, and those outlets are never in `not_observed`.
 
 **Searches cover the last 30 days.** For older material, download the edition files.
 

@@ -17,7 +17,7 @@ import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-from . import config, rubric, same_event, threads
+from . import config, elsewhere, rubric, same_event, threads
 from .cluster import WORDS, Grouping, best_available, cluster
 from .db import (
     Article, Story, articles_between, connect, editions, fill_summaries, load_edition, load_extra, now_iso, upsert_articles,
@@ -241,7 +241,12 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     edition.updated_at = (load_extra(conn, edition_date, "updated_at")
                           if story_contents(stories) == published_before else now_iso())
     edition.save(conn, articles, clusters)
-    # One summary for a subject that fills the news. After saving, because it needs story ids.
+    # Did a side we'd call missing run it in a report outside the story? After saving, because it needs story ids.
+    edition.set_elsewhere(conn, elsewhere.check(stories, articles, sources, writer, load_extra(conn, edition_date, "elsewhere"),
+                                                grouping))
+    found = [r["sure"] for reports in edition.separate.values() for r in reports]
+    print(f"Other sides' reports outside their story: {sum(found)} found, {len(found) - sum(found)} we can't be sure of.")
+    # One summary for a subject that fills the news.
     edition.set_overviews(conn, overviews(stories, sources, banned, writer, style_guide, edition.overviews))
     for o in edition.overviews:
         print(f"  overview of {o['subject']}: {o['headline']}")

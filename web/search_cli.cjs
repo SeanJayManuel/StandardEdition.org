@@ -93,6 +93,7 @@ function split(index, id) {
   rows("stories", storiesAFile, index.stories.map((s) => ({
     date: s.date, day: s.day, headline: s.headline, bullets: s.bullets,
     articles: s.articles.map((a) => ({ source_id: a.source_id, title: a.title, url: a.url })),
+    elsewhere: (s.elsewhere || []).map((a) => ({ source_id: a.source_id, title: a.title, url: a.url, sure: a.sure })),
   })));
   files["stories.json"] = JSON.stringify({
     note: NOTE, id, count: stories.count, a_file: storiesAFile, dates, editions, monitored: monitored.rows, sources: sources.rows,

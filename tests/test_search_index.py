@@ -77,6 +77,8 @@ def compare(folder, calls):
 def test_answers_match_a_search_of_the_whole_index(tmp_path):
     index, sources, links = tangled()
     rng = random.Random(11)
+    for s in index["stories"][::3]:  # some have another side's report outside the story
+        s["elsewhere"] = [{**a, "sure": n % 2 == 0} for n, a in enumerate(index["stories"][-1]["articles"])]
     folder = publish(tmp_path / "site", index, sources)
     calls = [["search_coverage", {"query": q}] for q in
              ["   ", "the of and", "null", "undefined", "constructor", "__proto__", "!!", "https://", "https://news.example/",

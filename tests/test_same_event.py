@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from standardedition import archive, config, same_event
+from standardedition import archive, config, elsewhere, same_event
 from standardedition.cluster import Grouping
 from standardedition.db import Article, connect, load_edition
 from standardedition.export_static import main as export
@@ -72,6 +72,9 @@ class Editor:
     def complete(self, system, messages, max_tokens=0):
         self.usage = {k: v + (self.usage or {}).get(k, 0) for k, v in (("input_tokens", 10), ("output_tokens", 1))}
         content = messages[0]["content"]
+        if system == elsewhere.PROMPT:  # another step's question, answered no
+            return json.dumps([{"story": n, "news": "", "reports": [{"n": k, "answer": "no"} for k in range(1, 1 + len(re.findall(r"^\[\d+\] ", s, re.M)))]}
+                               for n, s in enumerate(content.split("STORY ")[1:], 1)])
         if system != same_event.PROMPT:
             if "Statements:" in content:
                 count = len(re.findall(r"^\d+\. ", content.split("Statements:")[1], re.M))

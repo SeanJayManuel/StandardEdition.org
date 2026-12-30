@@ -197,7 +197,7 @@
       <dl class="key">
         <div><dt><span class="scale" aria-hidden="true"><span class="side lean-left on"><i></i><i></i></span><span class="side lean-center on"><i></i></span><span class="side lean-right on"><i></i><i></i><i></i></span></span></dt><dd>Every side ran it: two left outlets, one center and three right.</dd></div>
         <div><dt><span class="scale" aria-hidden="true"><span class="side lean-left gap"></span><span class="side lean-center on"><i></i></span><span class="side lean-right on"><i></i><i></i></span></span></dt><dd>Stripes: we read that side, and no outlet on it ran the story.</dd></div>
-        <div><dt><span class="scale" aria-hidden="true"><span class="side lean-left unread"></span><span class="side lean-center on"><i></i></span><span class="side lean-right on"><i></i></span></span></dt><dd>Dashed outline: we couldn't read that side that day, so we don't know.</dd></div>
+        <div><dt><span class="scale" aria-hidden="true"><span class="side lean-left unread"></span><span class="side lean-center on"><i></i></span><span class="side lean-right on"><i></i></span></span></dt><dd>Dashed outline: not a gap. “Unknown” means we couldn't read that side that day, or it ran something similar. “Separate” means it ran the same news in a report that isn't part of this story.</dd></div>
         <div><dt id="key-plate"></dt><dd>The picture beside a story shows the same thing in the same order: left, center and right, with one ring per outlet. Circles overlap to show sides covering the same story. A dotted amber circle means no outlet on that side ran it, and a solid square means a government record backs it.</dd></div>
       </dl>
     </div>
@@ -469,6 +469,7 @@
       <details><summary>The rule and its limits</summary>
         <p>A story is listed when at least <span id="blind-min"></span> rated outlets on one side ran it and no rated outlet on the other sides did. It counts outlets, so the score plays no part. The rule is the same for left, center and right.</p>
         <p>Each day uses its own source list and labels. If a feed on a missing side failed that day, we leave the story out, because we can't say whether that side ran it. If an edition has no record of which feeds failed, we list nothing for it.</p>
+        <p>Before we say a side didn't run a story, we look through that side's other reports from the day. If one tells the same news, or may, the story isn't listed. This can still miss some, and older editions had a simpler check.</p>
         <p>This is a fact about our list, not about anyone's reasons. Some feeds reach back only a few hours, so a story can look one-sided because a feed had moved on. Sports are left out. Your settings don't change this page.</p>
         <p><a href="__REPO_URL__/blob/main/docs/ranking.md#only-one-side-covered">Read the full published rule</a></p>
       </details>

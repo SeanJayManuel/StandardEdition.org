@@ -120,32 +120,59 @@
     // What a story's coverage shows and can't show. A side with an unread feed
     // can't be called absent, and leaving out a source changes what "only" means.
     // With no record of which feeds failed, no side can be called absent.
-    function coverageGap(sc, p) {
-      var missing = SPECTRUM.filter(function (l) { return sc.leans.indexOf(l) < 0; });
+    // Nor can a side that ran it in a report grouping left out of the story
+    // (standardedition/elsewhere.py): that side is in `apart`, not `missing`. If such a
+    // report only may be the same news, its side is unknown, like an unread one.
+    function coverageGap(x, p) {
+      var none = SPECTRUM.filter(function (l) { return x.score.leans.indexOf(l) < 0; });
+      function lean(id) { return D.sources[id].lean; }
+      function names(ids) {
+        return ids.filter(function (id, i) { return ids.indexOf(id) === i; }).map(function (id) { return D.sources[id].name; });
+      }
+      function others(sure) {
+        return (x.others || []).filter(function (a) { return a.sure === sure && none.indexOf(lean(a.source_id)) >= 0; })
+          .map(function (a) { return a.source_id; });
+      }
+      var ran = others(true), apart = none.filter(function (l) { return ran.some(function (id) { return lean(id) === l; }); });
+      var missing = none.filter(function (l) { return apart.indexOf(l) < 0; });
+      var similar = others(false).filter(function (id) { return apart.indexOf(lean(id)) < 0; });
       var off = excluded(p), down = D.feeds_down || [];
       var unread = down.filter(function (id) {
         var s = D.sources[id];
         return s && missing.indexOf(s.lean) >= 0 && off.indexOf(id) < 0;
       });
       return {
+        apart: apart, ranApart: names(ran), similar: names(similar),
         missing: missing,
         unreadSides: missing.filter(function (l) {
-          return D.coverage_known === false || unread.some(function (id) { return D.sources[id].lean === l; });
+          return D.coverage_known === false || unread.concat(similar).some(function (id) { return lean(id) === l; });
         }),
-        unread: unread.map(function (id) { return D.sources[id].name; }),
+        unread: names(unread),
         ours: !off.some(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
       };
     }
-    function unreadWords(g) {
-      return g.unread.length ? "We couldn't read " + g.unread.join(" or ") + " today"
-        : "We don't have a full record of which feeds we could read for this edition";
+    function few(names) {
+      if (names.length > 3) names = names.slice(0, 2).concat((names.length - 2) + " others");
+      return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
     }
-    function blindspotWords(sc, p) {
-      var g = coverageGap(sc, p);
-      if (g.unreadSides.length) {
-        return sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. " + unreadWords(g) +
-          ", so we can't say whether other sides did.";
+    function unreadWords(g) {
+      if (D.coverage_known === false) return "We don't have a full record of which feeds we could read for this edition";
+      var why = g.unread.length ? ["we couldn't read " + g.unread.join(" or ") + " today"] : [];
+      if (g.similar.length) {
+        why.push(few(g.similar) + " ran " + (g.similar.length === 1 ? "a similar report" : "similar reports") + " that may be the same news");
       }
+      return why.join(", and ").replace(/^w/, "W");
+    }
+    function apartWords(g) {
+      return few(g.ranApart) + " also ran this, in " + (g.ranApart.length === 1 ? "a separate report" : "separate reports");
+    }
+    // Two outlets on one side ran it, and so did another side, outside this story's reports.
+    function ranApart(x) { return isBlindspot(x.score) && coverageGap(x, DEFAULTS).apart.length > 0; }
+    function blindspotWords(x, p) {
+      var g = coverageGap(x, p), sc = x.score;
+      var ran = sc.leans[0][0].toUpperCase() + sc.leans[0].slice(1) + " outlets ran this. ";
+      if (g.apart.length) return ran + apartWords(g) + ".";
+      if (g.unreadSides.length) return ran + unreadWords(g) + ", so we can't say whether other sides did.";
       return (g.ours ? "Among the outlets we read" : "Among the outlets you kept") + ", only " + sc.leans[0] + " outlets ran this.";
     }
     function explain(sc) {
@@ -187,9 +214,10 @@
     }
     // This edition's blind spots, before any reader setting: what the blind-spot page
     // and feed list. A story is left out (`unclear`) when a feed on a side it lacks
-    // couldn't be read, and nothing is claimed when feed status wasn't recorded.
+    // couldn't be read or has a similar report, and nothing is claimed when feed status
+    // wasn't recorded. One that another side ran in a separate report isn't one (`apart`).
     function blindspots() {
-      var res = { known: D.coverage_known !== false, found: [], unclear: [], unread: [] };
+      var res = { known: D.coverage_known !== false, found: [], unclear: [], apart: [], unread: [] };
       if (!res.known) return res;
       res.unread = (D.feeds_down || []).filter(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
         .map(function (id) { return D.sources[id].name; });
@@ -198,10 +226,10 @@
         if (!isBlindspot(x.score)) return;
         x.lane = "blindspot";
         x.sources = D.sources;
-        x.gap = coverageGap(x.score, DEFAULTS);
-        x.words = blindspotWords(x.score, DEFAULTS);
+        x.gap = coverageGap(x, DEFAULTS);
+        x.words = blindspotWords(x, DEFAULTS);
         x.why = x.words + " " + explain(x.score);
-        (x.gap.unreadSides.length ? res.unclear : res.found).push(x);
+        (x.gap.apart.length ? res.apart : x.gap.unreadSides.length ? res.unclear : res.found).push(x);
       });
       res.found.sort(byScore);
       return res;
@@ -211,8 +239,9 @@
       return p.exclude.concat(Object.keys(D.sources).filter(function (id) { return isStatement(D.sources[id]); }));
     }
     function scoreStory(s, exclude, weights) {
-      var kept = s.articles.filter(function (a) { return D.sources[a.source_id] && exclude.indexOf(a.source_id) < 0; });
-      return { story: s, articles: kept, score: score(kept.map(function (a) { return a.source_id; }), weights) };
+      function on(a) { return D.sources[a.source_id] && exclude.indexOf(a.source_id) < 0; }
+      var kept = s.articles.filter(on);
+      return { story: s, articles: kept, others: (s.elsewhere || []).filter(on), score: score(kept.map(function (a) { return a.source_id; }), weights) };
     }
     function byScore(a, b) { return b.score.total - a.score.total || a.story.id - b.story.id; }
     function select(p) {
@@ -223,12 +252,13 @@
         else if (!x.articles.length) reason = "sources";
         else {
           x.lane = lane(x.score, p);
+          if (x.lane === "blindspot" && ranApart(x)) x.lane = "separate"; // listed the same, with no claim
           if (x.lane) {
-            x.why = (x.lane === "blindspot" ? blindspotWords(x.score, p) + " " : "") + explain(x.score);
+            x.why = (x.lane === "blindspot" || x.lane === "separate" ? blindspotWords(x, p) + " " : "") + explain(x.score);
             shown.push(x);
             return;
           }
-          reason = x.score.hasPrimary ? "official" : isBlindspot(x.score) ? "blindspot" : "threshold";
+          reason = x.score.hasPrimary ? "official" : isBlindspot(x.score) && !ranApart(x) ? "blindspot" : "threshold";
         }
         x.reason = reason;
         x.why = leftOutWhy(reason, x, p);
@@ -240,7 +270,8 @@
     // it were the whole subject's. An outlet counts once, however many parts it ran.
     function together(items) {
       var articles = items.reduce(function (all, x) { return all.concat(x.articles); }, []);
-      return { story: items[0].story, articles: articles, score: score(articles.map(function (a) { return a.source_id; })) };
+      var others = items.reduce(function (all, x) { return all.concat(x.others || []); }, []);
+      return { story: items[0].story, articles: articles, others: others, score: score(articles.map(function (a) { return a.source_id; })) };
     }
     // The subject's own headline and summary, with the stories this reader sees in their
     // branches. A reader who sees under half of them would get a summary of stories that
@@ -283,7 +314,9 @@
         if (onTop(x) || !x.score.outlets) return;
         var p = holder(x);
         if (p) p.more.push(x);
-        if (!isBlindspot(x.score)) return;
+        // This list's heading is a claim, so a story another side ran, or may have, isn't in it.
+        var gap = isBlindspot(x.score) && coverageGap(x, DEFAULTS);
+        if (!gap || gap.apart.length || gap.similar.length) return;
         if (p) folded.push({ item: x, subject: p.subject });
         else { oneSided.push(x); place(x); }
       });
@@ -382,8 +415,8 @@
         html += "<p>Sources: " + x.articles.map(function (a) {
           return '<a href="' + esc(a.url) + '">' + esc(D.sources[a.source_id].name) + "</a>";
         }).join(", ") + "</p>";
-        var title = x.lane === "main" ? s.headline
-          : x.lane === "blindspot" ? (coverageGap(x.score, p).unreadSides.length ? "Coverage unclear: " : "One side only: ") + s.headline
+        var title = x.lane === "main" || x.lane === "separate" ? s.headline
+          : x.lane === "blindspot" ? (coverageGap(x, p).unreadSides.length ? "Coverage unclear: " : "One side only: ") + s.headline
           : (x.score.hasRecord ? "Government record: " : "Government statement: ") + s.headline;
         out.push("<item><title>" + esc(title) + "</title>" +
           "<link>" + esc(baseUrl + storyPath(D.edition, s.id)) + "</link>" +
@@ -397,7 +430,7 @@
     }
 
     return {
-      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, explain: explain, scoreStory: scoreStory,
+      DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, apartWords: apartWords, explain: explain, scoreStory: scoreStory,
       select: select, spotlight: spotlight, frontPage: frontPage, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
       blindspots: blindspots, blindspotRss: blindspotRss,
       isStatement: isStatement, excluded: excluded, cleanWeights: cleanWeights, cleanName: cleanName,
@@ -574,7 +607,8 @@
     var sources = snapshot ? snapshot.sources : currentSources;
     var known = !!(snapshot && snapshot.coverage_known);
     var down = snapshot ? snapshot.feeds_down || [] : [];
-    var covered = story.articles.map(function (a) { return a.source_id; });
+    // A report outside the story counts too, even one that only may be the same news.
+    var covered = story.articles.concat(story.elsewhere || []).map(function (a) { return a.source_id; });
     var rated = Object.keys(sources).filter(function (id) {
       return sources[id].type !== "primary" && SPECTRUM.indexOf(sources[id].lean) >= 0;
     });
