@@ -189,8 +189,10 @@ def test_the_one_sided_list_leaves_out_both(tmp_path):
 
 
 @JSDOM
-def test_the_story_page_links_the_reports_and_marks_no_gap(tmp_path):
-    d = page([("l2", "l3")], story_1=[("r1", True), ("c1", False)])
+@pytest.mark.parametrize("down, said", [([], "Unknown: these similar reports may be the same news:"), (
+    ["c2"], "Unknown: a center feed couldn't be read. These similar reports may be the same news:")])
+def test_the_story_page_links_the_reports_and_marks_no_gap(tmp_path, down, said):
+    d = {**page([("l2", "l3")], story_1=[("r1", True), ("c1", False)]), "feeds_down": down}
     (tmp_path / "p.html").write_text(render_page(d))
     script = """
 const { JSDOM } = require("jsdom");
@@ -204,7 +206,7 @@ dom.window.close();"""
     out = json.loads(subprocess.run(["node", "-e", script, str(tmp_path / "p.html")], cwd=config.ROOT,
                                     capture_output=True, text=True, check=True).stdout)
     assert out["counts"] == ["Left: 2", "Center: unknown", "Right: separate"] and out["gaps"] == 0
-    assert "similar reports that may be the same news" in out["sides"][1] and "separate reports" in out["sides"][2]
+    assert said in out["sides"][1] and "separate reports" in out["sides"][2]
     assert {"https://x.test/other/c1", "https://x.test/other/r1"} <= set(out["links"])
     assert out["scale"] == "Covered by left. Covered in separate reports by right. Unknown for center"
     assert "R1 also ran this" in out["key"] and "No coverage found in the" not in out["key"]

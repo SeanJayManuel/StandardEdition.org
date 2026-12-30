@@ -174,7 +174,8 @@
   function scale(item, spoken) {
     var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     var missing = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
-    var words = "Covered by " + listWords(item.score.leans) + (gap.apart.length ? ". Covered in separate reports by " + listWords(gap.apart) : "") + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
+    var words = "Covered by " + listWords(item.score.leans) +
+      (gap.apart.length ? ". Covered in separate reports by " + listWords(gap.apart) : "") + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
       (gap.unreadSides.length ? ". Unknown for " + listWords(gap.unreadSides) : "");
     return el("span", { className: "scale", role: "img", "aria-label": spoken || words }, SPECTRUM.map(function (l) {
       var outlets = {};
@@ -287,12 +288,12 @@
     var sides = outletsBySide(item.articles), said = sideSummaries(item);
     var gap = gapOf(item);
     function sourceName(id) { return D.sources[id] ? D.sources[id].name : id; }
-    function noneWords(l) {
+    function noneWords(l, near) {
       if (gap.apart.indexOf(l) >= 0) return "Ran it in separate reports, which aren't part of this story:";
       if (gap.unreadSides.indexOf(l) < 0) return "No coverage found in the " + l + " feeds we read.";
-      if (D.coverage_known === false) return "Unknown: we don't know which feeds could be read.";
       var failed = (D.feeds_down || []).some(function (id) { return D.sources[id] && D.sources[id].lean === l; });
-      return "Unknown: " + (failed ? "a " + l + " feed couldn't be read." : "similar reports that may be the same news:");
+      var why = D.coverage_known === false ? "we don't know which feeds could be read." : failed ? "a " + l + " feed couldn't be read." : "";
+      return "Unknown: " + (!near ? why : (why ? why + " These" : "these") + " similar reports may be the same news:");
     }
     return el("div", { className: "sides" }, SPECTRUM.map(function (l) {
       var rows = sides[l], sure = gap.apart.indexOf(l) >= 0;
@@ -308,7 +309,7 @@
                 ownerLine(D.sources[a.source_id]),
                 el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
             }))
-          : el("p", { className: "none", text: noneWords(l) }),
+          : el("p", { className: "none", text: noneWords(l, near.length) }),
         near.length ? el("ul", {}, near.map(function (a) {
           return el("li", {}, [el("span", { className: "who", text: sourceName(a.source_id) }), ownerLine(D.sources[a.source_id]),
             el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
