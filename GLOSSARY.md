@@ -16,6 +16,8 @@
 
 **Separate report**: an outlet's report of a story's news that grouping left out of the story. A side with one is never called missing (`standardedition/elsewhere.py`).
 
+**Outlet check**: the search for an outlet's other reports before the Outlets page says a widely covered story wasn't found in its feed (`standardedition/outlets.py`).
+
 **Overview** and **branch**: a headline and summary for a subject with 8 or more stories, and the fixed groups its stories are sorted into (`standardedition/overview.py`).
 
 **Writer**: turns a prompt into text (`ClaudeWriter`, `MockWriter`). It knows nothing about stories; parsing, retries and linting apply to every writer.

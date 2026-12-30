@@ -17,7 +17,7 @@ import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-from . import config, elsewhere, rubric, same_event, threads
+from . import config, elsewhere, outlets, rubric, same_event, threads
 from .cluster import WORDS, Grouping, best_available, cluster
 from .db import (
     Article, Story, articles_between, connect, editions, fill_summaries, load_edition, load_extra, now_iso, upsert_articles,
@@ -234,6 +234,7 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # 7. Store, and write the public edition file
     edition = Edition(edition_date, stories, sources, ticker, [h.source_id for h in health if not h.ok])
     edition.joins, edition.moved = joins, moved
+    edition.feeds_partial = [h.source_id for h in health if h.ok and h.error]
     edition.overviews = load_extra(conn, edition_date, "overviews", [])
     edition.collection_window = {"start": start, "end": end}
     # "Last updated" is when the stories last changed. A run that changes none of
@@ -246,6 +247,11 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
                                                 grouping))
     found = [r["sure"] for reports in edition.separate.values() for r in reports]
     print(f"Other sides' reports outside their story: {sum(found)} found, {len(found) - sum(found)} we can't be sure of.")
+    # The same question for each outlet missing from a story every side covered.
+    edition.set_outlet_checks(conn, outlets.check(stories, articles, sources, writer, load_extra(conn, edition_date, "outlet_checks"),
+                                                  grouping))
+    found = [r["sure"] for e in edition.by_outlet["wide"] for r in e["elsewhere"]]
+    print(f"Outlets' other reports of widely covered stories: {sum(found)} found, {len(found) - sum(found)} we can't be sure of.")
     # One summary for a subject that fills the news.
     edition.set_overviews(conn, overviews(stories, sources, banned, writer, style_guide, edition.overviews))
     for o in edition.overviews:

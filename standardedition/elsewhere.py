@@ -72,7 +72,7 @@ def _side(a: Article, sources: dict[str, Source]) -> str | None:
     return s.lean if s and s.type != "primary" and s.lean in SPECTRUM else None
 
 
-def _state(story: Story) -> str:
+def state(story: Story) -> str:
     """Changes when the story is written again or gains a report, so it's asked about again."""
     return hashlib.sha256(json.dumps([story.headline, sorted(a.key for a in story.articles)]).encode()).hexdigest()[:16]
 
@@ -101,23 +101,33 @@ def similar(stories: list[Story], articles: list[Article], sources: dict[str, So
     lacking = [s for s in stories if 0 < len({_side(a, sources) for a in s.articles} - {None}) < len(SPECTRUM)]
     if not rated or not lacking:
         return {}
+    lacks = {s.id: set(SPECTRUM) - {_side(a, sources) for a in s.articles} for s in lacking}
+    return closest(lacking, rated, lambda a: _side(a, sources), lacks, PER_SIDE, grouping)
+
+
+def closest(stories: list[Story], reports: list[Article], belongs: Callable[[Article], str], lacks: dict[int, set[str]],
+            limit: int, grouping: Grouping | None = None) -> dict[int, list[tuple[Article, str, float]]]:
+    """For each story, the reports most like it from whatever it `lacks` (sides, or outlets), up to
+    `limit` by each method for each one. `belongs` says which side or outlet a report is from."""
+    if not stories or not reports:
+        return {}
     methods = {"words": _by_words}
     if grouping and grouping.method == "embeddings":
         methods = {"embeddings": _by_meaning(grouping), **methods}
     found: dict[int, list[tuple[Article, str, float]]] = {}
     for method, like in methods.items():
-        for s, row in zip(lacking, like(lacking, rated)):
-            ran, taken = {_side(a, sources) for a in s.articles}, Counter()
-            for k in sorted(range(len(rated)), key=lambda k: (-row[k], rated[k].key)):
+        for s, row in zip(stories, like(stories, reports)):
+            taken = Counter()
+            for k in sorted(range(len(reports)), key=lambda k: (-row[k], reports[k].key)):
                 if row[k] < SCALES[method][0]:
                     break
-                side = _side(rated[k], sources)
-                if side in ran or taken[side] == PER_SIDE:
+                whose = belongs(reports[k])
+                if whose not in lacks[s.id] or taken[whose] == limit:
                     continue
-                taken[side] += 1
+                taken[whose] += 1
                 mine = found.setdefault(s.id, [])
-                if all(a.key != rated[k].key for a, _, _ in mine):
-                    mine.append((rated[k], method, round(float(row[k]), 3)))
+                if all(a.key != reports[k].key for a, _, _ in mine):
+                    mine.append((reports[k], method, round(float(row[k]), 3)))
     return found
 
 
@@ -143,24 +153,24 @@ def _read(text: str, counts: list[int]) -> list[list[dict]]:
     return [[{"answer": r["answer"], "reason": str(r.get("reason", ""))[:200]} for r in i["reports"]] for i in items]
 
 
-def _ask(writer, asking: list[tuple[Story, list[tuple[Article, dict]]]]) -> list[list[dict]]:
+def _ask(writer, asking: list[tuple[Story, list[tuple[Article, dict]]]], prompt: str) -> list[list[dict]]:
     """One call, and once more if the reply can't be used."""
     for last in (False, True):
         try:
-            return _read(writer.complete(PROMPT, [{"role": "user", "content": _question(asking)}]),
+            return _read(writer.complete(prompt, [{"role": "user", "content": _question(asking)}]),
                          [len(close) for _, close in asking])
         except (FailedReply, ValueError, KeyError, TypeError) as exc:
             if last or not getattr(exc, "retry", True):
                 raise
 
 
-def _answer(writer, asking: list[tuple[Story, list[tuple[Article, dict]]]]) -> None:
+def answer(writer, asking: list[tuple[Story, list[tuple[Article, dict]]]], prompt: str = PROMPT) -> None:
     """Fills in each report's record. A yes is asked about again."""
-    first = _ask(writer, asking)
-    found = {id(record): answer for (_, close), answers in zip(asking, first) for (_, record), answer in zip(close, answers)}
+    first = _ask(writer, asking, prompt)
+    found = {id(record): said for (_, close), answers in zip(asking, first) for (_, record), said in zip(close, answers)}
     again = [(story, [(a, r) for a, r in close if found[id(r)]["answer"] == "yes"]) for story, close in asking]
     again = [(story, close) for story, close in again if close]
-    second = _ask(writer, again) if again else []
+    second = _ask(writer, again, prompt) if again else []
     for (_, close), answers in zip(again, second):
         for (_, record), new in zip(close, answers):
             if new["answer"] != "yes":
@@ -169,6 +179,16 @@ def _answer(writer, asking: list[tuple[Story, list[tuple[Article, dict]]]]) -> N
     for _, close in asking:  # only once both calls worked, so a failure never leaves half an answer
         for _, record in close:
             record.update({"asks": 1, **found[id(record)]}, model=writer.model)
+
+
+def unanswered(a: Article, method: str, similarity: float) -> dict:
+    """A report's record before it's asked about."""
+    return {"article": a.key, "source_id": a.source_id, "method": method, "similarity": similarity,
+            "answer": None, "asks": 0, "reason": "", "model": None}
+
+
+def scales() -> dict:
+    return {m: {"asked": a, "likely": b} for m, (a, b) in SCALES.items()}
 
 
 def check(stories: list[Story], articles: list[Article], sources: dict[str, Source], writer=None,
@@ -182,17 +202,15 @@ def check(stories: list[Story], articles: list[Article], sources: dict[str, Sour
     for s in stories:
         if s.id not in close:
             continue
-        state, reports, new = _state(s), [], []
+        now, reports, new = state(s), [], []
         for a, method, similarity in close[s.id]:
-            record = known.get((s.id, state, a.key)) or {
-                "article": a.key, "source_id": a.source_id, "method": method, "similarity": similarity,
-                "answer": None, "asks": 0, "reason": "", "model": None}
+            record = known.get((s.id, now, a.key)) or unanswered(a, method, similarity)
             reports.append(record)
             if not record["answer"]:
                 new.append((a, record))
         if new:
             asking.append((s, new))
-        out.append({"story": s.id, "state": state, "reports": reports})
+        out.append({"story": s.id, "state": now, "reports": reports})
 
     status = "answered" if out else "nothing to ask"
     if asking and not (writer and writer.checks_facts):  # the demo writer can't answer questions
@@ -200,19 +218,23 @@ def check(stories: list[Story], articles: list[Article], sources: dict[str, Sour
     elif asking:
         for k in range(0, len(asking), PER_CALL):
             try:
-                _answer(writer, asking[k:k + PER_CALL])
+                answer(writer, asking[k:k + PER_CALL])
             except Exception as exc:  # the edition never waits on this
                 status = f"failed: {exc.__class__.__name__}"
                 print(f"  couldn't check for other sides' reports: {exc}")
-    return {"status": status, "scales": {m: {"asked": a, "likely": b} for m, (a, b) in SCALES.items()},
+    return {"status": status, "scales": scales(),
             "asks": ASKS, "stories": out}
+
+
+def stored_articles(records: list[dict]) -> list[Article]:
+    return [Article(a["source_id"], a["url"], a["title"], a["summary"], a["published_at"], event_id=a.get("event_id", ""))
+            for a in records]
 
 
 def for_day(conn, date: str, stories: list[Story], sources: dict[str, Source]) -> dict[int, list[dict]]:
     """What the page shows for a stored edition. One from before this check has no answers, so
     its reports are compared by words alone and only the very similar ones count, as unsure."""
-    articles = [Article(a["source_id"], a["url"], a["title"], a["summary"], a["published_at"], event_id=a.get("event_id", ""))
-                for a in load_extra(conn, date, "articles", [])]
+    articles = stored_articles(load_extra(conn, date, "articles", []))
     return reports(load_extra(conn, date, "elsewhere") or check(stories, articles, sources), articles)
 
 
@@ -220,9 +242,15 @@ def reports(record: dict, articles: list[Article]) -> dict[int, list[dict]]:
     """What the page shows, as {story id: reports}. `sure` is False where we can't tell."""
     by_key, out = {a.key: a for a in articles}, {}
     for s in record["stories"]:
-        shown = [(r, by_key[r["article"]]) for r in s["reports"] if r["article"] in by_key
-                 and (r["answer"] in ("yes", "unsure") or (not r["answer"] and r["similarity"] >= record["scales"][r["method"]]["likely"]))]
-        if shown:
-            out[s["story"]] = [{"source_id": a.source_id, "title": a.title, "url": a.url, "published_at": a.published_at,
-                                "sure": r["answer"] == "yes"} for r, a in shown]
+        found = shown(s["reports"], by_key, record["scales"])
+        if found:
+            out[s["story"]] = found
     return out
+
+
+def shown(records: list[dict], by_key: dict[str, Article], limits: dict) -> list[dict]:
+    """The reports that are the same news, and those that may be: unsure, or very similar with no answer."""
+    found = [(r, by_key[r["article"]]) for r in records if r["article"] in by_key
+             and (r["answer"] in ("yes", "unsure") or (not r["answer"] and r["similarity"] >= limits[r["method"]]["likely"]))]
+    return [{"source_id": a.source_id, "title": a.title, "url": a.url, "published_at": a.published_at,
+             "sure": r["answer"] == "yes"} for r, a in found]

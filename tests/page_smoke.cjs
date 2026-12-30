@@ -122,6 +122,7 @@ async function main() {
     outlets: [...document.querySelectorAll("#outlet-list .outlet")].map((n) => ({
       name: text(n.querySelector("h3")), group: text(n.closest(".sheet").querySelector("h2")),
       owner: text(n.querySelector(".owner")), link: n.querySelector(".owner a") && n.querySelector(".owner a").href,
+      ratio: text(n.querySelector(".ratio")), items: [...n.querySelectorAll("li")].map((x) => x.textContent),
       labels: [...n.querySelectorAll(".label")].map((x) => x.textContent) })),
     ownerNote: !byId("owner-note").hidden,
     storyOwners: texts("#story-page .owner"),
