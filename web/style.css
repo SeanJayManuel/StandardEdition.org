@@ -93,7 +93,7 @@ body {
   text-rendering: optimizeLegibility;
   overflow-wrap: break-word;
 }
-.page, .mast-inner, .ticker-inner, .foot-inner {
+.page, .mast-inner, .foot-inner {
   max-width: 1180px; margin-inline: auto;
   padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
 }
@@ -158,45 +158,21 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .tabs a { flex: none; display: flex; align-items: center; min-height: 44px; text-decoration: none; }
 .tabs a[aria-current="page"] { font-weight: 600; }
 /* These rows clip, so the focus ring sits inside the link. */
-.tabs a:focus-visible, .tick:focus-visible, .ticker-label:focus-visible { outline-offset: -2px; }
+.tabs a:focus-visible { outline-offset: -2px; }
 
-/* ---------- Market closes: yesterday's values, scrolling slowly */
-.ticker { font-size: 15px; }
-.ticker-inner { display: flex; align-items: center; gap: 16px; min-height: 44px; }
-.ticker-label { flex: none; display: flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
-.ticker-label:hover { color: var(--ink); }
-.ticker-window {
-  flex: 1; min-width: 0; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
-}
-.ticker-track { display: inline-flex; white-space: nowrap; animation: tick var(--tick-duration, 60s) linear infinite; will-change: transform; }
-.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
-.tick-set { display: inline-flex; gap: 24px; padding-right: 24px; }
-.tick { display: inline-flex; gap: 6px; align-items: baseline; padding-block: 11px; text-decoration: none; font-variant-numeric: tabular-nums; }
-.tick b { font-weight: 400; color: var(--muted); }
-.tick-date { color: var(--muted); }
-.tick:hover b { color: var(--ink); }
-.tick .up { color: var(--up); }
-.tick .down { color: var(--down); }
-.tick .flat { color: var(--muted); }
-@keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-/* A touch screen has no hover to stop it with, so there it holds still and the reader swipes it. */
-@media (prefers-reduced-motion: reduce), (hover: none) {
-  .ticker-track { animation: none; }
-  .ticker-window {
-    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
-  .ticker-window::-webkit-scrollbar { display: none; }
-  .tick-set + .tick-set { display: none; }
-}
-/* A keyboard reader's link has to be fully in view, so the row stops being a moving
-   strip and scrolls to it. The mouse keeps the plain pause, so nothing jumps under it. */
-.ticker-window:has(.tick:focus-visible) { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
-.ticker-window:has(.tick:focus-visible) .ticker-track { animation: none; }
-.ticker-window:has(.tick:focus-visible) .tick-set + .tick-set { display: none; }
+/* ---------- Market closes: a still row on Today that wraps when it has to */
+.closes { border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
+.closes h2 { font: 600 15px/1.5 var(--font); margin: 0; }
+.closes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 32px; }
+.closes li a { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 6px; min-height: 44px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.closes .close-name { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.closes a:hover .close-name { text-decoration-color: currentColor; }
+.close-name, .close-date, .closes .flat, .closes p { color: var(--muted); }
+.close-value { font-weight: 600; }
+.closes .up { color: var(--up); }
+.closes .down { color: var(--down); }
+.closes > a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.closes p { font-size: 14px; margin: 0; }
 .note { font-size: 14px; color: var(--muted); background: var(--sheet); text-align: center; padding: 8px 16px; margin: 0; }
 
 /* ---------- Views */
@@ -698,7 +674,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 }
 
 /* Reader controls reveal precision only when requested. */
-.advanced-settings, .coverage-health, .market-details { border-top: 1px solid var(--line); padding-block: 12px; }
+.advanced-settings, .coverage-health { border-top: 1px solid var(--line); padding-block: 12px; }
 summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-family: var(--font); }
 .advanced-settings[open] > fieldset { margin-top: 24px; }
 .coverage-health { color: var(--muted); font-size: 15px; }
@@ -707,4 +683,3 @@ summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-family: v
 .claim-evidence { margin-block: 12px; border-top: 1px solid var(--line); }
 .claim-evidence blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid var(--control); }
 #view-your-feed { column-count: 1; max-width: 760px; margin-inline: auto; }
-.market-details .ticker-inner { padding: 0; }

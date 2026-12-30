@@ -95,6 +95,14 @@
       <div id="one-side"></div>
       <div id="uncovered"></div>
     </aside>
+    <section class="closes" id="closes" aria-labelledby="closes-title" hidden>
+      <h2 id="closes-title">Market closes</h2>
+      <ul id="closes-list" role="list"></ul>
+      <!-- A link only: the indexes' owners don't allow their values to be republished. -->
+      <a id="stock-link" href="https://fred.stlouisfed.org/graph/?id=SP500,NASDAQCOM,DJIA" target="_blank" rel="noopener">See the S&amp;P 500, Nasdaq and Dow on FRED</a>
+      <!-- FRED's terms require this wording, shown prominently, so it stays beside the values. -->
+      <p id="fred-notice">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</p>
+    </section>
     <p class="showing" id="showing"></p>
     <div id="left-out"></div>
     <details class="coverage-health"><summary>Coverage health and limits</summary><div id="coverage-health"></div></details>
@@ -245,17 +253,7 @@
         </table>
       </div>
       <p class="hint" id="rating-credit" hidden><a href="https://www.allsides.com/media-bias/media-bias-ratings" rel="noopener">AllSides Media Bias Ratings™</a> by AllSides.com are licensed under a <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">Creative Commons Attribution-NonCommercial 4.0 International License</a>. These ratings may be used for research or noncommercial purposes with attribution.</p>
-      <details class="market-details"><summary>Market closes</summary>
-  <div class="ticker" id="ticker" hidden>
-    <div class="ticker-inner">
-      <a class="ticker-label" id="ticker-label" href="#how-it-works"></a>
-      <div class="ticker-window">
-        <div class="ticker-track" id="ticker-track"></div>
-      </div>
-    </div>
-  </div>
-      </details>
-      <p>The optional market closes show the latest closing values from FRED, the St. Louis Fed's free data service. They update with the edition, so they aren't live. FRED posts each series on its own schedule, so a value that lags shows its own date, and each one links to its source.</p>
+      <p>The market closes on Today show the latest closing values from FRED, the St. Louis Fed's free data service. They update with the edition, so they aren't live. FRED posts each series on its own schedule, so a value that lags shows its own date, and each one links to its source.</p>
       <p class="fine" id="rubric-version"></p>
     </div>
   </section>
@@ -510,8 +508,6 @@
       <a href="#contact">Contact us</a>
     </nav>
     <p class="foot-note">Open source under the AGPL-3.0 license.</p>
-    <!-- FRED's terms require this wording, shown prominently. -->
-    <p class="foot-note" id="fred-notice" hidden>Market closes: This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</p>
   </div>
 </footer>
 

@@ -1,4 +1,4 @@
-# The market ticker: yesterday's closing values from FRED, the St. Louis Fed's
+# The market closes on Today: the latest values from FRED, the St. Louis Fed's
 # free data service (https://fred.stlouisfed.org). Needs a free key in
 # FRED_API_KEY (https://fred.stlouisfed.org/docs/api/api_key.html).
 #

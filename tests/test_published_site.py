@@ -162,7 +162,7 @@ def test_page_renders_the_edition(site):
     page = open_page(site, f"{BASE}/")
     assert page["errors"] == []
     assert page["lede"] == "Today’s stories" and page["ledeHidden"] and page["spotlight"] == 5
-    assert page["ticker"] == 8 and page["dataLink"]
+    assert len(page["closes"]) == 4 and page["closesView"] == "view-today" and page["dataLink"]
     assert "uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis." in page["fredNotice"]
     assert page["feedUrl"] == f"{BASE}/feed.xml?threshold=strict"
 
@@ -184,7 +184,8 @@ def test_headings_and_names_read_in_order(site):
     assert page["themeColor"] and page["allSummary"].count(" backed by a government record.") == 1
     assert all(link.startswith("#topic-") for link in page["topicLinks"]) and page["topicLinks"]
     assert all(" " in name for name in page["topicNames"])
-    assert all("\u25b2" not in name and "\u25bc" not in name and name.endswith("(FRED)") for name in page["tickNames"])
+    # Direction is a word in the text itself, not only a color or a symbol.
+    assert all(re.search(r" (unchanged|(up|down) [\d.]+( pt|%))( as of |$)", close) for close in page["closes"])
 
 
 @jsdom
@@ -522,19 +523,27 @@ def test_a_market_value_that_lags_shows_its_own_date(tmp_path, site):
     markets = json.loads((site / "edition.json").read_text())["markets"]
     markets[-1]["date"] = "2026-10-30"
     page = open_page(with_data(site, tmp_path, markets=markets), f"{BASE}/")
-    assert page["errors"] == [] and page["tickDates"] == ["Oct 30"]
-    assert page["tickerLabel"].endswith("Last close, Nov 3")
+    assert page["errors"] == [] and page["closeDates"] == [" as of Oct 30"]
+    assert page["closesTitle"] == "Sample market closes, Nov 3"
 
 
 @jsdom
-def test_the_fred_notice_goes_away_with_the_ticker(tmp_path, site):
+def test_the_fred_notice_goes_away_with_the_closes(tmp_path, site):
     page = open_page(with_data(site, tmp_path, markets=[]), f"{BASE}/")
-    assert page["errors"] == [] and page["ticker"] == 0 and page["fredNotice"] is None
+    assert page["errors"] == [] and page["closesHidden"] and page["fredNotice"] is None
 
 
 @jsdom
 def test_market_values_on_one_day_show_no_extra_dates(site):
-    assert open_page(site, f"{BASE}/")["tickDates"] == []
+    assert open_page(site, f"{BASE}/")["closeDates"] == []
+
+
+@jsdom
+def test_stock_indexes_are_a_link_without_numbers(site):
+    # Their owners don't allow the values to be republished.
+    page = open_page(site, f"{BASE}/")
+    assert page["stockLink"] == "See the S&P 500, Nasdaq and Dow on FRED"
+    assert not any(re.search("S&P|Nasdaq|Dow", close) for close in page["closes"])
 
 
 def test_every_tab_opens_a_view():

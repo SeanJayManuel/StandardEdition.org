@@ -222,7 +222,7 @@ One-time setup:
    registered elsewhere, point its nameservers to Cloudflare first.
 3. In the GitHub repo, add these secrets: `ANTHROPIC_API_KEY`, `CONGRESS_API_KEY`,
    `CLOUDFLARE_API_TOKEN` (a token with "Cloudflare Pages: Edit") and
-   `CLOUDFLARE_ACCOUNT_ID`, plus `FRED_API_KEY` for the market ticker.
+   `CLOUDFLARE_ACCOUNT_ID`, plus `FRED_API_KEY` for the market closes.
 
 The nightly workflow then builds the edition, exports the site and deploys it.
 To host somewhere without functions, export with `--static-feed` to get a
@@ -306,17 +306,18 @@ name is published with each story), `SE_LOOKBACK_HOURS`,
 `SE_EMBEDDING_SIMILARITY` (default 0.60) and `SE_WORD_SIMILARITY` (default 0.14; both provisional and requiring broader real-news evaluation), `SE_CLUSTER_WINDOW_HOURS`, `SE_THREAD_SIMILARITY`, `SE_ARCHIVE`,
 `SE_REPO_URL`, `SE_CONTACT_EMAIL` (shown on the About page), `SE_SAMPLE=1` (serve the sample source list).
 
-## Market ticker
+## Market closes
 
-The strip at the top of the page shows the previous trading day's closes
-(Treasury yields, oil and the US dollar) from FRED, the St. Louis
-Fed's data service. Edit `markets.yaml` to change the list. It updates once a
-day with the edition; if FRED can't be reached the ticker is hidden and the
+A row on Today, after the stories, shows the latest closes FRED has
+(Treasury yields, oil and the US dollar). FRED is the St. Louis Fed's data
+service. Edit `markets.yaml` to change the list. It updates once a
+day with the edition; if FRED can't be reached the row is hidden and the
 edition still publishes.
 
 Only series FRED marks as public domain belong in the list. The S&P 500, Dow and
-Nasdaq series need their owners' permission, so they aren't shown. FRED's terms
-also require the notice in the site's footer.
+Nasdaq series need their owners' permission, so the row links to
+FRED's chart of them and shows no numbers. FRED's terms
+also require the notice under the row.
 
 ## Research tools
 
