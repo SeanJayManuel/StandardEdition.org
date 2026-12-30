@@ -523,6 +523,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 :is(.below, .blind-day) .quick li { align-content: start; align-items: start; }
 :is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 76px minmax(0, 1fr); gap: 12px 16px; }
 :is(.below, .blind-day) .symbol { --symbol: 56px; }
+.quick .symbol-name { font-size: 14px; }
 /* The symbol and headline share a row. The scale runs the card's full width below them, so its labels fit. */
 :is(.below, .blind-day) .quick li > div { display: contents; }
 :is(.below, .blind-day) .quick li > div > span { grid-column: 1 / -1; }
