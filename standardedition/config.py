@@ -15,7 +15,6 @@ DB_PATH = Path(os.environ.get("SE_DB", ROOT / "data" / "standardedition.db"))
 FEED_TEXT_PATH = ROOT / "data" / "feed-text.json"
 ARCHIVE_DIR = Path(os.environ.get("SE_ARCHIVE", ROOT / "archive"))
 CORRECTIONS_PATH = ROOT / "corrections.yaml"
-LEDGER_PATH = ROOT / "LEDGER.md"
 MARKETS_PATH = ROOT / "markets.yaml"
 FIXTURE_MARKETS_PATH = ROOT / "fixtures" / "markets.json"
 SOURCES_PATH = Path(os.environ.get("SE_SOURCES", ROOT / "sources.yaml"))

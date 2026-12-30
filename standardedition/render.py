@@ -141,6 +141,22 @@ def _source_link(article: dict, sources: dict, owners: bool = False) -> str:
     return f'<li>{title} <span class="hint">— {_escape(source.get("name", article.get("source_id", "Unknown source")))}</span>{owner}</li>'
 
 
+# The reader page's sections, in the order of its menu in web/index.html.
+SECTIONS = [("Today", "/"), ("All stories", "/#all-stories"), ("Outlets", "/#outlets"), ("Research", "/#research"),
+            ("Past editions", "/editions/"), ("How it works", "/#how-it-works"), ("Your feed", "/#your-feed"),
+            ("About us", "/#about")]
+
+
+def _sections(path: str) -> str:
+    """The same menu as the reader page. A day or a story is inside Past editions, which
+    is marked as the reader's place, but only the calendar itself is that page."""
+    def link(name: str, address: str) -> str:
+        here = address == "/editions/" and path.startswith(address)
+        current = f' aria-current="{"page" if path == address else "true"}"' if here else ""
+        return f'<a href="{address}"{current}>{name}</a>'
+    return f'<nav class="tabs" aria-label="Sections">{"".join(link(*s) for s in SECTIONS)}</nav>'
+
+
 def _document(title: str, description: str, path: str, body: str, base_url: str, wide: bool = False) -> str:
     """A complete reading surface, which needs no JavaScript or external asset.
     `wide` uses the full page width, for pages that list things rather than tell one story."""
@@ -161,26 +177,41 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 <link rel="icon" type="image/svg+xml" sizes="any" href="/brand/favicon.svg?v=3"><style>{css}
 .archive-reading {{ max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }}
 .archive-reading.wide {{ max-width: 1180px; padding-inline: var(--gutter); }}
-.archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; }}
-.archive-reading h2 {{ font: 500 26px/1.3 var(--read); }}
-.archive-reading article {{ padding-block: 24px; border-bottom: 1px solid var(--line); }}
-.archive-reading .archive-nav {{ display:flex; flex-wrap:wrap; gap: 8px 24px; margin-block:16px 32px; }}
-.archive-reading .archive-nav a {{ display:inline-flex; align-items:center; min-height:44px; }}
+.archive-reading .tabs {{ flex-wrap:wrap; justify-content:space-between; gap:0 12px; margin-top:8px; }}
+.archive-reading main > :first-child {{ margin-top:28px; }}
+.archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; margin:28px 0 12px; }}
+.archive-reading .hint + h1 {{ margin-top:8px; }}
+.archive-reading h2 {{ font: 500 21px/1.3 var(--read); margin:0 0 8px; }}
+.archive-reading section {{ margin-top:32px; }}
+.archive-reading section > ul {{ list-style:none; padding:0; }}
+.archive-reading article {{ padding-block: 16px; border-bottom: 1px solid var(--line); }}
+.archive-reading article h2 {{ font-size:20px; margin:0; }}
+.archive-reading article a {{ text-decoration:none; }}
+.archive-reading article a:hover {{ text-decoration:underline; }}
 .archive-reading li {{ margin-block:8px; overflow-wrap:anywhere; }}
-.archive-reading details {{ margin-block:24px; }}
-.archive-reading summary {{ cursor:pointer; padding-block:12px; }}
+.archive-reading .bullets li {{ margin-block:4px; }}
+.archive-reading details {{ border-top:1px solid var(--line); }}
+.archive-reading main > details {{ margin-top:20px; }}
+.archive-reading footer {{ border-top:1px solid var(--ink); margin-top:32px; }}
 .archive-reading .other-days {{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 32px; margin-block:16px; border-block:1px solid var(--line); }}
 .archive-reading .other-days a {{ display:inline-flex; align-items:center; min-height:44px; }}
 .archive-reading .pick-year {{ display:flex; align-items:center; gap:12px; margin-block:24px; }}
 .archive-reading .pick-year select {{ font:600 16px/1.2 var(--font); color:var(--ink); background-color:var(--desk); border:1px solid var(--control); border-radius:0; padding:0 38px 0 12px; min-height:44px; }}
 .archive-reading .months {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(322px,100%),1fr)); gap:32px 32px; align-items:start; }}
 .archive-reading .month caption {{ font:600 16px/1.5 var(--font); text-align:left; padding:0 0 4px; }}
+/* The menu sits beside the plate where there's room, as on the reader page. */
+@media (min-width: 1081px) {{
+  .archive-reading.wide header {{ display:grid; grid-template-columns:max-content minmax(0,1fr); column-gap:32px; align-items:end; }}
+}}
+@media (max-width: 880px) {{
+  .archive-reading .tabs {{ justify-content:flex-start; gap:0 18px; }}
+}}
 @media (min-width: 1040px) {{
   .archive-reading .edition-stories {{ column-count:2; column-gap:48px; }}
   .archive-reading .edition-stories article {{ break-inside:avoid; }}
 }}
 </style></head><body><div class="archive-reading{' wide' if wide else ''}">
-<header><a href="/" class="logo logo-small" aria-label="The Standard Edition" translate="no"><span class="logo-name" aria-hidden="true">Standard<br>Edition</span></a><nav class="archive-nav" aria-label="Sections"><a href="/">Today</a><a href="/editions/">Past editions</a><a href="/#how-it-works">How it works</a></nav></header>
+<header><a href="/" class="logo logo-small" aria-label="The Standard Edition" translate="no"><span class="logo-name" aria-hidden="true">Standard<br>Edition</span></a>{_sections(path)}</header>
 <main id="main">{body}</main><footer><p>100% transparent. 100% free. Always.</p></footer>
 </div></body></html>'''
 

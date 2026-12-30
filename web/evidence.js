@@ -8,14 +8,16 @@
     if (headline.from !== "outlet" || !source) return "";
     return " Headline from " + ((D.sources[source.source_id] || {}).name || source.source_id) + ".";
   }
-  function provenance(s) {
+  function provenanceWords(s) {
     var writer = s.written_by || "";
-    var text = !writer ? "Summary provenance was not recorded in this edition."
+    return !writer ? "Summary provenance was not recorded in this edition."
       : /mock/i.test(writer) ? "Sample summary. Invented demonstration data."
       : /fallback/i.test(writer) ? "Automated fallback summary from source material." + borrowedHeadline(s)
       : "AI-generated summary." + borrowedHeadline(s) + " Check the original reporting.";
-    return el("p", { className: "provenance", text: text });
   }
+  function provenance(s) { return el("p", { className: "provenance", text: provenanceWords(s) }); }
+  // Whether a summary was written the usual way, so a list can say so once instead of on every story.
+  function usual(s) { return provenanceWords(s) === "AI-generated summary. Check the original reporting."; }
   function claimEvidence(s) {
     var claims = (s.checks || {}).claims || [];
     var box = el("details", { className: "claim-evidence" }, [el("summary", { text: "Sources behind each statement" })]);
@@ -46,6 +48,6 @@
     box.appendChild(el("a", { href: "#how-it-works", text: "Inspect the sources and selection rules" }));
   }
 
-    return { provenance: provenance, claims: claimEvidence, health: renderHealth };
+    return { provenance: provenance, usual: usual, claims: claimEvidence, health: renderHealth };
   } };
 })(globalThis);

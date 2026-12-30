@@ -17,8 +17,9 @@
     standard: "Usually needs coverage from at least two of left, center and right.",
     strict: "Usually needs left, center and right, or two sides plus a government record."
   };
-  var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "ledger", "about", "story", "blind-spots"];
+  var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "about", "story", "blind-spots"];
   var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. Coverage is not a measure of truth.";
+  var KEY_SHORT = "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window.";
 
   // Rubric and settings live in core.js, shared with the feed function.
   var lane = C.lane, scoreStory = C.scoreStory, select = C.select;
@@ -257,11 +258,8 @@
   function ownerLink(src) {
     return el("a", { href: src.owner.url, target: "_blank", rel: "noopener", text: src.owner.name });
   }
-  function ownerLine(src, dated) {
-    if (!src || !src.owner) return null;
-    return el("span", { className: "owner" }, ["Owner: ", ownerLink(src),
-      dated ? " " : null,
-      dated ? el("span", { className: "when", text: "(checked " + shortDate(src.owner.checked) + ")" }) : null]);
+  function ownerLine(src) {
+    return src && src.owner ? el("span", { className: "owner" }, ["Owner: ", ownerLink(src)]) : null;
   }
   // Two outlets with one owner aren't two independent sources, so the story says so.
   function sharedOwners(articles, sources) {
@@ -315,14 +313,16 @@
     }));
   }
 
+  function recordBadge(sc) {
+    if (sc.hasRecord) return el("span", { className: "badge", text: "Government record",
+      title: "Backed by a law, rule, court ruling, vote or official statistics" });
+    if (sc.hasStatement) return el("span", { className: "badge statement", text: "Government statement",
+      title: "A government press release or announcement. It doesn't add to the score." });
+    return null;
+  }
   function topicLine(s, sc) {
-    var line = el("p", { className: "topic" }, [el("span", { className: "topic-name", text: D.topics[s.topic] || s.topic })]);
-    if (s.day > 1) line.appendChild(el("span", { className: "badge day", text: "Continuing story" }));
-    if (sc.hasRecord) line.appendChild(el("span", { className: "badge", text: "Government record",
-      title: "Backed by a law, rule, court ruling, vote or official statistics" }));
-    else if (sc.hasStatement) line.appendChild(el("span", { className: "badge statement", text: "Government statement",
-      title: "A government press release or announcement. It doesn't add to the score." }));
-    return line;
+    return el("p", { className: "topic" }, [el("span", { className: "topic-name", text: D.topics[s.topic] || s.topic }),
+      s.day > 1 ? el("span", { className: "badge day", text: "Continuing story" }) : null, recordBadge(sc)]);
   }
   function scoreRow(sc) {
     return el("li", { className: "score", text: scoreWords(sc) + ": " +
@@ -344,88 +344,59 @@
     return note;
   }
 
-  function storyNode(item, headlinesOnly, anchored, lead, place) {
-    var s = item.story, sc = item.score, whole = place && place.whole;
-    var node = el("article", { className: "story", id: anchored ? "story-" + s.id : null }, [topicLine(s, sc),
-      el(lead ? "h2" : "h3", { className: "headline" }, [el("a", { href: "#story-" + s.id, text: s.headline })])]);
-    var days = s.day > 1 && !lead ? earlierDays(s) : null;
-    if (headlinesOnly) {
-      if (days) { node.appendChild(el("div", { className: "meta" }, [days.button])); node.appendChild(days.box); }
-      return node;
-    }
+  function headline(s, tag) {
+    return el(tag, { className: "headline" }, [el("a", { href: "#story-" + s.id, text: s.headline })]);
+  }
+  function whatsNext(s) {
+    return s.whats_next ? el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]) : null;
+  }
+  function noCoverage(item) {
+    return "From " + listWords(item.articles.map(function (a) { return D.sources[a.source_id].name; })) + ". No coverage found in our feeds.";
+  }
 
-    if (lead && sc.outlets) node.appendChild(whole ? subjectCoverage(place) : coverage(item));
-    if (lead) node.appendChild(provenance(s));
-    node.appendChild(lead ? summary(s) : el("ul", { className: "bullets" }, s.bullets.map(function (b) { return el("li", { text: b }); })));
-    if (s.whats_next) node.appendChild(el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]));
-
-    var meta = el("div", { className: "meta" });
-    if (sc.outlets) {
-      if (!lead) meta.appendChild(coverage(item));
-      if (whole) meta.appendChild(el("span", { className: "coverage", text: ownCoverage(item) }));
-      else if (sc.leans.length < 3) meta.appendChild(el("span", { className: "coverage", text: gapWords(item) }));
-    } else {
-      meta.appendChild(el("span", { text: "From " + listWords(item.articles.map(function (a) { return D.sources[a.source_id].name; })) + ". No coverage found in our feeds." }));
-    }
-
-    // The lead sends readers to the story page, which has every outlet and check.
-    if (lead) {
-      meta.appendChild(el("a", { href: "#story-" + s.id,
-        text: sc.outlets ? "See all " + plural(sc.outlets, "outlet", "outlets") + " and their headlines" : "See the sources" }));
-      node.appendChild(meta);
-      return node;
-    }
-    var list = el("ul", { className: "sources", hidden: "" }, item.articles.map(function (a) {
-      var src = D.sources[a.source_id];
-      var who = src.type !== "primary" ? src.name + ", " + src.lean
-        : src.name + (src.role === "record" ? ", government record" : ", government statement (doesn't add to the score)");
-      return el("li", {}, [el("span", { className: "who", text: who }),
-        el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
-    }));
-    list.appendChild(scoreRow(sc));
-    var checks = checksRow(s);
-    if (checks) list.appendChild(checks);
-
-    var label = sc.outlets ? "How each outlet headlined it" : "Read the original";
-    var btn = el("button", { type: "button", className: "toggle", "aria-expanded": "false", text: label });
-    btn.addEventListener("click", function () {
-      var open = list.hidden;
-      list.hidden = !open;
-      btn.setAttribute("aria-expanded", String(open));
-      btn.textContent = open ? "Hide sources" : label;
-    });
-    meta.appendChild(btn);
-    if (days) meta.appendChild(days.button);
-    node.appendChild(meta);
-    node.appendChild(list);
-    if (days) node.appendChild(days.box);
+  // The story that opens Today. The story page has every outlet and check.
+  function leadNode(place, headlinesOnly) {
+    var item = place.item, whole = place.whole, s = item.story, sc = item.score;
+    var node = el("article", { className: "story" }, [topicLine(s, sc), headline(s, "h2")]);
+    if (headlinesOnly) return node;
+    var note = !sc.outlets ? noCoverage(item) : whole ? ownCoverage(item) : sc.leans.length < 3 ? gapWords(item) : "";
+    [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null, provenance(s), summary(s), whatsNext(s),
+      el("div", { className: "meta" }, [note ? el("span", { className: "coverage", text: note }) : null,
+        el("a", { href: "#story-" + s.id, text: sc.outlets ? "See all " + plural(sc.outlets, "outlet", "outlets") + " and their headlines" : "See the sources" })])
+    ].forEach(function (part) { if (part) node.appendChild(part); });
     return node;
   }
 
-  // A story beside the lead: its headline, its scale and at most one note. The
-  // full story is a link away on its own page.
+  // A story in All stories: enough to choose what to open. The rest is on its own page.
+  function storyNode(item, headlinesOnly, anchored) {
+    var s = item.story, badge = recordBadge(item.score);
+    return el("article", { className: "story", id: anchored ? "story-" + s.id : null }, [
+      badge ? el("p", { className: "topic" }, [badge]) : null, headline(s, "h3")
+    ].concat(headlinesOnly ? [] : [
+      s.bullets.length ? el("p", { className: "first", text: s.bullets[0] }) : null,
+      item.score.outlets ? coverage(item) : el("p", { className: "row-note", text: noCoverage(item) })
+    ]));
+  }
+
+  // A story under the lead: its headline, its scale, at most one note and the summary.
+  // Everything under the headline is one block, so rows side by side can start it at the same height.
   function storyRow(place, headlinesOnly) {
-    var item = place.item, whole = place.whole, s = item.story, sc = item.score;
-    var text = el("div", { className: "row-text" }, [
-      el("h3", { className: "headline" }, [el("a", { href: "#story-" + s.id, text: s.headline })])
-    ]);
-    var node = el("article", { className: "story row-story" }, [text]);
+    var item = place.item, whole = place.whole, s = item.story, sc = item.score, under = el("div");
+    var node = el("article", { className: "story row-story" }, [!headlinesOnly && sc.outlets ? symbol(s.topic) : null, headline(s, "h3"), under]);
     if (headlinesOnly) return node;
-    // Everything under the headline is one block, so rows side by side can start it at the same height.
-    var under = text.appendChild(el("div"));
-    if (sc.outlets) { node.insertBefore(symbol(s.topic), text); under.appendChild(whole ? subjectCoverage(place) : coverage(item)); }
     var notes = [];
-    if (s.day > 1) notes.push("Continuing story.");
     if (sc.hasRecord) notes.push("Backed by a government record.");
     else if (sc.hasStatement) notes.push("Includes a government statement.");
     if (whole) notes.push(ownCoverage(item));
     else if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(item));
-    if (notes.length) under.appendChild(el("p", { className: "row-note", text: notes.join(" ") }));
-    under.appendChild(provenance(s));
-    under.appendChild(summary(s));
-    if (s.whats_next) under.appendChild(el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]));
+    [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null,
+      notes.length ? el("p", { className: "row-note", text: notes.join(" ") }) : null,
+      ownProvenance(s), summary(s), whatsNext(s)
+    ].forEach(function (part) { if (part) under.appendChild(part); });
     return node;
   }
+  // The usual line is said once for the section, so a row carries one only when its own is different.
+  function ownProvenance(s) { return evidence.usual(s) ? null : provenance(s); }
 
   // One story's outlets by side, in words: "Left 1, center 3, right 3".
   function sideWords(item) {
@@ -458,37 +429,29 @@
       return el("li", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }), el("span", { text: sideWords(x) })]);
     }));
   }
-  // A subject's branches: one closed row each, with its top story and who covered it.
+  // A subject's branches: one closed row each, with its top story. Opened, each story says who covered it.
   // How stories were sorted decides a gap here, so it's said of the group, never of a side.
   function branchList(branches) {
     return el("div", { className: "branches" }, branches.map(function (b) {
       var gap = gapOf(b.whole), empty = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
-      var note = plural(b.items.length, "story", "stories") +
-        (empty.length ? ". No " + listWords(empty).replace(" and ", " or ") + " outlet we read is in this group." : "");
       return el("details", { className: "more-on branch" }, [
-        el("summary", {}, [
-          el("span", { className: "branch-text" }, [el("span", { className: "branch-name", text: b.name }),
-            el("span", { className: "branch-top", text: b.items[0].story.headline }), el("span", { className: "branch-note", text: note })]),
-          el("span", { className: "coverage" }, [scale(b.whole, sideWords(b.whole)), scaleCounts(b.whole)])]),
+        el("summary", {}, [el("span", { className: "branch-text" }, [
+          el("span", { className: "branch-line" }, [el("span", { className: "branch-name", text: b.name }), " ",
+            el("span", { className: "branch-count", text: plural(b.items.length, "story", "stories") })]),
+          el("span", { className: "branch-top", text: b.items[0].story.headline }),
+          empty.length ? el("span", { className: "branch-note", text: "No " + listWords(empty).replace(" and ", " or ") + " outlet we read is in this group." }) : null])]),
         storyLinks(b.items)
       ]);
     }));
   }
   // The whole subject, in place of the story that scored highest: its own headline and
-  // summary, everyone who covered any of it, then its branches.
+  // summary, and everyone who covered any of it. Its branches are added by the page.
   function subjectNode(place, hl, lead) {
-    var o = place.overview, text = lead ? el("div") : el("div", { className: "row-text" });
-    var node = el("article", { className: "story subject" + (lead ? "" : " row-story") }, [text]);
-    text.appendChild(el(lead ? "h2" : "h3", { className: "headline", text: o.headline }));
-    var under = text.appendChild(el("div"));
-    if (!hl) {
-      if (!lead) node.insertBefore(symbol(place.item.story.topic), text);
-      under.appendChild(subjectCoverage(place));
-      under.appendChild(provenance({ written_by: o.written_by }));
-      under.appendChild(summary(o));
-    }
-    under.appendChild(moreOn(place));
-    return node;
+    var o = place.overview, under = el("div"), wrote = { written_by: o.written_by };
+    var from = lead ? provenance(wrote) : ownProvenance(wrote);
+    if (!hl) [subjectCoverage(place), from, summary(o)].forEach(function (part) { if (part) under.appendChild(part); });
+    return el("article", { className: "story subject" + (lead ? "" : " row-story") },
+      [!hl && !lead ? symbol(place.item.story.topic) : null, el(lead ? "h2" : "h3", { className: "headline", text: o.headline }), under]);
   }
 
   function sheet(title, note, items, hl, id) {
@@ -592,22 +555,23 @@
     box.innerHTML = "";
     box.className = hl ? "headlines-only" : "";
     if (top.length) {
-      var lead = top[0].overview ? subjectNode(top[0], hl, true) : storyNode(top[0].item, hl, false, true, top[0]);
-      var leadMore = top[0].overview ? null : moreOn(top[0]);
-      if (leadMore) lead.appendChild(leadMore);
-      box.appendChild(el("div", { className: "lead" }, [!hl && top[0].item.score.outlets ? symbol(top[0].item.story.topic) : null, lead]));
+      var first = top[0], lead = first.overview ? subjectNode(first, hl, true) : leadNode(first, hl), leadMore = moreOn(first);
+      // A subject's branches get a column of their own beside the summary. A plain list stays under its story.
+      if (leadMore && !first.overview) lead.appendChild(leadMore);
+      box.appendChild(el("div", { className: "lead" }, [!hl && first.item.score.outlets ? symbol(first.item.story.topic) : null, lead,
+        first.overview ? leadMore : null]));
     }
     var restBox = $("spot-rest");
     restBox.innerHTML = "";
     restBox.className = hl ? "headlines-only" : "";
     if (top.length > 1) {
+      var usual = top.slice(1).some(function (p) { return evidence.usual(p.overview || p.item.story); });
       restBox.appendChild(el("section", { className: "sheet", "aria-label": "Also today" }, [
-        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: KEY_WORDS })]),
+        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: KEY_SHORT + (usual ? " Summaries are AI-generated." : "") })]),
         el("div", { className: "also-grid" }, top.slice(1).map(function (p) {
-          if (p.overview) return subjectNode(p, hl, false);
-          var row = storyRow(p, hl), more = moreOn(p);
+          var row = p.overview ? subjectNode(p, hl, false) : storyRow(p, hl), more = moreOn(p);
           // Inside the row's last block, so rows side by side still line up.
-          if (more) (hl ? row.querySelector(".row-text") : row.querySelector(".row-text").lastChild).appendChild(more);
+          if (more) row.lastChild.appendChild(more);
           return row;
         }))
       ]));
@@ -648,8 +612,8 @@
       el("div", { className: "sheet-head" }, [el("h2", { text: "Only one side covered" }),
         el("p", { text: "A gap isn't proof of anything. It's worth a second look." })]),
       el("ul", { className: "quick" }, rows.map(function (x) {
-        return el("li", {}, [symbol(x.story.topic), el("div", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
-          coverage(x), el("span", { text: C.blindspotWords(x, prefs) })])]);
+        return el("li", {}, [symbol(x.story.topic), el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
+          coverage(x), el("span", { text: C.blindspotWords(x, prefs) })]);
       })),
       folded.length ? el("p", { className: "row-note" }, [plural(folded.length, "more one-sided story is", "more one-sided stories are") +
         " about " + listWords(about) + ", which already " + (about.length === 1 ? "has its" : "have their") + " place on this page. ",
@@ -672,6 +636,7 @@
       ? plural(res.shown.length, "story", "stories") + " in " + plural(order.length, "category", "categories") +
         ", highest score first in each. " + plural(official, "is", "are") + " backed by a government record."
       : D.stories.length ? "Nothing matches your settings." : "No stories in this edition.";
+    $("all-key").textContent = KEY_SHORT;
     $("all-key").hidden = hl || !res.shown.length;
 
     var jump = $("topic-jump");
@@ -703,6 +668,9 @@
         name: e.subject ? "News on " + e.subject + " (" + plural(e.stories.length, "story", "stories") + ")" : storiesOf(e)[0].story.headline };
     });
     var measured = wide.some(function (e) { return e.subject; }) ? "stories and big subjects" : "stories";
+    $("outlets-key").textContent = wide.length
+      ? "Every side covered " + wide.length + " " + (wide.length === 1 ? "story" : measured) + " today. Each bar shows how much of that the outlet covered."
+      : "No story today was covered by every side, so there's nothing to compare.";
     var box = $("outlet-list");
     box.innerHTML = "";
     var groups = [["Left", "left"], ["Center", "center"], ["Right", "right"], ["Unrated", "unrated"]];
@@ -733,47 +701,47 @@
         var total = everyone.filter(has).length;
         var covered = inside.length + apart.length;
         var pct = wide.length ? Math.round(100 * covered / wide.length) : 0;
-        var row = el("div", { className: "outlet" }, [
-          el("div", { className: "outlet-head" }, [el("h3", { text: D.sources[id].name }),
-            el("span", { text: plural(total, "story", "stories") + " in today's edition" })]),
-          ownerLine(D.sources[id], true),
-          unread ? el("p", { className: "label", text: unread }) : wide.length ? el("div", { className: "ratio" }, [
-            el("span", { className: "track lean-" + g[1], role: "img", "aria-label": pct + " percent" }, [el("i", { style: "width:" + pct + "%" })]),
-            el("span", { text: (checked ? "Covered " : "Covered at least ") + covered + " of " + wide.length + " " + measured + " that every side covered" +
-              (unclear.length ? ", and " + unclear.length + " unclear" : "") })
-          ]) : el("p", { className: "label", text: "No story today was covered by every side." })
-        ]);
+        var count = (checked ? "" : "at least ") + covered + " of " + wide.length, counted = !unread && wide.length;
+        var more = el("div");
+        var sums = [];  // what the closed list holds, in a few words
+        function part(n, words, title, items) {
+          if (!n) return;
+          sums.push(n + " " + words);
+          more.appendChild(el("p", { className: "label", text: title }));
+          more.appendChild(el("ul", {}, items));
+        }
         function linked(e, sure) {
           return el("li", {}, [e.name + ": "].concat(near(e, sure).slice(0, 1).map(function (a) {
             return el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title });
           })));
         }
         inside.filter(function (e) { return e.subject; }).forEach(function (e) {
-          row.appendChild(el("p", { className: "label", text: plural(e.ran[id], "report", "reports") + " on " + e.subject }));
+          more.appendChild(el("p", { className: "label", text: plural(e.ran[id], "report", "reports") + " on " + e.subject }));
         });
-        if (apart.length) {
-          row.appendChild(el("p", { className: "label", text: "Covered in a separate report:" }));
-          row.appendChild(el("ul", {}, apart.map(function (e) { return linked(e, true); })));
-        }
-        if (unclear.length) {
-          row.appendChild(el("p", { className: "label", text: "Unclear, because a similar report may be about it:" }));
-          row.appendChild(el("ul", {}, unclear.map(function (e) { return linked(e, false); })));
-        }
-        if (missed.length && !unread) {
-          row.appendChild(el("p", { className: "label", text: checked ? "Not found in its feed:" : "Not checked yet for other reports:" }));
-          row.appendChild(el("ul", {}, missed.map(function (e) { return el("li", { text: e.name }); })));
-        }
-        if (oneSided.length) {
-          row.appendChild(el("p", { className: "label", text: "Ran, but only its side covered:" }));
-          row.appendChild(el("ul", {}, oneSided.map(function (x) { return el("li", { text: x.story.headline }); })));
-        }
-        sh.appendChild(row);
+        part(apart.length, "in a separate report", "Covered in a separate report:", apart.map(function (e) { return linked(e, true); }));
+        part(unclear.length, "unclear", "Unclear, because a similar report may be about it:", unclear.map(function (e) { return linked(e, false); }));
+        if (!unread) part(missed.length, checked ? "not found" : "not checked yet", checked ? "Not found in its feed:" : "Not checked yet for other reports:",
+          missed.map(function (e) { return el("li", { text: e.name }); }));
+        part(oneSided.length, "only its side covered", "Ran, but only its side covered:", oneSided.map(function (x) { return el("li", { text: x.story.headline }); }));
+        var owner = D.sources[id].owner;
+        if (owner) more.appendChild(el("p", { className: "label owner-checked", text: "Owner checked " + shortDate(owner.checked) }));
+        sh.appendChild(el("div", { className: "outlet" }, [
+          el("div", { className: "outlet-head" }, [el("h3", { text: D.sources[id].name }),
+            counted ? el("span", { "aria-hidden": "true", text: cap(count) }) : unread ? el("span", { text: "No count" }) : null]),
+          // The count is short on the page and whole in the bar's label, like the coverage scale's.
+          counted ? el("span", { className: "track lean-" + g[1], role: "img", "aria-label": "Covered " + count + " " + measured + " that every side covered" +
+              (unclear.length ? ", and " + unclear.length + " unclear" : "") }, [el("i", { style: "width:" + pct + "%" })])
+            : unread ? el("p", { className: "label", text: unread }) : null,
+          el("p", { className: "outlet-note" }, [el("span", { text: "In " + total + " of our stories" }), " ", ownerLine(D.sources[id])]),
+          more.firstChild ? el("details", {}, [el("summary", { text: cap(sums.join(", ")) || "Details" }), more]) : null
+        ]));
       });
       box.appendChild(sh);
     });
     $("owner-note").hidden = !Object.keys(D.sources).some(function (id) { return D.sources[id].owner; });
   }
 
+  var SCORES_SHOWN = 10;
   function renderHow() {
     var w = $("weights");
     w.innerHTML = "";
@@ -810,9 +778,9 @@
     topicOrder().forEach(function (t) {
       symbolKey.appendChild(el("div", {}, [el("dt", {}, [symbol(t)]), el("dd", { text: (D.topic_descriptions || {})[t] || "" })]));
     });
-    var chart = $("score-chart");
+    var chart = $("score-chart"), others = el("div", { className: "chart" });
     chart.innerHTML = "";
-    rows.forEach(function (x) {
+    rows.forEach(function (x, at) {
       var inEdition = !!lane(x.score, prefs);
       var stack = el("div", { className: "stack", role: "img",
         "aria-label": scoreWords(x.score) + ": " + PARTS.map(function (p) {
@@ -822,12 +790,15 @@
         if (v > 0) stack.appendChild(el("i", { className: "part-" + p[0], style: "width:" + (v * 100) + "%;background:var(--c-" + p[0] + ")" }));
       });
       stack.appendChild(el("span", { className: "cut", style: "left:calc(" + (thr * 100) + "% - 1px)" }));
-      chart.appendChild(el("div", { className: "row" + (inEdition ? "" : " out") }, [
+      (at < SCORES_SHOWN ? chart : others).appendChild(el("div", { className: "row" + (inEdition ? "" : " out") }, [
         el("div", { className: "row-head" }, [el("span", { text: x.story.headline }),
           el("span", { text: x.score.total.toFixed(2) + (inEdition ? "" : ", left out") })]),
         stack
       ]));
     });
+
+    if (others.firstChild) chart.appendChild(el("details", {}, [
+      el("summary", { text: "See " + plural(others.childNodes.length, "more score", "more scores") }), others]));
 
     var tb = $("source-table");
     tb.innerHTML = "";
@@ -962,11 +933,15 @@
     group("Unrated outlets", st.articles.filter(function (a) { var s = historicalSources[a.source_id]; return s && s.type !== "primary" && s.lean === "unrated"; }));
     group("Government", st.articles.filter(function (a) { var s = historicalSources[a.source_id]; return s && s.type === "primary"; }),
       function (s) { return s && s.role === "record" ? ", record" : ", statement"; });
+    function names(ids, sourceMap) { return ids.map(function (id) { return sourceMap[id].name; }).sort().join(", "); }
     function statusGroup(title, ids, sourceMap) {
       if (ids.length) groups.appendChild(el("div", {}, [el("h4", { text: title }),
-        el("p", { className: "empty-note", text: ids.map(function (id) { return sourceMap[id].name; }).sort().join(", ") })]));
+        el("p", { className: "empty-note", text: names(ids, sourceMap) })]));
     }
-    statusGroup("Not observed in the feeds read that day", context.not_observed, historicalSources);
+    // Usually most of the list, so it's closed. The two below it are short, and limit what the first one means.
+    if (context.not_observed.length) groups.appendChild(el("details", {}, [
+      el("summary", { text: plural(context.not_observed.length, "outlet", "outlets") + " not observed in the feeds read that day" }),
+      el("p", { className: "empty-note", text: names(context.not_observed, historicalSources) })]));
     statusGroup("Could not read that day", context.unavailable, historicalSources);
     statusGroup("Not monitored that day", context.not_monitored, D.sources);
     if (!context.known) groups.appendChild(el("p", { className: "hint", text: "Historical collection health is unavailable; absence of coverage cannot be established." }));
@@ -1199,41 +1174,6 @@
       })));
       say(old.headline);
     }, missing);
-  }
-
-  // ---------- the ledger
-  var USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-  function dollars(n) { return USD.format(n); }
-  function ledgerTable(rows, columns, label) {
-    return el("div", { className: "table-wrap", tabindex: "0", role: "region", "aria-label": label }, [el("table", {}, [
-      el("thead", {}, [el("tr", {}, columns.map(function (c) { return el("th", { text: c }); }))]),
-      el("tbody", {}, rows.map(function (r) {
-        return el("tr", {}, columns.map(function (c) {
-          var when = c === "Date" && /^\d{4}-\d{2}-\d{2}$/.test(r[c] || "");
-          return el("td", { className: when ? "date" : null, text: when ? shortDate(r[c]) : r[c] || "" });
-        }));
-      }))
-    ])]);
-  }
-  function renderLedger() {
-    var L = D.ledger;
-    $("ledger-lede").textContent = dollars(L.spent) + " spent so far, and " + dollars(L.received) + " received.";
-    $("ledger-gap").textContent = L.spent > L.received ? "The person running the project pays the difference personally." : "";
-    var out = $("ledger-out"), into = $("ledger-in");
-    out.innerHTML = "";
-    into.innerHTML = "";
-    if (L.money_out.length) out.appendChild(ledgerTable(L.money_out, ["Date", "What", "Amount", "Recurring", "Receipt or note"], "Money out"));
-    else out.appendChild(el("p", { text: "Nothing has been spent yet." }));
-    if (L.money_in.length) into.appendChild(ledgerTable(L.money_in, ["Date", "From", "Amount", "Note"], "Money in"));
-    else into.appendChild(el("p", { text: "No donations are accepted yet, so nothing has come in." }));
-    var costs = $("ledger-costs");
-    costs.innerHTML = "";
-    if (L.running_costs.length) costs.appendChild(ledgerTable(L.running_costs, ["Service", "What it's for", "Cost"], "Running costs"));
-    else costs.appendChild(el("p", { text: "No running costs are listed yet." }));
-    var rules = $("ledger-rules");
-    rules.innerHTML = "";
-    rules.parentNode.hidden = !L.rules.length;
-    L.rules.forEach(function (r) { rules.appendChild(el("li", { text: r })); });
   }
 
   // ---------- market closes (FRED's latest values)
@@ -1503,7 +1443,6 @@
   renderSavedNote();
   renderNotices();
   renderHealth();
-  renderLedger();
   renderCloses();
   renderControls();
   renderDocs();

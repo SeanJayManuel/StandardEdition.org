@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from standardedition import config, ledger
+from standardedition import config
 from standardedition.export_static import main as export_main
 from standardedition.pipeline import main as pipeline_main
 from standardedition.topics import TOPICS
@@ -287,20 +287,24 @@ def test_custom_weights_change_what_the_page_says(site):
     seen = open_page(site, f"{BASE}/?weights=0,0,0,100")["loaded"]
     assert seen["sublede"].startswith("Ranked by your own weights: ") and "record 100%" in seen["sublede"]
     assert "your own weights" in seen["showing"]
-    assert seen["scoreLine"].startswith("Score 1.00 with your weights: ")
-    assert "government record 1.00" in seen["scoreLine"] and seen["scoreLine"].endswith("Your setting needs 0.40.")
     assert seen["chartLabel"].startswith("Score 1.00 with your weights: ") and seen["chartWidths"] == [100]
     assert "your own weights" in seen["chartNote"] and "published rule" in seen["weightsYours"]
     assert "published weights" in seen["thresholdHint"]
     assert seen["sliders"] == [0, 0, 0, 100] and seen["shares"] == ["0%", "0%", "0%", "100%"]
     assert seen["feedUrl"] == f"{BASE}/feed.xml?weights=0,0,0,100"
+    data = edition(site)
+    top = next(s for s in data["stories"] if any(data["sources"][a["source_id"]]["role"] == "record" for a in s["articles"]))
+    score = open_page(site, f"{BASE}/?weights=0,0,0,100#story-{top['id']}")["storyScore"]
+    assert score.startswith("Score 1.00 with your weights: ")
+    assert "government record 1.00" in score and score.endswith("Your setting needs 0.40.")
 
 
 @jsdom
 def test_default_weights_say_nothing_new(site):
-    seen = open_page(site, f"{BASE}/")["loaded"]
+    page = open_page(site, f"{BASE}/#story-{edition(site)['stories'][0]['id']}")
+    seen = page["loaded"]
     assert seen["sublede"] == "" and "weights" not in seen["showing"]
-    assert seen["scoreLine"].startswith("Score ") and "with your weights" not in seen["scoreLine"]
+    assert page["storyScore"].startswith("Score ") and "with your weights" not in page["storyScore"]
     assert "weights" not in seen["chartLabel"] and seen["chartNote"] == "" and seen["weightsYours"] is None
     assert "weights" not in seen["thresholdHint"] and seen["sliders"] == [40, 25, 10, 25]
     assert seen["feedUrl"] == f"{BASE}/feed.xml" and seen["recipeLink"] == f"{BASE}/" and seen["recipeNote"] is None
@@ -357,11 +361,15 @@ def test_built_in_recipes_are_listed_and_open(site):
     assert page["errors"] == [] and page["loaded"]["recipeNote"]
 
 
+def continuing(site) -> int:
+    return next(s["id"] for s in edition(site)["stories"] if s["day"] > 1)
+
+
 @jsdom
 def test_a_developing_story_opens_its_earlier_days(two_days):
-    page = open_page(two_days, f"{BASE}/?threshold=broad")
+    page = open_page(two_days, f"{BASE}/#story-{continuing(two_days)}")
     assert page["errors"] == []
-    assert page["earlierButtons"] and page["fetchedOnLoad"] == 0 and page["earlier"]["fetched"] == 1
+    assert page["earlierButtons"] == 1 and page["fetchedOnLoad"] == 0 and page["earlier"]["fetched"] == 1
     days = page["earlier"]["days"]
     assert len(days) == 1 and days[0]["when"] == "Nov 3, 2026, day 1"
     assert days[0]["headline"] and days[0]["bullets"] and days[0]["sources"]
@@ -370,19 +378,20 @@ def test_a_developing_story_opens_its_earlier_days(two_days):
 
 @jsdom
 def test_a_first_day_story_has_no_earlier_days(site):
-    assert open_page(site, f"{BASE}/?threshold=broad")["earlierButtons"] == 0
+    page = open_page(site, f"{BASE}/#story-{edition(site)['stories'][0]['id']}")
+    assert page["storyTitle"] and page["earlierButtons"] == 0
 
 
 @jsdom
 def test_headlines_only_keeps_the_earlier_days_link(two_days):
-    page = open_page(two_days, f"{BASE}/?length=headlines&threshold=broad")
+    page = open_page(two_days, f"{BASE}/?length=headlines#story-{continuing(two_days)}")
     assert page["earlierButtons"] and len(page["earlier"]["days"]) == 1
 
 
 @jsdom
 @pytest.mark.parametrize("research", ["missing", "down"])
 def test_earlier_days_say_so_when_the_index_is_unavailable(two_days, research):
-    page = open_page(two_days, f"{BASE}/?threshold=broad", research)
+    page = open_page(two_days, f"{BASE}/#story-{continuing(two_days)}", research)
     assert page["errors"] == []
     assert page["earlier"]["days"] == [] and "aren't available" in page["earlier"]["message"]
 
@@ -405,7 +414,7 @@ def test_a_link_to_a_story_we_no_longer_have(site):
 @jsdom
 def test_every_page_has_a_footer_and_a_link_preview(site):
     page = open_page(site, f"{BASE}/")
-    assert page["footLinks"] == 7 and page["socialImage"] == f"{BASE}/brand/social.png"
+    assert page["footLinks"] == 6 and page["socialImage"] == f"{BASE}/brand/social.png"
     assert (site / "brand" / "social.png").exists() and (site / "brand" / "favicon.png").exists()
     for path in ("index.html", "editions/index.html", "offline/index.html"):
         html = (site / path).read_text()
@@ -505,23 +514,6 @@ def test_a_side_alone_is_not_summarized(tmp_path, site):
 
 
 @jsdom
-def test_ledger_is_on_the_site_and_adds_up_from_its_rows(site):
-    page = open_page(site, f"{BASE}/#ledger")
-    book = ledger.load()
-    assert page["errors"] == [] and page["ledgerLede"].endswith(" received.")
-    assert f"${book['spent']:.2f} spent so far" in page["ledgerLede"]
-    assert page["ledgerRows"] == len(book["money_out"]) and page["ledgerRules"] == len(book["rules"])
-    assert "No donations are accepted yet" in page["ledgerIn"]
-    assert page["title"] == "Public ledger | The Standard Edition" and page["tabCount"] == 8
-
-
-def test_ledger_file_totals_match_its_rows():
-    text = config.LEDGER_PATH.read_text()
-    book = ledger.load()
-    assert f"| Total spent | ${book['spent']:.2f} |" in text and f"| Total received | ${book['received']:.2f} |" in text
-
-
-@jsdom
 def test_a_market_value_that_lags_shows_its_own_date(tmp_path, site):
     markets = json.loads((site / "edition.json").read_text())["markets"]
     markets[-1]["date"] = "2026-10-30"
@@ -615,3 +607,73 @@ def test_only_hand_set_labels_are_called_starting_assumptions(tmp_path, site):
     rated[outlets[0]] = sources[outlets[0]]
     page = open_page(with_data(site, tmp_path / "one", sources=rated), f"{BASE}/")
     assert "1 outlet label is a provisional starting assumption." in page["healthText"]
+
+
+# ---- What each page shows first, and what it keeps closed ----
+
+@jsdom
+def test_today_ends_its_stories_before_the_small_print(site):
+    order = open_page(site, f"{BASE}/")["todayOrder"]
+    assert order[-4:] == ["front", "below", "see-all", "colophon"]
+
+
+@jsdom
+def test_also_today_says_once_that_summaries_are_generated(tmp_path, site):
+    stories = edition(site)["stories"]
+    for s in stories:
+        s["written_by"] = "a-model"
+    page = open_page(with_data(site, tmp_path, stories=stories), f"{BASE}/")
+    assert page["errors"] == [] and page["alsoNote"].endswith(" Summaries are AI-generated.") and page["rowProvenance"] == []
+    # Where a row's words came another way, the row still says so.
+    page = open_page(site, f"{BASE}/")
+    assert "AI-generated" not in page["alsoNote"]
+    assert page["rowProvenance"] == ["Sample summary. Invented demonstration data."] * 4
+
+
+@jsdom
+def test_all_stories_is_an_index(site):
+    page = open_page(site, f"{BASE}/?threshold=broad#all-stories")
+    stories = {s["headline"]: s for s in edition(site)["stories"]}
+    assert page["errors"] == [] and {row["headline"] for row in page["index"]} == set(stories)
+    for row in page["index"]:
+        assert row["first"] == stories[row["headline"]]["bullets"][0] and row["more"] == 0
+        assert row["scale"] or row["note"]
+    only_headlines = open_page(site, f"{BASE}/?threshold=broad&length=headlines#all-stories")["index"]
+    assert len(only_headlines) == len(stories) and not any(row["first"] for row in only_headlines)
+
+
+@jsdom
+def test_outlets_keeps_its_lists_closed_and_counts_them(site):
+    page = open_page(site, f"{BASE}/#outlets")
+    assert page["errors"] == [] and not any(row["open"] for row in page["outlets"])
+    counted = [row for row in page["outlets"] if row["ratio"]]
+    assert counted
+    for row in counted:
+        # The short count on the page is whole in the bar's own label.
+        assert row["ratio"].lower().startswith(f"covered {row['count'].lower()} ") and "that every side covered" in row["ratio"]
+        assert row["closed"] if row["items"] else True
+
+
+@jsdom
+def test_how_it_works_shows_ten_scores_and_keeps_the_rest(site):
+    scores = open_page(site, f"{BASE}/#how-it-works")["scores"]
+    total = len(edition(site)["stories"])
+    assert scores == {"shown": 10, "closed": total - 10, "label": f"See {total - 10} more scores"}
+
+
+@jsdom
+def test_an_old_link_to_a_page_that_is_gone_opens_today(site):
+    page = open_page(site, f"{BASE}/#ledger")
+    assert page["errors"] == [] and page["title"] == open_page(site, f"{BASE}/")["title"] and page["tabCount"] == 8
+
+
+def test_permanent_pages_carry_the_same_menu(site):
+    def menu(path):
+        nav = re.search(r'<nav class="tabs"[^>]*>(.*?)</nav>', (site / path).read_text(), re.S).group(1)
+        return [(href.lstrip("/") or "#today", name) for href, name in re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', nav)]
+    story = next((site / "editions" / DATE / "stories").glob("*/index.html")).relative_to(site)
+    for path in ("editions/index.html", f"editions/{DATE}/index.html", story, "offline/index.html"):
+        assert menu(path) == menu("index.html"), path
+    current = [re.findall(r'aria-current="(\w+)">([^<]+)<', (site / path).read_text().split("</nav>")[0])
+               for path in ("editions/index.html", f"editions/{DATE}/index.html", "offline/index.html")]
+    assert current == [[("page", "Past editions")], [("true", "Past editions")], []]

@@ -95,6 +95,9 @@
       <div id="one-side"></div>
       <div id="uncovered"></div>
     </aside>
+    <div class="closing" id="see-all"></div>
+    <!-- The day's small print, together after the stories end. -->
+    <div class="colophon">
     <section class="closes" id="closes" aria-labelledby="closes-title" hidden>
       <h2 id="closes-title">Market closes</h2>
       <ul id="closes-list" role="list"></ul>
@@ -106,7 +109,7 @@
     <p class="showing" id="showing"></p>
     <div id="left-out"></div>
     <details class="coverage-health"><summary>Coverage health and limits</summary><div id="coverage-health"></div></details>
-    <div class="closing" id="see-all"></div>
+    </div>
   </section>
 
   <!-- All stories, grouped by topic -->
@@ -114,7 +117,7 @@
     <div class="intro">
       <h1 class="title">All stories</h1>
       <p class="sublede" id="all-summary"></p>
-      <p class="hint" id="all-key">Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window.</p>
+      <p class="hint" id="all-key"></p>
       <nav class="jump" id="topic-jump" aria-label="Topics"></nav>
     </div>
     <div id="all"></div>
@@ -127,12 +130,13 @@
     <div class="intro">
       <h1 class="title">What each outlet covered</h1>
       <p class="sublede">Bias often shows up in what an outlet chooses to cover, not only in how it writes. This compares each outlet's feed today with the stories that left, center and right all covered.</p>
+      <p class="hint" id="outlets-key"></p>
     </div>
     <div id="outlet-list"></div>
     <div class="sheet prose" id="owner-note" hidden>
       <h2>Who owns each outlet</h2>
       <p>The owner is the highest company or organization that the outlet or its parent names on its own pages. We stop there, so a company's large shareholders aren't listed, and neither is a government that funds an outlet or owns its parent, unless those pages name it as the owner. If an outlet names a person as its owner, we list that person. If an outlet has no parent, we list the organization that runs it.</p>
-      <p>Each owner links to the page we read and shows the day we checked it. Owners change, and an outlet we couldn't confirm shows none. Ownership never changes an outlet's lean label, its weight or a story's score. The full rule is in <a href="__REPO_URL__/blob/main/docs/labeling.md#who-owns-each-outlet">how outlets are labeled</a>.</p>
+      <p>Each owner links to the page we read, and the list under each outlet gives the day we checked it. Owners change, and an outlet we couldn't confirm shows none. Ownership never changes an outlet's lean label, its weight or a story's score. The full rule is in <a href="__REPO_URL__/blob/main/docs/labeling.md#who-owns-each-outlet">how outlets are labeled</a>.</p>
     </div>
     <div class="sheet prose">
       <h2>How this is measured</h2>
@@ -218,6 +222,12 @@
     </div>
 
     <div class="sheet prose">
+      <h2>Checking the summaries</h2>
+      <p>Every summary is checked against its sources before it's published. Any number in the headline or the text has to appear in the sources, and when a model writes the summary, a second pass by the same model checks that the sources support the headline and each statement. Statements that fail are removed. A headline that fails is written again once and checked again, and if that fails too, we use one outlet's own headline. Everything rejected is listed on the story's own page, so you can see what was cut and why. The second pass can still miss a mistake.</p>
+      <p id="data-line"></p>
+    </div>
+
+    <div class="sheet prose">
       <h2>The score</h2>
       <div class="weights" id="weights"></div>
       <p class="hint" id="weights-yours" hidden></p>
@@ -238,17 +248,11 @@
     </div>
 
     <div class="sheet prose">
-      <h2>Checking the summaries</h2>
-      <p>Every summary is checked against its sources before it's published. Any number in the headline or the text has to appear in the sources, and when a model writes the summary, a second pass by the same model checks that the sources support the headline and each statement. Statements that fail are removed. A headline that fails is written again once and checked again, and if that fails too, we use one outlet's own headline. Everything rejected is listed under the story's sources, so you can see what was cut and why. The second pass can still miss a mistake.</p>
-      <p id="data-line"></p>
-    </div>
-
-    <div class="sheet prose">
       <h2>Corrections</h2>
       <div id="corrections"></div>
     </div>
 
-    <div class="sheet prose">
+    <div class="sheet prose wide-table">
       <h2>Sources and their lean</h2>
       <p>A source without published ratings has a lean label we set, or is unrated. When ratings from published media-bias services are added for a source, its label becomes their average, and the raters are listed under “Rated by.” If the list has more outlets on one side than another, outlets are weighted so each side counts equally toward coverage; “Counts as” shows each outlet's weight. You can turn any source off in Your feed.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Sources and their lean">
@@ -280,7 +284,7 @@
         <fieldset>
           <legend>Categories</legend>
           <p class="hint">Choose all categories or select at least one.</p>
-          <label><input type="checkbox" id="all-topics"> All categories</label>
+          <div class="options all-topics"><label><input type="checkbox" id="all-topics"> All categories</label></div>
           <div class="options cats" id="topics"></div>
         </fieldset>
         <fieldset>
@@ -365,31 +369,6 @@
       <p>Think we got something wrong? <a href="__REPO_URL__/issues/new/choose">Challenge a label, report a wrong story, or propose a source or rubric change.</a></p>
     </div>
   </section>
-  <!-- The ledger, read from LEDGER.md -->
-  <section class="view" id="view-ledger" data-view="ledger" hidden>
-    <div class="intro">
-      <h1 class="lede" id="ledger-lede"></h1>
-      <p class="sublede"><span id="ledger-gap"></span> Every dollar in and out is listed here, and every change is <a href="__REPO_URL__/commits/main/LEDGER.md">a public commit</a>, so you can see when any line changed.</p>
-    </div>
-    <div class="sheet prose">
-      <h2>Money out</h2>
-      <div id="ledger-out"></div>
-    </div>
-    <div class="sheet prose">
-      <h2>Money in</h2>
-      <div id="ledger-in"></div>
-    </div>
-    <div class="sheet prose">
-      <h2>The rules</h2>
-      <ol class="steps" id="ledger-rules"></ol>
-    </div>
-    <div class="sheet prose">
-      <h2>Running costs</h2>
-      <p>What the project depends on, and what it costs. Anything the maintainer pays personally is still listed, so the true cost is visible.</p>
-      <div id="ledger-costs"></div>
-    </div>
-  </section>
-
   <!-- About us -->
   <section class="view" id="view-about" data-view="about" hidden>
     <div class="intro about-open">
@@ -418,7 +397,6 @@
         <li><b>You own the algorithm.</b> Our rules are a starting point, and you can change them.</li>
         <li><b>Local news matters.</b> State and city coverage is on the way.</li>
         <li><b>Boring on purpose.</b> Twice a day, with no outrage, infinite scroll or engagement metrics.</li>
-        <li><b>Open books.</b> Every dollar in and out is <a href="#ledger">published</a>.</li>
         <li><b>No tracking.</b> No third-party analytics, ad pixels or profiles. Our host, Cloudflare, may set a cookie to block bots.</li>
       </ul>
     </div>
@@ -508,7 +486,6 @@
       <a href="#how-it-works">How it works</a>
       <a href="#your-feed">Your feed</a>
       <a href="#blind-spots" data-view="blind-spots">Blind spots</a>
-      <a href="#ledger" data-view="ledger">Public ledger</a>
       <a href="__REPO_URL__">Source code</a>
       <a href="#contact">Contact us</a>
     </nav>

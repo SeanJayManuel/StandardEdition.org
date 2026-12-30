@@ -101,8 +101,16 @@ def test_the_page_leads_with_the_whole_subject_and_its_branches(tmp_path, site):
     assert page["errors"] == [] and page["leadHeadline"] == "The whole of it"
     assert page["branches"][0]["name"] == "What happened" and not any(b["open"] for b in page["branches"])
     assert page["subjectCoverage"] == [f"Coverage of all {sum(b['links'] for b in page['branches'])} stories on Kessland"]
-    for b in page["branches"]:
-        assert b["spoken"].startswith("Left ") and ("in this group" in b["note"]) == (" 0" in b["spoken"])
+    assert page["branchesBesideLead"]
+    lean = {sid: src["lean"] for sid, src in edition(site)["sources"].items()}
+    by_id = {s["id"]: s for s in stories}
+    for b, group in zip(page["branches"], made["branches"], strict=True):
+        shown = [i for i in group["stories"] if i in by_id][:b["links"]]
+        assert b["count"] == f"{b['links']} {'story' if b['links'] == 1 else 'stories'}"
+        # A group says a side is missing, and says nothing when no side is.
+        ran = {lean[a["source_id"]] for i in shown for a in by_id[i]["articles"]}
+        missing = [side for side in ("left", "center", "right") if side not in ran]
+        assert (b["note"] is None) == (not missing) and all(side in b["note"] for side in missing)
 
 
 @jsdom

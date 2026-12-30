@@ -156,12 +156,12 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .tabs { display: flex; gap: 4px 20px; border-bottom: 2px solid var(--ink); overflow-x: auto; scrollbar-width: none; justify-content: space-between; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs a { flex: none; display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-.tabs a[aria-current="page"] { font-weight: 600; }
+.tabs a[aria-current] { font-weight: 600; }
 /* These rows clip, so the focus ring sits inside the link. */
 .tabs a:focus-visible { outline-offset: -2px; }
 
 /* ---------- Market closes: a still row on Today that wraps when it has to */
-.closes { border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
+.closes { font-size: 15px; }
 .closes h2 { font: 600 15px/1.5 var(--font); margin: 0; }
 .closes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 32px; }
 .closes li a { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 6px; min-height: 44px; text-decoration: none; font-variant-numeric: tabular-nums; }
@@ -185,6 +185,7 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .title { font-family: var(--read); font-size: clamp(30px, 3.4vw, 44px); line-height: 1.18; font-weight: 500; letter-spacing: -0.012em; margin: 0; }
 .sublede { font-size: 16px; color: var(--muted); margin: 12px 0 0; max-width: 40em; }
 .sublede:empty { display: none; }
+.sublede + .hint { margin-top: 8px; }
 .showing { font-size: 15px; color: var(--muted); margin: 0; }
 .showing a { color: var(--muted); }
 .jump { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; font-size: 15px; }
@@ -208,8 +209,6 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 
 /* ---------- Stories */
 .story { padding: 16px 0; scroll-margin-top: 16px; }
-#all .topic-name { display: none; }
-#all .badge { margin-left: 0; }
 .story + .story { border-top: 1px solid var(--line); }
 .topic { font-size: 15px; color: var(--muted); margin: 0 0 6px; }
 .badge { font-size: 15px; font-weight: 400; color: var(--muted); }
@@ -218,13 +217,18 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .sources .checks s { color: var(--muted); }
 .quick { list-style: none; margin: 0; padding: 8px 0 12px; display: grid; gap: 10px; }
 .quick li { display: grid; gap: 2px; }
-.quick a { font-family: var(--read); font-size: 20px; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.quick a { font-family: var(--read); font-size: 20px; font-weight: 500; line-height: 1.3; text-decoration: none; text-wrap: balance; }
 .quick a:hover { text-decoration: underline; }
 .quick span { font-size: 15px; color: var(--muted); }
 .corrections { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: 12px !important; }
 .corrections li { display: grid; gap: 2px; }
 .corrections .when { font-size: 14px; color: var(--muted); }
 .headline { font-family: var(--read); font-size: 20px; line-height: 1.3; font-weight: 500; margin: 0; text-wrap: pretty; }
+/* All stories is an index: a headline, one sentence and the scale. */
+#all .story { padding: 14px 0 16px; }
+#all .topic { margin-bottom: 2px; }
+.first { margin: 4px 0 0; color: var(--muted); }
+.story > .coverage { margin-top: 10px; }
 .what, .next { font-family: var(--read); font-size: 17px; line-height: 1.55; max-width: 34em; margin: 10px 0 0; text-wrap: pretty; }
 .next b { font-weight: 500; }
 .headlines-only .story { padding-block: 16px 18px; }
@@ -244,28 +248,31 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 }
 .sources li { display: grid; gap: 1px; }
 .sources .who { font-size: 15px; color: var(--muted); }
-.sources .score { font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.sources .score { font-size: 15px; color: var(--muted); }
 .empty { color: var(--muted); padding: 16px 0; margin: 0; }
 /* Links that stand alone, not inside a sentence, get a full touch target. */
 .meta > a, .closing a, .back { display: inline-flex; align-items: center; min-height: 44px; }
 .recipe-note, .headline, .title, .quick a, .sources a, .side-col a, .source-line a, .who-covered a, .records a.rec-title { overflow-wrap: anywhere; }
 
 /* ---------- Outlets */
-.outlet { padding: 16px 0; }
+.outlet { padding: 12px 0 4px; }
 .outlet + .outlet { border-top: 1px solid var(--line); }
 .outlet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .outlet-head h3 { font-family: var(--read); font-size: 19px; font-weight: 500; margin: 0; }
-.outlet-head span { font-size: 14px; color: var(--muted); }
+.outlet-head span { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
 .owner { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-.owner .when { white-space: nowrap; }
-.outlet .owner { margin-top: 4px; }
+.outlet-note { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .side-col .owner, .sources .owner { padding-block: 4px 10px; }  /* keeps two links from sharing one tap */
-.ratio { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 15px; }
-.track { flex: none; width: 120px; height: 8px; background: var(--line); overflow: hidden; }
+/* Every bar is the same length, so two outlets can be compared at a glance. */
+.track { display: block; margin-top: 6px; height: 8px; background: var(--line); overflow: hidden; }
 .track i { display: block; height: 100%; background: var(--lean, var(--ink)); }
 .outlet ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: var(--muted); }
 .outlet ul li + li { margin-top: 3px; }
 .outlet .label { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+.outlet-head + .label { margin-top: 4px; }
+.outlet summary { color: var(--muted); font-size: 15px; }
+.outlet details > div { padding-bottom: 12px; }
+.outlet details > div > :first-child { margin-top: 0; }
 
 /* ---------- How it works */
 .steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-family: var(--read); font-size: 17px; line-height: 1.6; }
@@ -293,6 +300,9 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .stack { position: relative; display: flex; height: 12px; background: var(--line); }
 .stack i { display: block; height: 100%; }
 .stack .cut { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink); }
+.chart summary + .chart { margin-top: 8px; }
+.wide-table td { padding-block: 7px; }
+.wide-table .table-wrap { margin-bottom: 16px; }
 .row.out .row-head span:first-child { color: var(--muted); }
 
 /* ---------- Settings + feed */
@@ -304,6 +314,7 @@ fieldset > :is(.hint, .options, .weights, .outlets-grid) + :is(.hint, .options, 
 legend { font-size: 16px; font-weight: 600; padding: 0; margin-bottom: 8px; }
 .options { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 16px; }
 .options.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 22px; }
+.all-topics { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .opt { display: grid; gap: 1px; }
 .opt small { font-size: 14px; color: var(--muted); line-height: 1.4; }
 .options.stacked { flex-direction: column; }
@@ -364,7 +375,6 @@ input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
 th, td { text-align: left; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td { font-variant-numeric: tabular-nums; }
-td.date { white-space: nowrap; }
 th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .params td:first-child { white-space: nowrap; }
 #source-table td:not(:first-child) { color: var(--muted); }
@@ -394,7 +404,9 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .records .meta-line { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .records a.rec-title { font-family: var(--read); font-size: 17px; font-weight: 500; text-decoration: none; line-height: 1.35; }
 .records a.rec-title:hover { text-decoration: underline; }
-.records p { margin: 0; font-size: 15px; color: var(--muted); }
+.match .meter { max-width: 534px; }
+/* The start of an agency's own abstract. The title links to the rest. */
+.records p { margin: 0; font: 400 15px/1.5 var(--font); color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .records .status { font-size: 14px; }
 .records .badge { margin-left: 0; }
 .badge.none { color: var(--muted); }
@@ -435,11 +447,17 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .saved-note { color: var(--ink); }
 .saved-note .toggle { min-height: 0; padding-block: 12px; margin-block: -12px; }
 .closing:empty { display: none; }
-.front { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: start; }
-#view-today .front { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+/* The end of the day's stories, so it's a button's size and shape. */
+.closing a { padding: 0 18px; border: 1px solid var(--control); border-radius: 999px; text-decoration: none; }
+.closing a:hover { background: var(--sheet); }
+.colophon { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.colophon .left-out { border-top: 0; color: var(--muted); font-size: 15px; }
+.colophon .left-out-body { color: var(--ink); font-size: 16px; }
+.front { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 #spot-rest:empty { display: none; }
-.lead:has(.symbol) { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 28px; align-items: start; }
+.lead:has(.symbol) { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 28px; align-items: start; }
 .lead .symbol { --symbol: 88px; }
+.lead:has(.symbol) > .branches { grid-column: 2; }
 .lead .story { padding: 0; }
 .lead .story + .story { border: 0; }
 .lead .topic-name { display: none; }
@@ -452,20 +470,14 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .lead .what { margin-top: 18px; }
 .lead .meta { margin-top: 12px; }
 .also-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
-.row-story { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row-story { padding: 20px 0 24px; border-bottom: 1px solid var(--line); }
 .also-grid .story + .story { border-top: 0; }
-.row-story:has(.symbol) { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 28px; align-items: start; }
-.row-story .coverage { margin-top: 12px; }
+.row-story:has(.symbol) { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+.row-story .symbol { grid-row: span 2; }
+.row-story .coverage { margin-top: 10px; }
 /* Rows side by side share a headline row, so their scales line up. */
-@supports (grid-template-rows: subgrid) and selector(:has(a)) {
-  .also-grid .row-story:has(.symbol), .also-grid .row-story:has(.symbol) .row-text { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
-  .also-grid .row-story .symbol { grid-row: span 2; }
-}
-/* Too narrow for the labels beside the symbol: on a phone the scale runs full width below it. */
-@media (max-width: 600px) {
-  .also-grid .row-story:has(.symbol) .row-text { display: contents; }
-  .also-grid .row-story:has(.symbol) .symbol { grid-row: auto; }
-  .also-grid .row-story:has(.symbol) .row-text > div { grid-column: 1 / -1; }
+@supports (grid-template-rows: subgrid) {
+  .also-grid .row-story { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
 }
 .headline a { text-decoration: none; }
 .headline a:hover { text-decoration: underline; }
@@ -481,24 +493,17 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .more-on li span { display: block; font-size: 15px; color: var(--muted); }
 .branches { margin-top: 20px; border-bottom: 1px solid var(--line); }
 .branch { margin: 0; border-top: 1px solid var(--line); }
-.branch summary { display: grid; grid-template-columns: 16px minmax(0, 1fr) 210px; gap: 4px 16px; padding-block: 14px; font-weight: 400; list-style: none; }
+.branch summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 10px; padding-block: 11px; font-weight: 400; list-style: none; }
 .branch summary::-webkit-details-marker { display: none; }
 .branch summary::before { content: "+"; font-weight: 600; }
 .branch[open] summary::before { content: "\2212"; }
 .branch-text { display: grid; gap: 2px; }
+.branch-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .branch-name { font-weight: 600; }
+.branch-count { flex: none; }
 .branch-top { font-family: var(--read); font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
-.branch-note { font-size: 15px; color: var(--muted); }
-.branch summary .coverage { margin-top: 6px; align-content: start; }
-.branch summary .scale { height: 8px; }
-.branch ul { padding-left: 32px; }
-.also-grid .branch summary { grid-template-columns: 16px minmax(0, 1fr); }
-.also-grid .branch summary .coverage { grid-column: 2; }
-@media (max-width: 600px) {
-  .branch summary { grid-template-columns: 16px minmax(0, 1fr); }
-  .branch summary .coverage { grid-column: 2; }
-  .branch ul { padding-left: 16px; }
-}
+.branch-count, .branch-note { font-size: 15px; color: var(--muted); }
+.branch ul { padding-left: 24px; }
 .row-note { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
 .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .side-col { padding: 10px 18px 0 0; min-width: 0; border-top: 3px solid var(--lean); }
@@ -524,13 +529,12 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 :is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 76px minmax(0, 1fr); gap: 12px 16px; }
 :is(.below, .blind-day) .symbol { --symbol: 56px; }
 .quick .symbol-name { font-size: 14px; }
-/* The symbol and headline share a row. The scale runs the card's full width below them, so its labels fit. */
-:is(.below, .blind-day) .quick li > div { display: contents; }
-:is(.below, .blind-day) .quick li > div > span { grid-column: 1 / -1; }
-/* Cards side by side share their rows, so scales line up however long the headlines are. */
+/* The symbol and headline share a row. The scale runs the full width below them, so its labels fit. */
+.quick .coverage, .quick .coverage ~ span { grid-column: 1 / -1; }
+/* Stories side by side share their rows, so scales line up however long the headlines are. */
 @supports (grid-template-rows: subgrid) and selector(:has(a)) {
   :is(.below, .blind-day) .quick li { grid-row: span 2; grid-template-rows: subgrid; }
-  :is(.below, .blind-day) .quick li:has(.symbol) { grid-row: span 3; }
+  #one-side .quick li { grid-row: span 3; }
 }
 
 /* ---------- Blind spots: the date beside what one side ran that day */
@@ -542,7 +546,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .blind-day:first-child { margin-top: 16px; border-top-color: var(--ink); }
 .blind-day h2 { font-family: var(--read); font-size: 21px; font-weight: 500; line-height: 1.3; margin: 0; }
 .blind-day p { color: var(--muted); margin: 4px 0 0; max-width: 44em; }
-.blind-day .quick { padding: 2px 0 0; }
+.blind-day .quick { padding: 2px 0 0; row-gap: 20px; }
+.blind-day .headline { font-size: 19px; }
 .blind-day .quick + p { margin-top: 20px; }
 #blind-days > button { margin-top: 12px; }
 
@@ -562,7 +567,6 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .story-key { margin-top: 10px; }
 .story-side h2 { font-family: var(--read); font-size: 21px; font-weight: 500; line-height: 1.3; margin: 0; }
 .story-side .sources { margin-top: 10px; }
-.story-side .score { border-top: 0; padding-top: 0; }
 .story-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .story-wrong { font-size: 15px; color: var(--muted); margin: 14px 0 0; }
 .side-said { font-family: var(--read); font-size: 17px; line-height: 1.55; margin: 0 0 12px; }
@@ -601,25 +605,34 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   #all { column-count: 2; column-gap: 48px; }
   #all > .sheet { break-inside: avoid; margin-bottom: 32px; }
   #outlet-list { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-  /* Unrated outlets sit under the three sides, side by side across the page. */
-  #outlet-list .unrated { grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 48px; }
-  #outlet-list .unrated .sheet-head { flex: 0 0 100%; }
-  #outlet-list .unrated .outlet { flex: 1 1 320px; border-top: 0; }
+  /* Unrated outlets sit under the three sides, in the same three columns. */
+  #outlet-list .unrated { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+  #outlet-list .unrated .sheet-head { grid-column: 1 / -1; }
+  #outlet-list .unrated .outlet { border-top: 0; }
   /* Columns that fill independently, so a short block never waits for its neighbor. */
-  #view-how-it-works, #view-your-feed, #view-ledger { display: block; column-count: 2; column-gap: 48px; }
-  #view-how-it-works > .intro, #view-your-feed > .intro, #view-ledger > .intro { column-span: all; margin-bottom: 32px; }
-  #view-how-it-works > .sheet, #view-your-feed > .sheet, #view-ledger > .sheet { break-inside: avoid; margin-bottom: 32px; }
+  #view-how-it-works { display: block; column-count: 2; column-gap: 48px; }
+  #view-how-it-works > .intro { margin-bottom: 32px; }
+  #view-how-it-works > :is(.intro, .wide-table) { column-span: all; }
+  #view-how-it-works > .wide-table { margin-top: 24px; }
+  #view-how-it-works > .sheet { break-inside: avoid; margin-bottom: 32px; }
   .prose .records { display: block; column-count: 2; column-gap: 48px; }
   #view-outlets .prose { column-count: 2; column-gap: 48px; }
   #view-outlets .prose h2 { column-span: all; }
   #view-outlets .prose p { break-inside: avoid; }
   .records li { break-inside: avoid; }
+  /* Beside the summary there's room for the branches, so they don't push the next stories down. */
+  .lead:has(.symbol):has(> .branches) { grid-template-columns: 88px minmax(0, 3fr) minmax(0, 2fr); }
+  .lead:has(.symbol) > .branches { grid-column: 3; margin: 0 0 0 20px; }
   .answers { column-count: 2; column-gap: 48px; }
 }
 @media (min-width: 881px) {
   #view-about > .prose:not(.faq) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 48px; }
   #view-about > .prose:not(.faq) > h2 { grid-column: 1; grid-row: 1 / span 8; margin: 0; }
   #view-about > .prose:not(.faq) > :not(h2) { grid-column: 2; }
+  /* Four stories as two pairs, so the last one isn't alone on a row. */
+  .below .quick:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .who-covered { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px; }
+  .who-covered > :is(details, .hint) { grid-column: 1 / -1; }
 }
 @media (max-width: 1080px) {
   .mast-inner > .logo { grid-row: 1; }
@@ -627,7 +640,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 }
 @media (max-width: 880px) {
   :root { --gutter: 16px; }
-  .front, .sides, .story-top, .also-grid, .blind-about, .blind-day { grid-template-columns: minmax(0, 1fr); }
+  .sides, .story-top, .also-grid, .blind-about, .blind-day { grid-template-columns: minmax(0, 1fr); }
   .side-col { padding-right: 0; }
 }
 @media (max-width: 600px) {
@@ -644,13 +657,15 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .key div { grid-template-columns: 1fr; gap: 6px; }
   .foot-links { gap: 0 20px; }
   .bullets, .lead .what, .lead .next { font-size: 17px; line-height: 1.55; }
-  .lead:has(.symbol) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .lead:has(.symbol) { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .lead:has(.symbol) > .branches { grid-column: 1; }
   .lead .symbol { --symbol: 56px; }
-  .row-story .symbol { --symbol: 56px; }
-  .row-story:has(.symbol) { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; }
+  .row-story:has(.symbol) { grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; }
+  .row-story .symbol { --symbol: 56px; grid-row: auto; }
+  /* Too narrow for the labels beside the symbol, so what's under the headline takes the full width. */
+  .row-story .symbol ~ div { grid-column: 1 / -1; }
   .weight { grid-template-columns: 7.5em 1fr 2.6em; gap: 8px; }
   .defs div { grid-template-columns: 1fr; gap: 2px; }
-  .track { width: 80px; }
   .params td:first-child { width: 42%; white-space: normal; overflow-wrap: anywhere; }
 }
 /* Here the buttons take two rows, and the calendar opens below both. */
@@ -669,12 +684,12 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .month a[aria-current] { border-width: 3px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sources:not([hidden]) { animation: open 160ms ease-out; }
+  .earlier:not([hidden]) { animation: open 160ms ease-out; }
   @keyframes open { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 }
 
 /* Reader controls reveal precision only when requested. */
-.advanced-settings, .coverage-health { border-top: 1px solid var(--line); padding-block: 12px; }
+.advanced-settings { border-top: 1px solid var(--line); padding-block: 12px; }
 summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-family: var(--font); }
 .advanced-settings[open] > fieldset { margin-top: 24px; }
 .coverage-health { color: var(--muted); font-size: 15px; }
@@ -682,4 +697,5 @@ summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-family: v
 .provenance { color: var(--muted); font: 400 14px/1.5 var(--font); margin-block: 10px; }
 .claim-evidence { margin-block: 12px; border-top: 1px solid var(--line); }
 .claim-evidence blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid var(--control); }
-#view-your-feed { column-count: 1; max-width: 760px; margin-inline: auto; }
+/* One column of controls, on the same left edge as every other page. */
+#view-your-feed { max-width: 760px; }

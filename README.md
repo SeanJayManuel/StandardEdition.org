@@ -32,9 +32,7 @@ Standard Edition takes the opposite position. A news feed is a set of decisions,
 
 7. **Boring on purpose.** Twice a day, at fixed times. No outrage optimization, no infinite scroll, no engagement metrics deciding what you see. Plain language, clear sourcing, done.
 
-8. **Open books.** Every dollar in and every dollar out is published on the site and in [`LEDGER.md`](LEDGER.md). If donations ever exist, they exist only to keep the servers running, and the ledger shows it.
-
-9. **No tracking.** No third-party analytics, no ad pixels, no profiles. Our host, Cloudflare, may set a cookie to block bots. Your settings live in your browser and your feed address.
+8. **No tracking.** No third-party analytics, no ad pixels, no profiles. Our host, Cloudflare, may set a cookie to block bots. Your settings live in your browser and your feed address.
 
 ## What Standard Edition is not
 
@@ -100,9 +98,8 @@ United States first. International coverage starts only once US coverage is soli
 **Phase 5: Open data**
 - [x] Public API, MCP server and data downloads for journalists and researchers
 
-**Phase 6: Open books**
-- [x] Public ledger from day one
-- [ ] Donation page, with every donation shown in the ledger
+**Phase 6: Donations**
+- [ ] A way to help with running costs, if they ever need it
 
 **Later: Beyond the US**
 - Only once US coverage is solid. Each country gets its own spectrum, sources and government feeds rather than inheriting American labels.
@@ -113,11 +110,11 @@ United States first. International coverage starts only once US coverage is soli
 | | |
 | --- | --- |
 | Revenue | $0 |
-| Expenses | See [`LEDGER.md`](LEDGER.md) |
+| Expenses | Small, and paid personally by the maintainer |
 | Ads | Never |
 | Investors | Never |
 
-If donations are ever accepted, every one will appear in the ledger (amounts, with names only if the donor opts in), alongside every expense. Donations will never buy influence over sources, labels, ranking or writing.
+If donations are ever accepted, they will pay only for running costs. They will never buy influence over sources, labels, ranking or writing.
 
 ## Open questions
 

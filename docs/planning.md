@@ -86,7 +86,7 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Fallback rate (2026-12-22 to 2026-12-29):** 4 of about 514 drafts. The logs rule out API errors, refusals and cut-off replies, which leaves two unusable drafts in a row, most likely for breaking the style guide. The run didn't record which rule. Since 2026-12-29 only the offending lines are removed, "act of war" no longer trips the banned "war on", and the log and `checks.replaced_draft` say why a draft wasn't used.
 - **Gaps:** two editions read closely aren't a pattern. Still unknown: whether 8,000 tokens is always enough (raised from 2,000 on 2026-11-13, because adaptive thinking counts toward the limit), how many bullets the fact check wrongly removes.
 - **Needs a person:** read each full edition against its sources, and judge it.
-- **Done when:** five editions in a row are good enough to publish unedited, and cost per edition is in the ledger.
+- **Done when:** five editions in a row are good enough to publish unedited, and we know the cost per edition.
 
 ### L6. Tune grouping and ranking on real news 🟡 M
 
@@ -133,11 +133,11 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 A new About tab: why this exists, in plain language, for someone who has never heard of it. How it works stays the method. About is the reason, and the people behind it.
 
 - **Built (2026-11-05):** an About us tab with the mission, thesis, principles, funding and an FAQ, using only facts already public in this repo.
-- **Exists:** the principles in the README ("What we believe"), the method in How it works, and the ledger.
+- **Exists:** the principles in the README ("What we believe"), and the method in How it works.
 - **The thesis to state:** gather enough reporting from across the spectrum, and what the sources have in common points toward what's true. The page should also say where this falls short: outlets repeating one wire report count as one source, and every outlet can miss the same thing.
 - **Gaps:** the legal form. A private contact address (L9). The FAQ should answer the hard questions directly: Is this written by AI? Who pays for it? Are you biased? Why is this outlet labeled that way? Why was a story left out? How do I challenge a decision? Does this tell me what's true? Some answers depend on D6 and D7.
 - **Needs a person:** the words on why it exists. The page names Sean Manuel once, under who runs it, and nowhere else. "Organization, not a company" should only appear once the legal form is settled. A `.org` address doesn't show that by itself.
-- **Done when:** the tab is live, every FAQ answer links to its evidence (ledger, source list, code), and an outside reader can explain the project after reading it.
+- **Done when:** the tab is live, every FAQ answer links to its evidence (source list, code), and an outside reader can explain the project after reading it.
 
 ### L12. Two editions a day 🟡 M
 
@@ -256,7 +256,7 @@ Readers of commercial comparison sites can see who owns an outlet. It also fixes
 Decided on 2026-11-15 (D16): an open-source model fits the project better than a closed one, because readers could then inspect and run every part of the edition.
 
 - **Exists:** summaries and fact checks use Claude Haiku 5.5. The pipeline already accepts any OpenAI-compatible server (`SE_WRITER_URL`, `SE_WRITER_MODEL`), so a local model needs no new code to try.
-- **Gaps:** which model, and where it runs. A model has to follow the style guide, return the structured reply, and quote sources accurately for the fact check. The scheduled job runs on GitHub's hosted runners, which have no GPU, so the model needs either a hosted open-model service or a small model that runs on a CPU in reasonable time. Cost goes in the ledger either way.
+- **Gaps:** which model, and where it runs. A model has to follow the style guide, return the structured reply, and quote sources accurately for the fact check. The scheduled job runs on GitHub's hosted runners, which have no GPU, so the model needs either a hosted open-model service or a small model that runs on a CPU in reasonable time. Either way, it has to fit the monthly limit in D6.
 - **How to compare:** write the same week of editions with both models, and read them against their sources, as in L5.
 - **Done when:** an open-source model writes and checks the published edition, and the comparison is published.
 
@@ -292,7 +292,7 @@ Stories that one side covered and the others didn't.
 
 ### R5. Developing stories ✅ S to M
 
-- **Built:** Day 2+ stories have an "Earlier days of this story" button, which loads the research index on click.
+- **Built:** the page of a story on day 2 or later has an "Earlier days of this story" button, which loads the research index on click.
 - **Limit:** it reaches back 30 days, older editions have no page of their own, and RSS items don't link to earlier days.
 
 ### R7. What each side reported 🟡 M
@@ -317,7 +317,7 @@ Stories that one side covered and the others didn't.
 ### R9. Email edition ⬜ M
 
 - **Exists:** RSS for any combination of settings, which already works in feed readers and many email tools.
-- **Gaps:** sending email means holding readers' addresses. That would be the first reader data the project stores, so it needs decision D12 first. If the answer is yes: sign-up with confirmation, one-click removal, no open or click tracking, a provider whose cost goes in the ledger, and a privacy note in plain language.
+- **Gaps:** sending email means holding readers' addresses. That would be the first reader data the project stores, so it needs decision D12 first. If the answer is yes: sign-up with confirmation, one-click removal, no open or click tracking, a provider with a known cost, and a privacy note in plain language.
 - **Needs a person:** D12.
 - **Done when:** a reader can get each edition by email and leave with one click, and the site says exactly what's stored.
 
@@ -470,20 +470,16 @@ Goal: journalists and researchers can use the data without asking.
 
 ---
 
-## Phase 6: Open books
+## Phase 6: Donations
 
-### B1. A true ledger 🟡 S
-
-- **Exists:** `LEDGER.md`, with the domain recorded, and a Ledger page on the site, linked from the footer, that reads the same file, so readers don't need GitHub. Totals are added up from the rows.
-- **Gaps:** hosting and API costs appear from L1 and L5 onward. The ledger's rule is to record every transaction within a week.
-- **Done when:** the domain, API and hosting costs are listed, and updated as a routine.
+B1, a public ledger, was dropped on 2026-12-30. With no income and a few dollars of costs, it was more upkeep than a side project needs.
 
 ### B2. Donations ⬜ M
 
-- **Exists:** the rules in `LEDGER.md`.
+- **Exists:** the rule in the README: donations pay only for running costs, and never buy influence over sources, labels, ranking or writing.
 - **Gaps:** a payment route with no tracking, and legal and tax questions about taking donations. Depends on real, recurring costs.
 - **Needs a person:** the legal and tax decisions.
-- **Done when:** a donation appears in the ledger within a week, by a written routine.
+- **Done when:** someone can donate, and the page says what the money pays for.
 
 ---
 
@@ -516,7 +512,7 @@ The site's own words: navigation, settings, How it works, Research.
 The day's headlines and summaries in each language. Separate from I2, because this is editorial work and not just interface work.
 
 - **Exists:** English summaries, checked by the banned-word linter and the number and fact checks.
-- **Gaps:** the banned-word list and checks are English only, so a translation could bring back loaded language or change a number with nothing to catch it. Translating once at build time keeps it cheap and the same for every reader. Edition files, RSS and the API need to carry each language. Costs go in the ledger (D6), and translated text falls under D7's AI disclosure question.
+- **Gaps:** the banned-word list and checks are English only, so a translation could bring back loaded language or change a number with nothing to catch it. Translating once at build time keeps it cheap and the same for every reader. Edition files, RSS and the API need to carry each language. Costs count toward the limit in D6, and translated text falls under D7's AI disclosure question.
 - **Needs a person:** a loaded-word list and a review by a fluent reader for each language before it launches.
 - **Done when:** one language publishes daily with its own checks, and a reader can compare any translated story with the English.
 
@@ -601,6 +597,7 @@ With the Congress key added, the same check found no bills with a significant ac
 
 | Date | Change |
 | --- | --- |
+| 2026-12-30 | B1, the public ledger, dropped |
 | 2026-11-15 | Split into a short [roadmap](roadmap.md) and these notes. Updated statuses after the first live edition. Added L12, L13, T8, T9, R8, R9 and decisions D12 to D16. Open data items renamed from D1 to D4 to O1 to O4, because they clashed with decision numbers |
 | 2026-11-13 | 14 outlets added. Decisions D4, D5, D6 and D9 settled |
 | 2026-11-12 | Contributor, tooling and grouping descriptions updated for the prelaunch review |
