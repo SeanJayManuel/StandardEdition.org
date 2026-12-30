@@ -1,0 +1,13 @@
+{
+  // Starts the edition workflow on GitHub on time. Setup is in the README, under "Hosting".
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "standard-edition-timer",
+  "main": "timer.js",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Cloudflare's clock is UTC. These are 5:40 am and 4:40 pm Eastern in both winter
+  // and summer time. timer.js ignores the two that don't apply that day.
+  "triggers": { "crons": ["40 9,10,20,21 * * *"] },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

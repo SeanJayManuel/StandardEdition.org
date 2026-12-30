@@ -10,7 +10,7 @@ function run(command, args) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 run(python, ["-m", "ruff", "check", "standardedition", "tests", "scripts"]);
-for (const dir of ["web", "functions", "tests", "scripts"]) {
+for (const dir of ["web", "functions", "tests", "scripts", "timer"]) {
   for (const file of readdirSync(dir)) {
     if (/\.(?:js|cjs|mjs)$/.test(file)) run(process.execPath, ["--check", join(dir, file)]);
   }

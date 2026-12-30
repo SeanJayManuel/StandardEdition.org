@@ -4,10 +4,11 @@ on:
   # Two runs a day, both for the same UTC date. The second updates the first:
   # published stories keep their links, and only stories with new reports are
   # written again (see docs/decisions/0001-two-editions-a-day.md).
-  schedule:
-    - cron: "17 11 * * *"
-    - cron: "17 21 * * *"
+  # The Cloudflare timer in timer/ starts both, because GitHub's schedule runs hours late.
   workflow_dispatch: {}
+  # A backup. It builds only if no started run has published today.
+  schedule:
+    - cron: "17 12 * * *"
 
 # Manual and scheduled runs must never publish over each other.
 concurrency:
@@ -18,8 +19,32 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  timer:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      missed: ${{ steps.check.outputs.missed }}
+    steps:
+      - name: Check whether today's edition still needs a run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          missed=false
+          if [ "$EVENT" = schedule ]; then
+            published=$(gh api --method GET "repos/$GH_REPO/actions/workflows/nightly.yml/runs" \
+              -f event=workflow_dispatch -f branch=main -f status=success -f created=">=$(date -u +%F)" --jq .total_count)
+            if [ "$published" -eq 0 ]; then missed=true; fi
+          fi
+          echo "missed=$missed" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: timer
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || needs.timer.outputs.missed == 'true')
     runs-on: ubuntu-latest
     outputs:
       thin: ${{ steps.health.outputs.thin }}
@@ -141,11 +166,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npm exec --no -- wrangler pages deploy site --project-name standard-edition --branch main
 
-  # Tells the maintainer when a run fails, or publishes an edition that looks
-  # thin. It keeps one open issue and adds a comment for each new problem.
+  # Tells the maintainer when a run fails, publishes an edition that looks thin,
+  # or had to be started by the backup. It keeps one open issue and adds a comment for each new problem.
   alert:
-    needs: [build, archive, deploy]
-    if: ${{ always() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || needs.build.outputs.thin != '') }}
+    needs: [timer, build, archive, deploy]
+    if: ${{ always() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || needs.build.outputs.thin != '' || needs.timer.outputs.missed == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -155,13 +180,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           THIN: ${{ needs.build.outputs.thin }}
-          RESULTS: build ${{ needs.build.result }}, archive ${{ needs.archive.result }}, deploy ${{ needs.deploy.result }}
+          MISSED: ${{ needs.timer.outputs.missed }}
+          RESULTS: timer ${{ needs.timer.result }}, build ${{ needs.build.result }}, archive ${{ needs.archive.result }}, deploy ${{ needs.deploy.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
             echo "Run: $RUN_URL"
             echo
             echo "Jobs: $RESULTS"
+            if [ "$MISSED" = true ]; then
+              echo
+              echo "No run from the Cloudflare timer had published today, so GitHub's backup ran. Check the timer's logs and whether its GitHub token has expired."
+            fi
             if [ -n "$THIN" ]; then
               echo
               echo "The edition was built, but it looks thin:"

@@ -141,9 +141,10 @@ A new About tab: why this exists, in plain language, for someone who has never h
 
 ### L12. Two editions a day 🟡 M
 
-- **Built (2026-11-15):** the job is scheduled at 11:17 and 21:17 UTC. The second run updates the first: a published story keeps its number and link, a story with no new reports isn't written again, and a story the second run would drop stays. [The decision record](decisions/0001-two-editions-a-day.md) has the reasoning.
+- **Built (2026-11-15):** the job runs twice a day. The second run updates the first: a published story keeps its number and link, a story with no new reports isn't written again, and a story the second run would drop stays. [The decision record](decisions/0001-two-editions-a-day.md) has the reasoning.
 - **Built (2026-12-14):** the page says when the edition was last updated, in the reader's own time zone. It's the time the stories last changed, stored in the edition file. The first edition has no such time, so it shows none.
-- **Gaps:** it hasn't run on live feeds, because the scheduled job is still off. An edition file's token totals cover its latest run only.
+- **Changed (2026-12-30):** a Cloudflare timer starts the runs, to publish at about 6 am and 5 pm Eastern. GitHub's schedule ran hours late and put the evening run on the next date.
+- **Gaps:** an edition file's token totals cover its latest run only.
 - **Done when:** two runs a day publish for a week, and no published story changes its link.
 
 ### L13. Put the first edition in the archive ✅ S
