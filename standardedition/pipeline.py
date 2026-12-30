@@ -234,6 +234,7 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     # 7. Store, and write the public edition file
     edition = Edition(edition_date, stories, sources, ticker, [h.source_id for h in health if not h.ok])
     edition.joins, edition.moved = joins, moved
+    edition.feeds_partial = [h.source_id for h in health if h.ok and h.error]
     edition.overviews = load_extra(conn, edition_date, "overviews", [])
     edition.collection_window = {"start": start, "end": end}
     # "Last updated" is when the stories last changed. A run that changes none of

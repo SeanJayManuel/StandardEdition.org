@@ -67,6 +67,7 @@ An edition file is the full public record of one day:
 - `articles`: every article read, with its outlet, link, title and time. `summary` is filled in for government sources only. An outlet's feed summary is its own text, so it's left blank
 - `clusters`: how articles were grouped, after any groups were joined
 - `feeds_down`: ids of sources that couldn't be read that day. Editions from before this field don't have it, and that means unknown, not that every source was read.
+- `feeds_partial`: ids of sources with several feeds, one or more of which couldn't be read. Editions from before this field don't have it, or have null, and that means unknown
 - `editorial.grouping`: how articles were grouped, as `method`, `model` and `threshold`. Editions from before this field don't have it.
 - `editorial.grouping.joins`: the check for one event split into two groups ([how it works](https://github.com/SeanJayManuel/StandardEdition.org/blob/main/docs/clustering.md#second-step-joining-an-event-that-was-split)). Editions from before this field don't have it. It has:
   - `status`: `answered`, `nothing to ask`, `no model`, or `failed: ` and the kind of error

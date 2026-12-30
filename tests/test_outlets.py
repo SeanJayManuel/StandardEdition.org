@@ -9,8 +9,12 @@ from standardedition import config, db, outlets
 from standardedition.db import Article, Story
 from standardedition.edition import Edition, restore
 from standardedition.export_static import main as export_main
+from standardedition.ingest import FeedHealth
+from standardedition.inputs import FixtureInputs
 from standardedition.pipeline import main as pipeline_main
-from standardedition.rewrite import FailedReply
+from standardedition.pipeline import run
+from standardedition.rewrite import FailedReply, MockWriter
+from standardedition.sources import load_sources
 from standardedition.subjects import names_subject
 
 from .test_blindspot import SOURCES
@@ -81,6 +85,7 @@ def shown(tmp_path, stories, extra=(), writer=None):
     edition.write_file(tmp_path / "archive", everything, [], "judge")
     restore(tmp_path / "archive", tmp_path / "b.db")
     loaded = Edition.load(db.connect(tmp_path / "b.db"), SOURCES)
+    assert loaded.feeds_partial == edition.feeds_partial
     assert loaded.outlet_checks == edition.outlet_checks and loaded.by_outlet == edition.by_outlet
     data = loaded.page_data(BASE)
     return data["wide"], data["quiet"]
@@ -147,9 +152,52 @@ def test_a_later_run_keeps_answers_until_the_story_changes():
     assert again.asked
 
 
-def test_long_lists_are_split_across_calls():
-    item = (QUAKE, [None] * 30)
-    assert [len(c) for c in outlets._calls([item, item, (QUAKE, [None] * 5)])] == [1, 2]
+def test_long_lists_are_split_across_calls_even_within_one_story():
+    calls = outlets._calls([(QUAKE, [None] * 70), (QUAKE, [None] * 5)])
+    assert [[len(close) for _, close in c] for c in calls] == [[30], [30], [10, 5]]
+
+
+def asked(story_, report):
+    judge = Judge()
+    outlets.check([story_], [*story_.articles, report, FAR], SOURCES, judge)
+    return judge.asked == [[report.title]]
+
+
+def test_a_match_with_one_headline_isnt_drowned_out_by_the_others():
+    many = story(9, "Strike kills militia chief", *[art(i, t, n) for n, (i, t) in enumerate([
+        ("l1", "Army hits building near capital in biggest raid since truce"), ("c1", "Ministers meet as border towns brace for reply"),
+        ("r1", "Oil jumps while airlines cancel flights across region"), ("c2", "Commander mourned by supporters at huge procession"),
+        ("l3", "Rescuers search rubble after evening blast downtown")])])
+    assert asked(many, art("r2", "Crowds gather for commander's funeral procession"))
+
+
+def test_a_shared_name_is_enough_to_ask():
+    died = story(9, "Clint Eastwood dies at 96", *by(["l1", "c1", "r1"], "Clint Eastwood dies at 96"), bullets=["The actor Clint Eastwood died on Tuesday."])
+    assert asked(died, art("r2", "Trump shares Eastwood's empty chair roast in tribute"))
+
+
+def test_only_a_finished_check_supports_saying_not_found(tmp_path):
+    conn = db.connect(tmp_path / "a.db")
+    def checked(record):
+        db.save_extra(conn, DATE, "outlet_checks", record)
+        return outlets.for_day(conn, DATE, [QUAKE], SOURCES)["checked"]
+    everything = [*QUAKE.articles, NEAR]
+    assert not checked(None)
+    assert not checked(outlets.check([QUAKE], everything, SOURCES, Judge(broken=FailedReply("down"))))
+    assert not checked(outlets.check([QUAKE], everything, SOURCES))
+    assert checked(outlets.check([QUAKE], everything, SOURCES, Judge()))
+    assert checked(outlets.check([QUAKE], QUAKE.articles, SOURCES))
+
+
+def test_a_partly_read_feed_is_recorded(tmp_path):
+    class Inputs(FixtureInputs):
+        def articles(self):
+            return super().articles()[0], [FeedHealth("capital-wire", True, 5, "one section timed out"), FeedHealth("national-courier", True, 5)]
+    edition = run(Inputs(load_sources(config.FIXTURE_SOURCES_PATH)), MockWriter(config.FIXTURE_REWRITES_PATH, config.FIXTURE_ARTICLES_PATH),
+                  tmp_path / "t.db", DATE, tmp_path / "archive")
+    assert edition.feeds_partial == ["capital-wire"] and "capital-wire" not in edition.feeds_down
+    restore(tmp_path / "archive", tmp_path / "r.db")
+    assert Edition.load(db.connect(tmp_path / "r.db"), {}).page_data(BASE)["feeds_partial"] == ["capital-wire"]
 
 
 def test_an_outlet_with_no_reports_is_quiet(tmp_path):
@@ -183,22 +231,30 @@ def rows(site, tmp_path, **changes):
 def test_the_page_counts_reports_links_matches_and_claims_no_more_than_it_knows(site, tmp_path):
     data = page_data(site)
     ids = [i for i, s in data["sources"].items() if s["type"] != "primary"]
-    a, b, c, d, e = ids[:5]
+    a, b, c, d, e, f = ids[:6]
     names = {i: data["sources"][i]["name"] for i in ids}
     first, second = data["stories"][:2]
     near = {"source_id": b, "title": "Their report", "url": "https://x.test/b", "published_at": None}
     wide = [{"subject": "Cuba", "stories": [first["id"], second["id"]], "ran": {a: 3, d: 1}, "elsewhere": [{**near, "sure": True}]},
             {"subject": None, "stories": [second["id"]], "ran": {a: 1}, "elsewhere": [{**near, "sure": False}]}]
-    got = rows(site, tmp_path, wide=wide, quiet=[c], feeds_down=[d])
-    whole = "stories that every side covered"
+    got = rows(site, tmp_path, wide=wide, quiet=[c], feeds_down=[d], feeds_partial=[f], outlets_checked=True)
+    whole = "stories and big subjects that every side covered"
     assert got[names[a]]["ratio"] == f"Covered 2 of 2 {whole}" and "3 reports on Cuba" in got[names[a]]["labels"]
     assert got[names[b]]["ratio"] == f"Covered 1 of 2 {whole}, and 1 unclear"
     assert got[names[b]]["items"][:2] == ["News on Cuba (2 stories): Their report", f"{second['headline']}: Their report"]
     assert got[names[e]]["ratio"] == f"Covered 0 of 2 {whole}" and "Not found in its feed:" in got[names[e]]["labels"]
-    for i, why in ((c, "had no reports"), (d, "couldn't read all")):
+    for i, why in ((c, "got no reports"), (d, "couldn't read all"), (f, "couldn't read all")):
         assert got[names[i]]["ratio"] is None and any(why in x for x in got[names[i]]["labels"])
         assert "Not found in its feed:" not in got[names[i]]["labels"]
     assert "1 report on Cuba" in got[names[d]]["labels"]
+
+
+@jsdom
+def test_an_unfinished_check_only_counts_at_least(site, tmp_path):
+    got = rows(site, tmp_path)  # the sample's writer can't check
+    counted = [r for r in got.values() if r["ratio"]]
+    assert counted and all(r["ratio"].startswith("Covered at least ") and "Not found in its feed:" not in r["labels"] for r in counted)
+    assert any("Not checked yet for other reports:" in r["labels"] for r in counted)
 
 
 @jsdom

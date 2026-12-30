@@ -102,15 +102,16 @@ What it still gets wrong: a report that words the news very differently may not 
 The [Outlets](https://standardedition.org/#outlets) page counts how much of what every side covered each outlet covered too. It used to look only inside each story's own group of reports. On 30 December 2026 it counted 11 stories, 5 of them about Cuba, and gave NPR, Reason and The Dispatch 0 of 11, though each had run reports on the strikes. [`outlets.py`](../standardedition/outlets.py) now does this:
 
 - **A big subject counts once.** When two or more of the stories are about one [big subject](#one-place-for-each-big-subject), they're one entry. Any report in the subject's stories counts, and so does any with the subject's name in its headline. One opinion piece counts the same as 16 reports, so the page shows the number.
-- **Every other outlet is checked before we say "Not found in its feed".** The writer model gets the outlet's closest report by meaning and by shared words. This question is looser than the one above: a follow-up, a reaction or an opinion counts, because the claim is that the outlet didn't cover the story at all. A yes must be repeated, and the page links the report.
+- **We look for similar reports before we say "Not found in its feed".** For each other outlet we take its closest report by meaning, by shared words, and by a name the story is about, like "Eastwood". Each is compared with one of the story's headlines at a time. If any is similar enough, the writer model is asked about it. If none is, nothing is asked. This question is looser than the one above: a follow-up, a reaction or an opinion counts, because the claim is that the outlet didn't cover the story at all. A yes must be repeated, and the page links the report.
 - **Unsure: we say unclear.** With no answer, a very similar headline counts as unsure.
-- **An outlet gets no count if its feed was empty or failed.** The same goes for a whole edition with no record of which feeds failed.
+- **Until the check has finished, we say "at least" and "Not checked yet for other reports".** That covers editions from before this check, a run with no model, and a failed call.
+- **An outlet gets no count if its feed was empty or failed, or if one of its several feeds failed.** The same goes for a whole edition with no record of which feeds failed.
 
-Scores, stories and the main list don't change. Every question and answer is in the edition file under `outlet_checks`. Editions from before this check are compared by shared words alone.
+Scores, stories and the main list don't change. Every question and answer is in the edition file under `outlet_checks`.
 
-**Tested on 30 December 2026** with Claude Haiku 5.5 on five archived days, by headline alone. An AI agent read the answers; no person has checked them. Of 39 reports it asked about, 18 were yes, 7 unsure and 14 no. It used about 1,200 to 3,200 output tokens a day.
+**Tested on 30 December 2026** with Claude Haiku 5.5 on five archived days, by headline alone. An AI agent read the answers; no person has checked them. It asked about 185 reports: 27 yes, 13 unsure and 145 no. It used about 2,000 to 6,700 output tokens a day.
 
-What it still gets wrong: only an outlet's one or two closest headlines are checked, so a report worded very differently can be missed. A subject is a name, so two unrelated stories on Russia count as one entry.
+What it still gets wrong: only an outlet's closest headlines are checked, up to three, so a report worded very differently can be missed. When grouping put a stray report in a story, the check can follow it. A subject is a name, so two unrelated stories on Russia count as one entry.
 
 **Past days.** The [Blind spots](https://standardedition.org/#blind-spots) page lists them by day for the last 30 editions, and `/feeds/blind-spots.xml` carries the latest edition's. Both list every written story that at least 2 rated outlets ran, all on one side, including one that also reached the threshold. No reader setting changes them. Each day is judged by its own source list and its own failed feeds, never today's:
 

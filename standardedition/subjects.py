@@ -87,13 +87,28 @@ def _shown(name: str, sentences: list[str]) -> str:
     return best if used * 2 > runs.total() else name.capitalize()
 
 
-def subjects(stories: list[Story]) -> dict[int, list[str]]:
-    """Each story's big subjects, as {story id: [names, the day's biggest first]}."""
+def _learn(stories: list[Story]) -> tuple[list[str], dict[int, set[str]], Counter]:
+    """Our sentences, the names each story is about, and how many stories are about each name."""
     # Learned from our own sentences, which every edition file keeps. Outlets' summaries aren't kept.
     sentences = [text for s in stories for text in _sentences(s)]
     names = {_name(w) for w in proper_names(_TWO_WORDS.sub(" ", text) for text in sentences)} - TOO_GENERAL
     about = {s.id: _about(s, names) for s in stories}
-    count = Counter(n for found in about.values() for n in found)
+    return sentences, about, Counter(n for found in about.values() for n in found)
+
+
+def own_names(stories: list[Story]) -> dict[int, set[str]]:
+    """The names each story is about that aren't a big subject, so sharing one is a hint."""
+    _, about, count = _learn(stories)
+    return {sid: {n for n in found if count[n] < MIN_STORIES} for sid, found in about.items()}
+
+
+def shared_names(title: str, names: set[str]) -> set[str]:
+    return names & _words(title)
+
+
+def subjects(stories: list[Story]) -> dict[int, list[str]]:
+    """Each story's big subjects, as {story id: [names, the day's biggest first]}."""
+    sentences, about, count = _learn(stories)
     big = sorted((n for n in count if count[n] >= MIN_STORIES), key=lambda n: (-count[n], n))
     shown = {n: _shown(n, sentences) for n in big}
     return {sid: list(dict.fromkeys(shown[n] for n in big if n in found)) for sid, found in about.items()}

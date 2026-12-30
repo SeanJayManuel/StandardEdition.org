@@ -698,11 +698,14 @@
   // missing (standardedition/outlets.py).
   function renderOutlets() {
     var everyone = D.stories.map(function (s) { return scoreStory(s, []); });
+    // Until an outlet's other reports have been checked, what we counted is only a minimum.
+    var checked = D.outlets_checked === true;
     function storiesOf(e) { return everyone.filter(function (x) { return e.stories.indexOf(x.story.id) >= 0; }); }
     var wide = (D.wide || []).filter(function (e) { return storiesOf(e).length; }).map(function (e) {
       return { subject: e.subject, ran: e.ran, elsewhere: e.elsewhere,
         name: e.subject ? "News on " + e.subject + " (" + plural(e.stories.length, "story", "stories") + ")" : storiesOf(e)[0].story.headline };
     });
+    var measured = wide.some(function (e) { return e.subject; }) ? "stories and big subjects" : "stories";
     var box = $("outlet-list");
     box.innerHTML = "";
     var groups = [["Left", "left"], ["Center", "center"], ["Right", "right"], ["Unrated", "unrated"]];
@@ -724,8 +727,8 @@
         var missed = wide.filter(function (e) { return !e.ran[id] && !near(e, true).length && !near(e, false).length; });
         // Not finding a report means something only if the feed was read and had reports in it.
         var unread = D.coverage_known === false ? "We have no full record of which feeds we could read for this edition, so there's no count."
-          : (D.feeds_down || []).indexOf(id) >= 0 ? "We couldn't read all of its feed for this edition, so there's no count."
-          : (D.quiet || []).indexOf(id) >= 0 ? "Its feed had no reports in this edition's window, so there's no count." : "";
+          : (D.quiet || []).indexOf(id) >= 0 ? "We got no reports from its feed in this edition's window, so there's no count."
+          : (D.feeds_down || []).concat(D.feeds_partial || []).indexOf(id) >= 0 ? "We couldn't read all of its feed for this edition, so there's no count." : "";
         var oneSided = rated ? everyone.filter(function (x) {
           var gap = x.score.leans.length === 1 && has(x) && C.coverageGap(x, C.DEFAULTS);
           return gap && !gap.apart.length && !gap.unreadSides.length;
@@ -739,7 +742,7 @@
           ownerLine(D.sources[id], true),
           unread ? el("p", { className: "label", text: unread }) : wide.length ? el("div", { className: "ratio" }, [
             el("span", { className: "track lean-" + g[1], role: "img", "aria-label": pct + " percent" }, [el("i", { style: "width:" + pct + "%" })]),
-            el("span", { text: "Covered " + covered + " of " + wide.length + " stories that every side covered" +
+            el("span", { text: (checked ? "Covered " : "Covered at least ") + covered + " of " + wide.length + " " + measured + " that every side covered" +
               (unclear.length ? ", and " + unclear.length + " unclear" : "") })
           ]) : el("p", { className: "label", text: "No story today was covered by every side." })
         ]);
@@ -760,7 +763,7 @@
           row.appendChild(el("ul", {}, unclear.map(function (e) { return linked(e, false); })));
         }
         if (missed.length && !unread) {
-          row.appendChild(el("p", { className: "label", text: "Not found in its feed:" }));
+          row.appendChild(el("p", { className: "label", text: checked ? "Not found in its feed:" : "Not checked yet for other reports:" }));
           row.appendChild(el("ul", {}, missed.map(function (e) { return el("li", { text: e.name }); })));
         }
         if (oneSided.length) {

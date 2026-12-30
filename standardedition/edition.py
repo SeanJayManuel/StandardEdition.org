@@ -157,7 +157,9 @@ class Edition:
     separate: dict[int, list[dict]] = field(default_factory=dict)  # those reports, as {story id: reports}
     # Which outlets ran what every side covered, what was asked and answered (outlets.py)
     outlet_checks: dict | None = None
-    by_outlet: dict = field(default_factory=lambda: {"wide": [], "quiet": []})  # what the page shows of it
+    by_outlet: dict = field(default_factory=lambda: {"wide": [], "quiet": [], "checked": False})  # what the page shows of it
+    # Sources with several feeds, one of which failed. None if that wasn't recorded.
+    feeds_partial: list[str] | None = None
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -176,6 +178,7 @@ class Edition:
         return cls(date, stories, listed,
                    db.load_extra(conn, date, "markets", []), down or [],
                    db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None,
+                   feeds_partial=db.load_extra(conn, date, "feeds_partial"),
                    updated_at=db.load_extra(conn, date, "updated_at"),
                    reposts=marks if marks is not None else _find_reposts(stories, {}, {}),
                    joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}),
@@ -193,6 +196,7 @@ class Edition:
         db.save_extra(conn, self.date, "reposts", self.reposts)
         db.save_extra(conn, self.date, "markets", self.markets)
         db.save_extra(conn, self.date, "feeds_down", self.feeds_down)
+        db.save_extra(conn, self.date, "feeds_partial", self.feeds_partial)
         db.save_extra(conn, self.date, "sources", _sources(self.sources))
         db.save_extra(conn, self.date, "collection_window", self.collection_window)
         db.save_extra(conn, self.date, "updated_at", self.updated_at)
@@ -238,6 +242,7 @@ class Edition:
             "ledger": ledger.load(),
             "markets": self.markets,
             "feeds_down": self.feeds_down,
+            "feeds_partial": self.feeds_partial,
             "collection_window": self.collection_window,
             "coverage_known": self.coverage_known,
             "research_url": research_url,
@@ -251,6 +256,7 @@ class Edition:
             "overviews": [{k: o[k] for k in ("subject", "headline", "bullets", "written_by", "branches")} for o in self.overviews],
             "wide": self.by_outlet["wide"],
             "quiet": self.by_outlet["quiet"],
+            "outlets_checked": self.by_outlet["checked"],
             "stories": [
                 {
                     "id": s.id,
@@ -314,6 +320,7 @@ class Edition:
             "collection_window": self.collection_window,
             "left_out": self._left_out(sports),
             "feeds_down": self.feeds_down,
+            "feeds_partial": self.feeds_partial,
             "markets": self.markets,
             "moved": self.moved,
             "overviews": self.overviews,
@@ -384,6 +391,7 @@ def _restore_file(conn, data: dict) -> None:
     db.save_extra(conn, data["edition"], "markets", data.get("markets", []))
     # Older files don't have it. That's saved as unknown, which isn't the same as none.
     db.save_extra(conn, data["edition"], "feeds_down", data.get("feeds_down"))
+    db.save_extra(conn, data["edition"], "feeds_partial", data.get("feeds_partial"))
     if "sources" in data:
         db.save_extra(conn, data["edition"], "sources", data["sources"])
     db.save_extra(conn, data["edition"], "articles",
