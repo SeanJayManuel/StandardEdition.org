@@ -75,8 +75,10 @@ async function main() {
   const gapSides = document.querySelectorAll(".side.gap").length;
   const oneSide = [...document.querySelectorAll("#one-side .quick a")].map((n) => n.getAttribute("href"));
   const index = [...document.querySelectorAll("#all article.story")].map((n) => ({
-    headline: text(n.querySelector(".headline")), first: text(n.querySelector(".first")), scale: !!n.querySelector(".scale"),
-    note: text(n.querySelector(".row-note")), more: n.querySelectorAll("button, details, ul").length }));
+    headline: text(n.querySelector(".headline")), first: text(n.querySelector(".first")),
+    scale: n.querySelector(".scale") && n.querySelector(".scale").getAttribute("aria-label"),
+    counts: [...n.querySelectorAll(".scale-counts span")].map((x) => x.textContent),
+    note: text(n.querySelector(".row-note")), provenance: text(n.querySelector(".provenance")), more: n.querySelectorAll("button, details, ul").length }));
   const threshold = byId("threshold-strict");
   threshold.checked = true;
   threshold.dispatchEvent(new Event("change"));
@@ -140,6 +142,10 @@ async function main() {
     rowProvenance: texts("#spot-rest .provenance"),
     todayOrder: [...byId("view-today").children].map((n) => n.id || n.className),
     index,
+    allKey: byId("all-key").hidden ? null : text(byId("all-key")),
+    outletsKey: byId("outlets-key").hidden ? null : text(byId("outlets-key")),
+    leadBadges: texts("#spotlight .badge"),
+    storyProvenance: texts("#story-page .provenance"),
     scores: { shown: document.querySelectorAll("#score-chart > .row").length, closed: document.querySelectorAll("#score-chart details .row").length,
       label: text(document.querySelector("#score-chart summary")) },
     moreOn: [...document.querySelectorAll("#view-today .more-on")].map((n) => ({

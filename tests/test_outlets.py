@@ -237,16 +237,26 @@ def test_the_page_counts_reports_links_matches_and_claims_no_more_than_it_knows(
     near = {"source_id": b, "title": "Their report", "url": "https://x.test/b", "published_at": None}
     wide = [{"subject": "Cuba", "stories": [first["id"], second["id"]], "ran": {a: 3, d: 1}, "elsewhere": [{**near, "sure": True}]},
             {"subject": None, "stories": [second["id"]], "ran": {a: 1}, "elsewhere": [{**near, "sure": False}]}]
-    got = rows(site, tmp_path, wide=wide, quiet=[c], feeds_down=[d], feeds_partial=[f], outlets_checked=True)
+    day = {"wide": wide, "quiet": [c], "feeds_down": [d], "feeds_partial": [f], "outlets_checked": True}
+    got = rows(site, tmp_path, **day)
     whole = "stories and big subjects that every side covered"
-    assert got[names[a]]["ratio"] == f"Covered 2 of 2 {whole}" and "3 reports on Cuba" in got[names[a]]["labels"]
+
+    def shown(i):
+        """What an outlet's row says without opening anything."""
+        return got[names[i]]["labels"] + [got[names[i]]["closed"] or ""]
+    assert got[names[a]]["ratio"] == f"Covered 2 of 2 {whole}" and any("3 reports on Cuba" in x for x in shown(a))
     assert got[names[b]]["ratio"] == f"Covered 1 of 2 {whole}, and 1 unclear"
     assert got[names[b]]["items"][:2] == ["News on Cuba (2 stories): Their report", f"{second['headline']}: Their report"]
     assert got[names[e]]["ratio"] == f"Covered 0 of 2 {whole}" and "Not found in its feed:" in got[names[e]]["labels"]
     for i, why in ((c, "got no reports"), (d, "couldn't read all"), (f, "couldn't read all")):
         assert got[names[i]]["ratio"] is None and any(why in x for x in got[names[i]]["labels"])
         assert "Not found in its feed:" not in got[names[i]]["labels"]
-    assert "1 report on Cuba" in got[names[d]]["labels"]
+    assert any("1 report on Cuba" in x for x in shown(d))
+    assert got[names[e]]["closed"].startswith("2 not found")
+    # With no list and no owner there's nothing to open, so the count is plain text.
+    data["sources"][a]["owner"] = None
+    got = rows(site, tmp_path / "unowned", **day, sources=data["sources"])
+    assert got[names[a]]["closed"] is None and "3 reports on Cuba" in got[names[a]]["labels"]
 
 
 @jsdom

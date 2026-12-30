@@ -270,7 +270,7 @@ code { font: 400 0.88em/1 var(--code); background: var(--sheet); padding: 2px 5p
 .outlet ul li + li { margin-top: 3px; }
 .outlet .label { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
 .outlet-head + .label { margin-top: 4px; }
-.outlet summary { color: var(--muted); font-size: 15px; }
+.outlet summary { color: var(--muted); font-size: 15px; padding-inline-start: 16px; text-indent: -16px; }
 .outlet details > div { padding-bottom: 12px; }
 .outlet details > div > :first-child { margin-top: 0; }
 
@@ -460,7 +460,6 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .lead:has(.symbol) > .branches { grid-column: 2; }
 .lead .story { padding: 0; }
 .lead .story + .story { border: 0; }
-.lead .topic-name { display: none; }
 .lead .badge { margin-left: 0; }
 .lead .headline { font-size: clamp(28px, 3vw, 40px); line-height: 1.16; letter-spacing: -0.012em; }
 .lead .topic:has(.badge) { margin-bottom: 8px; }
@@ -475,8 +474,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .row-story:has(.symbol) { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 28px; align-items: start; }
 .row-story .symbol { grid-row: span 2; }
 .row-story .coverage { margin-top: 10px; }
-/* Rows side by side share a headline row, so their scales line up. */
-@supports (grid-template-rows: subgrid) {
+/* Rows side by side share a headline row, so their scales line up. The columns need :has, so without it nothing is shared. */
+@supports (grid-template-rows: subgrid) and selector(:has(a)) {
   .also-grid .row-story { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
 }
 .headline a { text-decoration: none; }
@@ -547,7 +546,6 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .blind-day h2 { font-family: var(--read); font-size: 21px; font-weight: 500; line-height: 1.3; margin: 0; }
 .blind-day p { color: var(--muted); margin: 4px 0 0; max-width: 44em; }
 .blind-day .quick { padding: 2px 0 0; row-gap: 20px; }
-.blind-day .headline { font-size: 19px; }
 .blind-day .quick + p { margin-top: 20px; }
 #blind-days > button { margin-top: 12px; }
 

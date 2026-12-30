@@ -367,7 +367,7 @@ Today has none: it leads with the stories, and each story shows its own coverage
 
 ### Lead story
 
-Headline, coverage scale with counts, the summary, "What's next" when there is one, where the summary came from, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
+Headline, coverage scale with counts, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
 
 The headlines appear plain and unmarked. No highlighting, underlining or scoring of outlets' words, here or anywhere.
 
@@ -422,11 +422,11 @@ The scale is the brand's signature, and appears on every story. It has three equ
 - Segments are always equal width, whatever the outlet count.
 - A label never breaks across lines. Where space is tight, give the scale more width.
 - Ticks fill their segment, with a 2px gap between them.
-- Every scale has its labels, and each list of them has one key above it: "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window." How it works explains it in full.
+- Every scale has its labels, and each list of them has one key above it: "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window." When the reader has turned off a rated outlet, the key says "in the outlets you kept," because a side can then look empty by their choice. How it works explains it in full.
 - A gap must never rely on color alone. The stripes are the pattern, and the count under them ("Right: 0") or the note says it in words.
 - The whole scale has one screen-reader label, like "Left 2, center 2, right 3."
-- A side that ran the news in a report outside the story is never shown as a gap either. Its count reads "separate", and the note names the outlets.
-- An unread side is never shown as a gap. Don't claim silence when we simply couldn't look.
+- A side that ran the news in a report outside the story is never shown as a gap either. Its count reads "separate", and a note names the outlets, on Today and in All stories.
+- An unread side is never shown as a gap. Don't claim silence when we simply couldn't look. Its count reads "unknown", and a note says why, on Today and in All stories. If the whole edition has no record of its feeds, the key says so once.
 - The order stays left, center, right in every language, including right-to-left ones.
 
 ### One-sided band
@@ -677,6 +677,6 @@ The palette and reading typography remain. These rules supersede conflicting ver
 - Market closes are a still row on Today, after the stories, not in the masthead of every page. (Changed 2026-12-30: they were in a closed section under How it works, where readers didn't find them.)
 - Coverage health has a compact disclosure at the bottom of Today: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
 - Reader settings use a single column. Topics, breadth and reading length are primary; ranking weights and individual sources are under Advanced. All categories is explicit, and narrowing retains at least one category. URL recipes keep their existing contract.
-- Put summary provenance near the reading text. A list may say it once, above its rows, when it's the same for all of them. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.
+- Put summary provenance near the reading text. A list of summaries says it once, above its rows, and a row whose words came another way says so itself. This covers Today, All stories and past days. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.
 - Past editions and stories have permanent dated URLs and readable HTML without JavaScript. Share links target these pages. Keep navigation, readable line length and the same type families across both reader and archive.
 - Fonts are served from this site, with their licenses in `web/brand/fonts/`. No runtime request to a third-party font host is necessary.

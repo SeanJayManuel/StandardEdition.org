@@ -625,9 +625,19 @@ def test_also_today_says_once_that_summaries_are_generated(tmp_path, site):
     page = open_page(with_data(site, tmp_path, stories=stories), f"{BASE}/")
     assert page["errors"] == [] and page["alsoNote"].endswith(" Summaries are AI-generated.") and page["rowProvenance"] == []
     # Where a row's words came another way, the row still says so.
+    for s in stories[::2]:
+        s["written_by"] = "fallback"
+    mixed = with_data(site, tmp_path / "mixed", stories=stories)
+    page = open_page(mixed, f"{BASE}/")
+    assert page["alsoNote"].endswith(" Summaries are AI-generated.")
+    assert 0 < len(page["rowProvenance"]) < 4 and set(page["rowProvenance"]) == {"Automated fallback summary from source material."}
+    page = open_page(mixed, f"{BASE}/?threshold=broad#all-stories")
+    assert page["allKey"].endswith(" Summaries are AI-generated.")
+    fallback = {s["headline"] for s in stories if s["written_by"] == "fallback"}
+    assert {row["headline"] for row in page["index"] if row["provenance"]} == fallback
+    # Everything in a sample edition is invented, which the bar at the top says.
     page = open_page(site, f"{BASE}/")
-    assert "AI-generated" not in page["alsoNote"]
-    assert page["rowProvenance"] == ["Sample summary. Invented demonstration data."] * 4
+    assert "AI-generated" not in page["alsoNote"] + page["allKey"] and page["rowProvenance"] == []
 
 
 @jsdom
@@ -643,6 +653,68 @@ def test_all_stories_is_an_index(site):
 
 
 @jsdom
+def test_all_stories_never_blames_our_feeds_for_an_outlet_the_reader_turned_off(site):
+    data = edition(site)
+    left = [sid for sid, src in data["sources"].items() if src["lean"] == "left"]
+    page = open_page(site, f"{BASE}/?threshold=broad&exclude={','.join(left)}#all-stories")
+    striped = [row for row in page["index"] if "Left: 0" in row["counts"]]
+    assert striped and "no coverage found on that side in the outlets you kept" in page["allKey"]
+    assert all("No coverage found in the feeds you kept from " in row["scale"] for row in striped)
+    page = open_page(site, f"{BASE}/?threshold=broad#all-stories")
+    assert "you kept" not in page["allKey"] and not any("you kept" in (row["scale"] or "") for row in page["index"])
+
+
+@jsdom
+def test_all_stories_says_why_a_side_is_unknown_or_separate(tmp_path, site):
+    data = edition(site)
+    down = [sid for sid, src in data["sources"].items() if src["lean"] == "right"]
+    page = open_page(with_data(site, tmp_path, feeds_down=down), f"{BASE}/?threshold=broad#all-stories")
+    unknown = [row for row in page["index"] if "Right: unknown" in row["counts"]]
+    assert unknown and all("couldn't read" in row["note"] for row in unknown)
+    assert not any(row["note"] for row in page["index"] if row["scale"] and row not in unknown)
+    # When it's the whole edition, the page says it once.
+    page = open_page(with_data(site, tmp_path / "old", coverage_known=False), f"{BASE}/?threshold=broad#all-stories")
+    assert "don't have a full record of which feeds" in page["allKey"]
+    assert any("Right: unknown" in row["counts"] for row in page["index"]) and not any(row["note"] for row in page["index"] if row["scale"])
+
+
+@jsdom
+def test_outlets_says_what_it_compares_only_when_it_can(tmp_path, site):
+    wide = {"stories": [edition(site)["stories"][0]["id"]], "ran": {}, "elsewhere": [], "subject": None}
+    def key(name, **changes):
+        return open_page(with_data(site, tmp_path / name, **changes), f"{BASE}/#outlets")["outletsKey"]
+    assert key("none", wide=[]).startswith("No story today was covered by every side")
+    assert key("one", wide=[wide]).startswith("Every side covered 1 story today.")
+    assert key("subject", wide=[{**wide, "subject": "Kessland"}]).startswith("Every side covered 1 big subject today.")
+    assert key("both", wide=[wide, {**wide, "subject": "Kessland"}]).startswith("Every side covered 2 stories and big subjects today.")
+    # With no record of what we read, we can't say that nothing was covered by every side.
+    assert key("unread", wide=[], coverage_known=False) is None and key("unread2", wide=[wide], coverage_known=False) is None
+
+
+@jsdom
+def test_the_lead_leaves_continuing_story_to_its_own_page(tmp_path, two_days):
+    stories = edition(two_days)["stories"]
+    for s in stories:
+        s["day"] = 2
+    copy = with_data(two_days, tmp_path, stories=stories)
+    assert "Continuing story" not in open_page(copy, f"{BASE}/")["leadBadges"]
+
+
+@jsdom
+def test_a_past_story_opened_here_says_how_it_was_written(two_days):
+    data = json.loads((two_days / "research.json").read_text())
+    old = next(s for s in data["stories"] if s["date"] == "2026-11-03")
+    assert open_page(two_days, f"{BASE}/#story-{old['id']}")["storyProvenance"] == ["Sample summary. Invented demonstration data."]
+
+
+def test_rows_share_heights_only_where_their_columns_work():
+    """The rows' columns use :has. A browser with subgrid alone would print a row's parts over each other."""
+    css = (config.ROOT / "web" / "style.css").read_text()
+    guards = re.findall(r"@supports ([^{]*subgrid[^{]*)\{", css)
+    assert len(guards) >= 2 and all("selector(:has(a))" in guard for guard in guards)
+
+
+@jsdom
 def test_outlets_keeps_its_lists_closed_and_counts_them(site):
     page = open_page(site, f"{BASE}/#outlets")
     assert page["errors"] == [] and not any(row["open"] for row in page["outlets"])
@@ -651,7 +723,7 @@ def test_outlets_keeps_its_lists_closed_and_counts_them(site):
     for row in counted:
         # The short count on the page is whole in the bar's own label.
         assert row["ratio"].lower().startswith(f"covered {row['count'].lower()} ") and "that every side covered" in row["ratio"]
-        assert row["closed"] if row["items"] else True
+        assert row["closed"] != "Details" if row["items"] else True
 
 
 @jsdom

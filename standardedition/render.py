@@ -235,6 +235,13 @@ def _borrowed_headline(story: dict, sources: dict) -> str:
     return f" Headline from {sources.get(source_id, {}).get('name', source_id)}."
 
 
+def _provenance(story: dict) -> str:
+    """How a story's summary was made."""
+    writer = story.get("written_by", "")
+    return ("Sample summary" if writer == "mock" else "Automated fallback summary" if writer == "fallback"
+            else "AI-generated summary" if writer else "Summary provenance not recorded")
+
+
 def _story_body(snapshot: dict, story: dict) -> str:
     date = snapshot["edition"]
     sources = snapshot.get("sources", {})
@@ -243,8 +250,7 @@ def _story_body(snapshot: dict, story: dict) -> str:
     if snapshot.get("sample") or story.get("written_by") == "mock":
         parts.insert(0, '<p class="note">Sample edition. These stories and outlets are invented.</p>')
     writer = story.get("written_by", "")
-    provenance = "Sample summary" if writer == "mock" else "Automated fallback summary" if writer == "fallback" else "AI-generated summary" if writer else "Summary provenance not recorded"
-    parts.append('<p class="hint">' + provenance + (f' · {_escape(writer)}' if writer else '') +
+    parts.append('<p class="hint">' + _provenance(story) + (f' · {_escape(writer)}' if writer else '') +
                  '.' + _escape(_borrowed_headline(story, sources)) + ' Read the original reporting below.</p>')
     parts.append('<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul>')
     if story.get("whats_next"):
@@ -308,18 +314,24 @@ def render_archived_edition(snapshot: dict, base_url: str, days: list[str] = ())
     date = snapshot["edition"]
     other_days = _other_days(date, days)
     nav = f'<nav aria-label="Other editions">{other_days}</nav>' if other_days else ""
-    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
-    if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in snapshot.get("stories", [])):
+    stories, sources = snapshot.get("stories", []), snapshot.get("sources", {})
+    # How each summary was made. Said once when it's the usual way, and on the story when it isn't.
+    made = [_provenance(s) + "." + _borrowed_headline(s, sources) for s in stories]
+    usual = "AI-generated summary."
+    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.{" Summaries are AI-generated." if usual in made else ""}</p>'
+    if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in stories):
         body = '<p class="note">Sample edition. These stories and outlets are invented.</p>' + body
     body += '<div class="edition-stories">'
-    for story in snapshot.get("stories", []):
+    for story, how in zip(stories, made, strict=True):
         heading = _escape(story["headline"])
         if story.get("id") is not None:
             heading = f'<a href="{story_path(date, story["id"])}">{heading}</a>'
         body += f'<article><h2>{heading}</h2>'
+        if how != usual and story.get("written_by") != "mock":  # the note at the top covers samples
+            body += f'<p class="hint">{_escape(how)}</p>'
         body += '<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul></article>'
     body += '</div>'
-    if not snapshot.get("stories"):
+    if not stories:
         body += '<p>No stories were published in this edition.</p>'
     else:
         body += other_days  # again at the end, where a reader finishes

@@ -19,7 +19,12 @@
   };
   var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "about", "story", "blind-spots"];
   var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. Coverage is not a measure of truth.";
-  var KEY_SHORT = "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window.";
+  // The key above a list of stories, with what's true of every row, so no row repeats it.
+  function listKey(stories) {
+    var usual = stories.some(function (s) { return evidence.usual(s); });
+    return "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side" + (C.keptAll(prefs) ? "" : " in the outlets you kept") +
+      ", within our collection window." + (usual ? " Summaries are AI-generated." : "");
+  }
 
   // Rubric and settings live in core.js, shared with the feed function.
   var lane = C.lane, scoreStory = C.scoreStory, select = C.select;
@@ -176,7 +181,7 @@
     var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     var missing = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
     var words = "Covered by " + listWords(item.score.leans) +
-      (gap.apart.length ? ". Covered in separate reports by " + listWords(gap.apart) : "") + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
+      (gap.apart.length ? ". Covered in separate reports by " + listWords(gap.apart) : "") + (missing.length ? ". No coverage found in " + (gap.ours ? "our feeds" : "the feeds you kept") + " from " + listWords(missing) : "") +
       (gap.unreadSides.length ? ". Unknown for " + listWords(gap.unreadSides) : "");
     return el("span", { className: "scale", role: "img", "aria-label": spoken || words }, SPECTRUM.map(function (l) {
       var outlets = {};
@@ -356,8 +361,8 @@
 
   // The story that opens Today. The story page has every outlet and check.
   function leadNode(place, headlinesOnly) {
-    var item = place.item, whole = place.whole, s = item.story, sc = item.score;
-    var node = el("article", { className: "story" }, [topicLine(s, sc), headline(s, "h2")]);
+    var item = place.item, whole = place.whole, s = item.story, sc = item.score, badge = recordBadge(sc);
+    var node = el("article", { className: "story" }, [badge ? el("p", { className: "topic" }, [badge]) : null, headline(s, "h2")]);
     if (headlinesOnly) return node;
     var note = !sc.outlets ? noCoverage(item) : whole ? ownCoverage(item) : sc.leans.length < 3 ? gapWords(item) : "";
     [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null, provenance(s), summary(s), whatsNext(s),
@@ -368,13 +373,17 @@
   }
 
   // A story in All stories: enough to choose what to open. The rest is on its own page.
+  // The key covers stripes. A side marked "separate" or "unknown" needs its own reason,
+  // unless it's the whole edition's, which the page says once.
   function storyNode(item, headlinesOnly, anchored) {
-    var s = item.story, badge = recordBadge(item.score);
+    var s = item.story, badge = recordBadge(item.score), gap = gapOf(item);
+    var why = !item.score.outlets ? noCoverage(item)
+      : gap.apart.length || (gap.unreadSides.length && D.coverage_known !== false) ? gapWords(item) : "";
     return el("article", { className: "story", id: anchored ? "story-" + s.id : null }, [
       badge ? el("p", { className: "topic" }, [badge]) : null, headline(s, "h3")
     ].concat(headlinesOnly ? [] : [
-      s.bullets.length ? el("p", { className: "first", text: s.bullets[0] }) : null,
-      item.score.outlets ? coverage(item) : el("p", { className: "row-note", text: noCoverage(item) })
+      ownProvenance(s), s.bullets.length ? el("p", { className: "first", text: s.bullets[0] }) : null,
+      item.score.outlets ? coverage(item) : null, why ? el("p", { className: "row-note", text: why }) : null
     ]));
   }
 
@@ -396,7 +405,8 @@
     return node;
   }
   // The usual line is said once for the section, so a row carries one only when its own is different.
-  function ownProvenance(s) { return evidence.usual(s) ? null : provenance(s); }
+  // The bar on a sample edition already says that everything in it is invented.
+  function ownProvenance(s) { return evidence.usual(s) || (D.sample && s.written_by === "mock") ? null : provenance(s); }
 
   // One story's outlets by side, in words: "Left 1, center 3, right 3".
   function sideWords(item) {
@@ -439,7 +449,7 @@
           el("span", { className: "branch-line" }, [el("span", { className: "branch-name", text: b.name }), " ",
             el("span", { className: "branch-count", text: plural(b.items.length, "story", "stories") })]),
           el("span", { className: "branch-top", text: b.items[0].story.headline }),
-          empty.length ? el("span", { className: "branch-note", text: "No " + listWords(empty).replace(" and ", " or ") + " outlet we read is in this group." }) : null])]),
+          empty.length ? el("span", { className: "branch-note", text: "No " + listWords(empty).replace(" and ", " or ") + " outlet " + (gap.ours ? "we read" : "you kept") + " is in this group." }) : null])]),
         storyLinks(b.items)
       ]);
     }));
@@ -565,9 +575,8 @@
     restBox.innerHTML = "";
     restBox.className = hl ? "headlines-only" : "";
     if (top.length > 1) {
-      var usual = top.slice(1).some(function (p) { return evidence.usual(p.overview || p.item.story); });
       restBox.appendChild(el("section", { className: "sheet", "aria-label": "Also today" }, [
-        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: KEY_SHORT + (usual ? " Summaries are AI-generated." : "") })]),
+        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: listKey(top.slice(1).map(function (p) { return p.overview || p.item.story; })) })]),
         el("div", { className: "also-grid" }, top.slice(1).map(function (p) {
           var row = p.overview ? subjectNode(p, hl, false) : storyRow(p, hl), more = moreOn(p);
           // Inside the row's last block, so rows side by side still line up.
@@ -636,7 +645,8 @@
       ? plural(res.shown.length, "story", "stories") + " in " + plural(order.length, "category", "categories") +
         ", highest score first in each. " + plural(official, "is", "are") + " backed by a government record."
       : D.stories.length ? "Nothing matches your settings." : "No stories in this edition.";
-    $("all-key").textContent = KEY_SHORT;
+    $("all-key").textContent = listKey(res.shown.map(function (x) { return x.story; })) + (D.coverage_known === false
+      ? " We don't have a full record of which feeds we could read for this edition, so a side with a dashed outline is unknown." : "");
     $("all-key").hidden = hl || !res.shown.length;
 
     var jump = $("topic-jump");
@@ -667,9 +677,12 @@
       return { subject: e.subject, ran: e.ran, elsewhere: e.elsewhere,
         name: e.subject ? "News on " + e.subject + " (" + plural(e.stories.length, "story", "stories") + ")" : storiesOf(e)[0].story.headline };
     });
-    var measured = wide.some(function (e) { return e.subject; }) ? "stories and big subjects" : "stories";
-    $("outlets-key").textContent = wide.length
-      ? "Every side covered " + wide.length + " " + (wide.length === 1 ? "story" : measured) + " today. Each bar shows how much of that the outlet covered."
+    var one = wide.length === 1, subjects = wide.filter(function (e) { return e.subject; }).length;
+    var measured = !subjects ? (one ? "story" : "stories") : subjects < wide.length ? "stories and big subjects" : one ? "big subject" : "big subjects";
+    // With no record of which feeds we read there are no bars, and each outlet says why.
+    $("outlets-key").hidden = D.coverage_known === false;
+    $("outlets-key").textContent = D.coverage_known === false ? "" : wide.length
+      ? "Every side covered " + wide.length + " " + measured + " today. Each bar shows how much of that the outlet covered."
       : "No story today was covered by every side, so there's nothing to compare.";
     var box = $("outlet-list");
     box.innerHTML = "";
@@ -716,7 +729,7 @@
           })));
         }
         inside.filter(function (e) { return e.subject; }).forEach(function (e) {
-          more.appendChild(el("p", { className: "label", text: plural(e.ran[id], "report", "reports") + " on " + e.subject }));
+          sums.push(plural(e.ran[id], "report", "reports") + " on " + e.subject);
         });
         part(apart.length, "in a separate report", "Covered in a separate report:", apart.map(function (e) { return linked(e, true); }));
         part(unclear.length, "unclear", "Unclear, because a similar report may be about it:", unclear.map(function (e) { return linked(e, false); }));
@@ -733,7 +746,8 @@
               (unclear.length ? ", and " + unclear.length + " unclear" : "") }, [el("i", { style: "width:" + pct + "%" })])
             : unread ? el("p", { className: "label", text: unread }) : null,
           el("p", { className: "outlet-note" }, [el("span", { text: "In " + total + " of our stories" }), " ", ownerLine(D.sources[id])]),
-          more.firstChild ? el("details", {}, [el("summary", { text: cap(sums.join(", ")) || "Details" }), more]) : null
+          more.firstChild ? el("details", {}, [el("summary", { text: cap(sums.join(", ")) || "Details" }), more])
+            : sums.length ? el("p", { className: "label", text: cap(sums.join(", ")) }) : null
         ]));
       });
       box.appendChild(sh);
@@ -1163,6 +1177,7 @@
       document.title = old.headline + " | The Standard Edition";
       body.appendChild(el("p", {}, [el("a", { href: EditionCore.storyPath(old.date, old.id), text: "Read the permanent story page" })]));
       body.appendChild(el("p", { className: "hint", text: "Historical sources are shown as recorded for this edition. Today's reader settings do not change this snapshot." }));
+      body.appendChild(provenance(old));
       body.appendChild(el("ul", { className: "bullets" }, old.bullets.map(function (text) { return el("li", { text: text }); })));
       body.appendChild(el("h2", { text: "Original sources" }));
       // Owners come only from that edition's own source list, never from today's.
