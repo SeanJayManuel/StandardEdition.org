@@ -191,7 +191,7 @@ def test_only_a_finished_check_supports_saying_not_found(tmp_path):
 
 def test_a_partly_read_feed_is_recorded(tmp_path):
     class Inputs(FixtureInputs):
-        def articles(self):
+        def articles(self, since=None):
             return super().articles()[0], [FeedHealth("capital-wire", True, 5, "one section timed out"), FeedHealth("national-courier", True, 5)]
     edition = run(Inputs(load_sources(config.FIXTURE_SOURCES_PATH)), MockWriter(config.FIXTURE_REWRITES_PATH, config.FIXTURE_ARTICLES_PATH),
                   tmp_path / "t.db", DATE, tmp_path / "archive")
