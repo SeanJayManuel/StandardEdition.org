@@ -460,10 +460,13 @@ def test_page_with_no_stories_says_so(tmp_path, site):
 
 
 @jsdom
-def test_every_top_story_has_a_summary_and_a_picture_of_its_coverage(site):
+def test_every_top_story_has_a_summary_and_its_category_symbol(site):
     page = open_page(site, f"{BASE}/")
-    assert page["errors"] == [] and page["summaries"] == 5 and page["plates"] >= 5
-    assert page["leadRings"] == 3 and page["gapCircles"]
+    assert page["errors"] == [] and page["summaries"] == 5 and len(page["symbols"]) >= 5
+    # The name is there in words, and the drawing beside it is left out for screen readers.
+    assert all(s["name"] in TOPICS.values() and s["drawn"] and s["hidden"] == "true" for s in page["symbols"])
+    # Every category has a drawing, so a new one can't ship without it.
+    assert page["symbolKey"] == [{"name": name, "drawn": True} for name in TOPICS.values()]
 
 
 @jsdom

@@ -14,7 +14,7 @@
     function storyItem(date, x) {
       // Today's stories open here. Older ones have a permanent page.
       var href = date === D.edition ? "#story-" + x.story.id : core.storyPath(date, x.story.id);
-      return el("li", {}, [ctx.plate(x), el("div", {}, [
+      return el("li", {}, [ctx.symbol(x.story.topic), el("div", {}, [
         el("h3", { className: "headline" }, [el("a", { href: href, text: x.story.headline })]),
         ctx.coverage(x), el("span", { text: x.words })])]);
     }

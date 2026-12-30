@@ -18,7 +18,7 @@
     strict: "Usually needs left, center and right, or two sides plus a government record."
   };
   var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "ledger", "about", "story", "blind-spots"];
-  var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. A square marks a related government record. Coverage is not a measure of truth.";
+  var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. Coverage is not a measure of truth.";
 
   // Rubric and settings live in core.js, shared with the feed function.
   var lane = C.lane, scoreStory = C.scoreStory, select = C.select;
@@ -197,28 +197,24 @@
   function coverage(item) {
     return el("span", { className: "coverage" }, [scale(item), scaleCounts(item)]);
   }
-  // The picture beside a story, drawn from its coverage so it can't frame the
-  // story: a circle per side, one ring per outlet, in the scale's order. It stays
-  // ink, because the scale beside it carries the color and the words. Amber marks
-  // a gap, here as everywhere.
-  function plate(item) {
-    var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item), radius = 46;
-    var marks = SPECTRUM.map(function (l, i) {
-      var outlets = {}, at = 'cx="' + (62 + i * 38) + '" cy="72"';
-      sides[l].forEach(function (a) { outlets[a.source_id] = true; });
-      var n = Object.keys(outlets).length;
-      if (!n) return "<circle class=\"plate-" + (blank(gap, l) ? "unread" : "gap") + "\" " + at + ' r="' + radius + '"/>';
-      var step = radius / n;
-      var out = '<circle class="plate-disc" ' + at + ' r="' + radius + '"/>';
-      for (var ring = 0; ring < n; ring++) {
-        out += '<circle class="plate-ring" ' + at + ' r="' + (radius - ring * step).toFixed(1) + '"/>';
-      }
-      return out;
-    }).join("");
-    var box = el("span", { className: "plate", "aria-hidden": "true" });
-    box.innerHTML = '<svg viewBox="0 0 200 150"><rect class="plate-ground" width="200" height="150"/>' + marks +
-      (item.score.hasRecord ? '<rect class="plate-record" x="168" y="120" width="16" height="16"/>' : "") + "</svg>";
+  // One line drawing per category, on a 48-unit grid. The bars carry the coverage,
+  // so the symbol only says what kind of story it is. DESIGN.md has the drawing rules.
+  var SYMBOLS = {
+    "government": '<path d="M6 42H42M9 42V34H39V42M14 34V27H34V34M19 27V34M24 27V34M29 27V34M15.5 27C15.5 18 19 14 24 14S32.5 18 32.5 27M21.5 14V10H26.5V14M24 10V5"/>',
+    "states": '<path d="M3 42H45M15 42V20H18V13H21V9H27V13H30V20H33V42M24 9V3M21 42V35H27V42M21 20V29M27 20V29M33 30L39 25L45 30M43.5 29V42M37 42V35H40.5V42"/><circle cx="8" cy="29" r="5"/><path d="M8 29V42"/>',
+    "economy": '<path d="M5 15H43V40H5ZM17 15V9H31V15M5 25C11 28 16 29 20.5 29.3M27.5 29.3C32 29 37 28 43 25M20.5 26.5H27.5V32.5H20.5Z"/>',
+    "world": '<circle cx="24" cy="24" r="18"/><ellipse cx="24" cy="24" rx="8" ry="18"/><path d="M6 24H42M8.4 15H39.6M8.4 33H39.6"/>',
+    "health-science": '<path d="M18 6H30M20.5 6V18L8.8 37.5C7.5 39.8 8.9 42 11.3 42H36.7C39.1 42 40.5 39.8 39.2 37.5L27.5 18V6M14 29H34"/><circle cx="21" cy="35.5" r="1.6"/><circle cx="28" cy="34" r="1.6"/>',
+    "tech": '<path d="M12 12H36V36H12ZM19 19H29V29H19ZM17 12V6M24 12V6M31 12V6M17 42V36M24 42V36M31 42V36M12 17H6M12 24H6M12 31H6M42 17H36M42 24H36M42 31H36"/>'
+  };
+  function drawing(topic) {
+    var box = el("span", { className: "symbol-art", "aria-hidden": "true" });
+    if (SYMBOLS[topic]) box.innerHTML = '<svg viewBox="0 0 48 48">' + SYMBOLS[topic] + "</svg>";
     return box;
+  }
+  // The symbol beside a story, with its category's name, because a drawing alone can be misread.
+  function symbol(topic) {
+    return el("span", { className: "symbol" }, [drawing(topic), el("span", { className: "symbol-name", text: D.topics[topic] || topic })]);
   }
   // The checked sentences, read in order as one short account.
   function summary(s) {
@@ -416,7 +412,7 @@
     if (headlinesOnly) return node;
     // Everything under the headline is one block, so rows side by side can start it at the same height.
     var under = text.appendChild(el("div"));
-    if (sc.outlets) { node.insertBefore(plate(whole || item), text); under.appendChild(whole ? subjectCoverage(place) : coverage(item)); }
+    if (sc.outlets) { node.insertBefore(symbol(s.topic), text); under.appendChild(whole ? subjectCoverage(place) : coverage(item)); }
     var notes = [];
     if (s.day > 1) notes.push("Continuing story.");
     if (sc.hasRecord) notes.push("Backed by a government record.");
@@ -485,7 +481,7 @@
     text.appendChild(el(lead ? "h2" : "h3", { className: "headline", text: o.headline }));
     var under = text.appendChild(el("div"));
     if (!hl) {
-      if (!lead) node.insertBefore(plate(place.whole), text);
+      if (!lead) node.insertBefore(symbol(place.item.story.topic), text);
       under.appendChild(subjectCoverage(place));
       under.appendChild(provenance({ written_by: o.written_by }));
       under.appendChild(summary(o));
@@ -598,7 +594,7 @@
       var lead = top[0].overview ? subjectNode(top[0], hl, true) : storyNode(top[0].item, hl, false, true, top[0]);
       var leadMore = top[0].overview ? null : moreOn(top[0]);
       if (leadMore) lead.appendChild(leadMore);
-      box.appendChild(el("div", { className: "lead" }, [lead, !hl && top[0].item.score.outlets ? plate(top[0].whole || top[0].item) : null]));
+      box.appendChild(el("div", { className: "lead" }, [!hl && top[0].item.score.outlets ? symbol(top[0].item.story.topic) : null, lead]));
     }
     var restBox = $("spot-rest");
     restBox.innerHTML = "";
@@ -651,7 +647,7 @@
       el("div", { className: "sheet-head" }, [el("h2", { text: "Only one side covered" }),
         el("p", { text: "A gap isn't proof of anything. It's worth a second look." })]),
       el("ul", { className: "quick" }, rows.map(function (x) {
-        return el("li", {}, [plate(x), el("div", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
+        return el("li", {}, [symbol(x.story.topic), el("div", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
           coverage(x), el("span", { text: C.blindspotWords(x, prefs) })])]);
       })),
       folded.length ? el("p", { className: "row-note" }, [plural(folded.length, "more one-sided story is", "more one-sided stories are") +
@@ -808,10 +804,11 @@
     var rows = D.stories.map(function (s) { return scoreStory(s, C.excluded(prefs), C.weightsFor(prefs)); })
       .filter(function (x) { return x.articles.length; })
       .sort(function (a, b) { return b.score.total - a.score.total; });
-    var keyPlate = $("key-plate"), covered = rows.filter(function (x) { return x.score.outlets; })[0];
-    keyPlate.innerHTML = "";
-    keyPlate.parentNode.hidden = !covered;
-    if (covered) keyPlate.appendChild(plate(covered));
+    var symbolKey = $("symbol-key");
+    symbolKey.innerHTML = "";
+    topicOrder().forEach(function (t) {
+      symbolKey.appendChild(el("div", {}, [el("dt", {}, [symbol(t)]), el("dd", { text: (D.topic_descriptions || {})[t] || "" })]));
+    });
     var chart = $("score-chart");
     chart.innerHTML = "";
     rows.forEach(function (x) {
@@ -1064,7 +1061,7 @@
 
   // ---------- blind spots, day by day
   var blindspots = window.EditionBlindspots.create({ D: D, $: $, el: el, plural: plural, longDate: longDate,
-    load: loadResearch, plate: plate, coverage: coverage });
+    load: loadResearch, symbol: symbol, coverage: coverage });
 
   // ---------- the story page
   // Today's stories come from the edition. A link from an earlier day falls back
@@ -1076,6 +1073,7 @@
     document.title = s.headline + " | The Standard Edition";
     var topic = $("story-topic");
     topic.innerHTML = "";
+    topic.appendChild(drawing(s.topic));
     Array.prototype.slice.call(topicLine(s, sc).childNodes).forEach(function (n) { topic.appendChild(n); });
     var today = select(prefs).shown;
     var shown = today.some(function (x) { return x.story.id === s.id; });
@@ -1091,7 +1089,7 @@
     main.appendChild(claimEvidence(s));
     if (s.whats_next) main.appendChild(el("p", { className: "next" }, [el("b", { text: "What's next: " }), s.whats_next]));
 
-    var side = el("div", { className: "story-side" }, [sc.outlets ? plate(item) : null, el("h2", { text: "How this was selected" })]);
+    var side = el("div", { className: "story-side" }, [el("h2", { text: "How this was selected" })]);
     if (!older) {
       var list = el("ul", { className: "sources" }, [scoreRow(sc)]);
       var checks = checksRow(s);
