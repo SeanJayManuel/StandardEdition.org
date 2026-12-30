@@ -375,7 +375,7 @@ The site's only imagery, generated for each story from its coverage. Three overl
 | --- | --- | --- |
 | **Ring** | Solid `--ink` | One outlet ran it |
 | **Dotted circle** | `--gap` | We read that side, and nothing ran |
-| **Dashed circle** | `--control` | That side's feeds failed, so we don't know |
+| **Dashed circle** | `--control` | That side's feeds failed or it ran something similar, so we don't know. Also a side that ran it in a separate report |
 | **Square** | `--ink`, bottom right | A government record backs it |
 | **Ground** | `--sheet`, or `--desk` on the one-sided band | Nothing. It's only a surface |
 
@@ -391,7 +391,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 | --- | --- | --- |
 | **Covered** | One solid tick per outlet, in `--left`, `--center` or `--right` | That many outlets ran it |
 | **Gap** | Diagonal `--gap` stripes, 3px on and 3px off, at 135° | We read that side, and nothing ran |
-| **Unread** | Empty, with a 1px dashed `--control` outline | That side's feeds failed, so we don't know |
+| **Unread** | Empty, with a 1px dashed `--control` outline | That side's feeds failed or it ran something similar, so we don't know. Also a side that ran it in a separate report |
 
 | Size | Height | Labels |
 | --- | --- | --- |
@@ -406,6 +406,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 - Every scale has its labels, and a key sits nearby: "Each mark is one outlet that ran the story. Stripes mean no outlet on that side ran it." How it works explains it in full.
 - A gap must never rely on color alone. The stripes are the pattern, and the note says it in words.
 - The whole scale has one screen-reader label, like "Left 2, center 2, right 3."
+- A side that ran the news in a report outside the story is never shown as a gap either. Its count reads "separate", and the note names the outlets.
 - An unread side is never shown as a gap. Don't claim silence when we simply couldn't look.
 - The order stays left, center, right in every language, including right-to-left ones.
 

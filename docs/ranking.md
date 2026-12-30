@@ -79,12 +79,31 @@ A story that doesn't reach the threshold, but that at least 2 rated outlets ran,
 - **It's a fact about our list.** The page says "Among the outlets we read, only right outlets ran this", not that the other side ignored the story. If a reader turned off a source, it says "Among the outlets you kept".
 - **We don't claim what we couldn't check.** If a feed on a side the story lacks failed that day, the page says so and makes no claim, and that side of the coverage scale stays blank instead of striped. Each edition file lists the failed feeds under `feeds_down`. If that record is missing, we make no claim about any side the story lacks.
 
+### Checking the other sides' reports
+
+A story's sides are read off its own group of reports, and [grouping](clustering.md) is careful, so it leaves many reports out. On 29 December 2026 the page said only right outlets ran "US launches military strikes on Cuba, Trump says", while CBS News, Al Jazeera, the BBC and The Hill had all reported the strikes. Their reports were in other stories or on their own.
+
+So before the page says a side didn't cover a story, [`elsewhere.py`](../standardedition/elsewhere.py) looks for that side's reports in the whole day:
+
+- **It takes the closest reports from each side the story lacks,** by headline: up to 3 by meaning and 3 by shared words. That goes for every story with a missing side, not only one-sided ones, because "No coverage found in the right feeds" is the same claim.
+- **The writer model says whether each one tells the same news.** An event, a reaction to it and a result of it are three different pieces of news. A yes is asked about again, and counts only if it's repeated.
+- **Yes: we name the outlet.** "Left outlets ran this. Fox News also ran this, in a separate report." The story isn't a blind spot. It leaves the "Only one side covered" list, the Blind spots page and its feed, and stays in All stories. Its page links the report.
+- **Unsure: we say we can't tell.** The side is marked unknown, like one whose feed failed, and the story leaves the same lists.
+- **No: the claim stands.**
+
+It only ever takes a claim back. The reports aren't added to the story, so scores, lanes for the main list and summaries don't change. Joining two groups needs a stricter test. If there's no model or the call fails, a report with a very similar headline counts as unsure. Every question and answer is in the edition file under `elsewhere`. Editions from before this check have no answers, so their stories are compared by shared words alone. That catches fewer.
+
+**Tested on 29 December 2026** with Claude Haiku 5.5 on five archived days, by headline alone. An AI agent read the answers; no person has checked them. Of 46 stories the page had called one-sided, another side had run 11 in a separate report, and 3 were unsure. Those 11 included Clint Eastwood's death (Fox News), the farm bill (CBS News, The Guardian and the Washington Examiner) and a San Francisco autopsy (NewsNation), so this isn't only about days when one event fills the news. Of 167 stories with two sides, 21 had the third side elsewhere and 16 were unsure. It uses about 10,000 input and 11,000 output tokens a day, and nearly twice that on a busy one.
+
+What it still gets wrong: a report that words the news very differently may not be picked, so a wrong claim can remain. The model sometimes calls a report on a wider subject the same news, so an outlet can be named for a report that only partly matches. The link is there to check.
+
 **Past days.** The [Blind spots](https://standardedition.org/#blind-spots) page lists them by day for the last 30 editions, and `/feeds/blind-spots.xml` carries the latest edition's. Both list every written story that at least 2 rated outlets ran, all on one side, including one that also reached the threshold. No reader setting changes them. Each day is judged by its own source list and its own failed feeds, never today's:
 
 - If a feed on a side the story lacks failed that day, the story is left out, and the page says how many were.
+- If another side ran it in a separate report, or may have, the story is left out, and the page says how many were.
 - If an edition has no record of which feeds failed, nothing is listed for it, and the page says so.
 
-What this still gets wrong: a feed can work and still reach back only a little way. In one test the New York Post's feed covered 1.6 hours and The Guardian's 131. With one fetch a day, a story can look one-sided because a feed had already moved on. Fixing that means fetching more often (roadmap T1). A one-sided story also depends on grouping: if two outlets' articles aren't grouped, neither counts.
+What this still gets wrong: a feed can work and still reach back only a little way. In one test the New York Post's feed covered 1.6 hours and The Guardian's 131. With one fetch a day, a story can look one-sided because a feed had already moved on. Fixing that means fetching more often (roadmap T1). A one-sided story also depends on grouping: if two outlets on one side aren't grouped, neither counts.
 
 ## No sports, for now
 

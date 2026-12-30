@@ -16,6 +16,7 @@ An edition file holds everything needed to check or reproduce an edition:
     fact-check log, and which writer produced it
   - which groups were joined as one event and on what basis, under
     `editorial.grouping.joins`, and published stories that went into another, as `moved`
+  - other sides' reports of a story that grouping left out of it, as `elsewhere`
   - the summary, fact-check log and branches of each subject that filled the news, as `overviews`
   - what the rules left out, and the rule that did it, under `left_out`
   - when the stories last changed, as `updated_at`, and when the latest run
@@ -33,7 +34,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import config, db, ledger, rubric, threads
+from . import config, db, elsewhere, ledger, rubric, threads
 from .db import Article, Story
 from .reposts import reposts
 from .sources import Source
@@ -150,6 +151,9 @@ class Edition:
     moved: dict[str, int] = field(default_factory=dict)
     # A headline, summary and branches for each subject that fills the news (overview.py)
     overviews: list[dict] = field(default_factory=list)
+    # Which missing sides ran a story in a separate report, what was asked and answered (elsewhere.py)
+    elsewhere: dict | None = None
+    separate: dict[int, list[dict]] = field(default_factory=dict)  # those reports, as {story id: reports}
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -171,7 +175,8 @@ class Edition:
                    updated_at=db.load_extra(conn, date, "updated_at"),
                    reposts=marks if marks is not None else _find_reposts(stories, {}, {}),
                    joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}),
-                   overviews=db.load_extra(conn, date, "overviews", []))
+                   overviews=db.load_extra(conn, date, "overviews", []), elsewhere=db.load_extra(conn, date, "elsewhere"),
+                   separate=elsewhere.for_day(conn, date, stories, outlets))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
@@ -195,6 +200,12 @@ class Edition:
     def set_overviews(self, conn, overviews: list[dict]) -> None:
         self.overviews = overviews
         db.save_extra(conn, self.date, "overviews", overviews)
+
+    def set_elsewhere(self, conn, record: dict) -> None:
+        """Needs a saved edition, for its story ids and the day's articles."""
+        self.elsewhere = record
+        db.save_extra(conn, self.date, "elsewhere", record)
+        self.separate = elsewhere.for_day(conn, self.date, self.stories, self.sources)
 
     def page_data(self, base_url: str, sample: bool = False, data_url: str | None = None,
                   corrections: list[dict] | None = None, research_url: str | None = None,
@@ -240,6 +251,7 @@ class Edition:
                     "sides": s.sides,
                     "related": related[s.id],
                     "subjects": about[s.id],
+                    "elsewhere": self.separate.get(s.id, []),
                     "articles": _page_articles(s.articles, self.reposts.get(str(s.id), {})),
                 }
                 for s in self.stories
@@ -292,6 +304,7 @@ class Edition:
             "markets": self.markets,
             "moved": self.moved,
             "overviews": self.overviews,
+            "elsewhere": self.elsewhere,
             "stories": [
                 {
                     "id": s.id,
@@ -349,6 +362,7 @@ def _restore_file(conn, data: dict) -> None:
     db.save_extra(conn, data["edition"], "moved", data.get("moved", {}))
     db.replace_edition(conn, data["edition"], stories)
     db.save_extra(conn, data["edition"], "overviews", data.get("overviews", []))
+    db.save_extra(conn, data["edition"], "elsewhere", data.get("elsewhere"))
     # A second run the same day needs the first one's joins.
     grouping = (data.get("editorial") or {}).get("grouping") or {}
     db.save_extra(conn, data["edition"], "joins", grouping.get("joins"))

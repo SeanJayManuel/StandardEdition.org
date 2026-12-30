@@ -22,13 +22,17 @@
     function limits(day) {
       if (!day.known) return "We don't have a full record of which feeds we could read for this edition, so we can't say what only one side ran.";
       // Only the feeds a left-out story lacked are why it was left out.
-      var unclear = ofSide(day.unclear), n = unclear.length;
+      // One with a similar report is told apart from one whose feeds failed. A story can have both.
+      var all = ofSide(day.unclear), unclear = all.filter(function (x) { return x.gap.unread.length; }), n = unclear.length;
+      var similar = all.length - n, apart = ofSide(day.apart).length;
       var why = day.unread.filter(function (name) { return unclear.some(function (x) { return x.gap.unread.indexOf(name) >= 0; }); });
       var rest = day.unread.filter(function (name) { return why.indexOf(name) < 0; }).join(" or ");
-      if (!n) return rest ? "We couldn't read " + rest + " that day, so some stories may be missing here." : "";
+      var told = (apart ? " We left out " + plural(apart, "story", "stories") + " that another side ran in a separate report." : "") +
+        (similar ? " We left out " + plural(similar, "story", "stories") + " because another side ran a similar report that may be the same news." : "");
+      if (!n) return ((rest ? "We couldn't read " + rest + " that day, so some stories may be missing here." : "") + told).trim();
       return "We couldn't read " + why.join(" or ") + " that day, so we left out " + plural(n, "story", "stories") +
         ": we can't say whether other sides ran " + (n === 1 ? "it" : "them") + "." +
-        (rest ? " We couldn't read " + rest + " either, so other stories may be missing." : "");
+        (rest ? " We couldn't read " + rest + " either, so other stories may be missing." : "") + told;
     }
     function dayNode(day) {
       var rows = ofSide(day.found), unclear = ofSide(day.unclear).length, limit = limits(day);

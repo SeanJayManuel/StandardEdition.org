@@ -48,14 +48,16 @@ function coverage({ query, limit = 5 }) {
     const core = Core.create({ ...sources, sources: context.sources });
     const sc = core.score(story.articles.map((a) => a.source_id));
     const names = (ids, map) => ids.map((id) => map[id].name).sort();
+    const report = (a) => {
+      const s = context.sources[a.source_id] || {};
+      return { source_id: a.source_id, outlet: s.name || a.source_id, lean: s.lean, type: s.type, title: a.title, url: a.url };
+    };
     return {
       date: story.date, day: story.day, headline: story.headline, bullets: story.bullets, strength,
       match: strength >= 0.75 ? "close" : "possible",
       score: { total: sc.total, outlets: sc.outlets, leans: sc.leans, has_record: sc.hasRecord }, why: core.explain(sc),
-      covered_by: story.articles.map((a) => {
-        const s = context.sources[a.source_id] || {};
-        return { source_id: a.source_id, outlet: s.name || a.source_id, lean: s.lean, type: s.type, title: a.title, url: a.url };
-      }),
+      covered_by: story.articles.map(report),
+      separate_reports: (story.elsewhere || []).map((a) => ({ ...report(a), same_news: a.sure })),
       did_not_run: names(context.not_observed, context.sources), not_observed: names(context.not_observed, context.sources),
       unavailable: names(context.unavailable, context.sources), not_monitored: names(context.not_monitored, sources.sources),
       coverage_known: context.known,

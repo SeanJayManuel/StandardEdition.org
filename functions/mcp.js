@@ -282,6 +282,11 @@ async function getEdition(args, env, origin) {
   };
 }
 
+function report(a, sources) {
+  const s = sources[a.source_id] || {};
+  return { source_id: a.source_id, outlet: s.name || a.source_id, lean: s.lean, type: s.type, title: a.title, url: a.url };
+}
+
 async function searchCoverage(args, env, origin) {
   const { plan, find, coverageContext } = globalThis.EditionCore.research;
   const [index, sources] = await need(env, origin, `${SEARCH}stories.json`, "/api/v1/sources.json");
@@ -320,11 +325,9 @@ async function searchCoverage(args, env, origin) {
         match: strength >= 0.75 ? "close" : "possible",
         score: { total: sc.total, outlets: sc.outlets, leans: sc.leans, has_record: sc.hasRecord },
         why: core.explain(sc),
-        covered_by: story.articles.map((a) => {
-          const s = context.sources[a.source_id] || {};
-          return { source_id: a.source_id, outlet: s.name || a.source_id, lean: s.lean, type: s.type,
-                   title: a.title, url: a.url };
-        }),
+        covered_by: story.articles.map((a) => report(a, context.sources)),
+        // Other sides' reports that weren't grouped with this story. `same_news` is false where we can't tell.
+        separate_reports: (story.elsewhere || []).map((a) => ({ ...report(a, context.sources), same_news: a.sure })),
         // Compatibility alias: absence is only reported for monitored, readable feeds.
         did_not_run: notObserved,
         not_observed: notObserved,

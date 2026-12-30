@@ -249,6 +249,7 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `editorial/banned_words.txt` | Loaded words the linter rejects outside quotes |
 | `standardedition/rubric.py` | Selection rule: breadth, coverage, diversity, thresholds |
 | `standardedition/cluster.py` | Groups articles about the same event |
+| `standardedition/elsewhere.py` | Looks for a missing side's reports outside the story before the page calls it missing |
 | `standardedition/same_event.py` | Asks the writer model whether two alike groups are one event, and joins them if so |
 | `standardedition/rewrite.py` | Writers, the parsing, retry and lint rules for their text, fact check, no-model fallback |
 | `standardedition/inputs.py` | Where articles and market closes come from: live or the sample data |

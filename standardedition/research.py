@@ -6,8 +6,9 @@ when the historical source/health snapshot is unavailable.
 """
 from __future__ import annotations
 
+from . import elsewhere
 from .db import editions, load_edition, load_extra
-from .edition import article_record
+from .edition import article_record, sources_from_records
 from .sources import Source
 
 DAYS = 30
@@ -28,7 +29,9 @@ def build(conn, sources: dict[str, Source], days: int = DAYS) -> dict:
                        "coverage_known": known, "collection_window": load_extra(conn, d, "collection_window")}
         record_coverage = load_extra(conn, d, "record_coverage", {})
         associations, attached = {}, {}
-        for s in load_edition(conn, d):
+        day = load_edition(conn, d)
+        separate = elsewhere.for_day(conn, d, day, sources_from_records(historical))
+        for s in day:
             key = f"{d}-{s.id}"
             arts = s.articles
             outlet_ids = {a.source_id for a in arts if historical.get(a.source_id, {}).get("type") not in (None, "primary")}
@@ -38,6 +41,7 @@ def build(conn, sources: dict[str, Source], days: int = DAYS) -> dict:
                 "checks": s.checks, "whats_next": s.whats_next, "sides": s.sides,
                 "articles": [{"source_id": a.source_id, "title": a.title, "url": a.url,
                               "published_at": a.published_at} for a in arts],
+                "elsewhere": separate.get(s.id, []),
             })
             for a in arts:
                 attached[a.key] = article_record(a, historical)

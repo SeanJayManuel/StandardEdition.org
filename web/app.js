@@ -149,7 +149,7 @@
   // A story appears twice (Today and All stories), so only one copy, in
   // All stories, carries the story-N id. A #story-N link opens the story page.
   // A past day's story carries its own sources and gap, from that day's edition.
-  function gapOf(item) { return item.gap || C.coverageGap(item.score, prefs); }
+  function gapOf(item) { return item.gap || C.coverageGap(item, prefs); }
   function outletsBySide(articles, sources) {
     var sides = {};
     SPECTRUM.forEach(function (l) { sides[l] = []; });
@@ -161,18 +161,26 @@
     return sides;
   }
 
+  // What to call a side with no outlet in the story when it isn't a gap: it ran the news
+  // in a separate report, or we can't tell. Empty for a real gap.
+  function blank(gap, l) {
+    return gap.apart.indexOf(l) >= 0 ? "separate" : gap.unreadSides.indexOf(l) >= 0 ? "unknown" : "";
+  }
+
   // The scale: one colored segment per side, one tick per outlet. A side that ran
   // nothing is striped, so what wasn't covered is as visible as what was. A side
-  // we couldn't fully read is left blank, because it may have run the story.
+  // we couldn't fully read is left blank, because it may have run the story, and so
+  // is one that ran it in a report outside the story.
   function scale(item, spoken) {
     var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     var missing = gap.missing.filter(function (l) { return gap.unreadSides.indexOf(l) < 0; });
-    var words = "Covered by " + listWords(item.score.leans) + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
+    var words = "Covered by " + listWords(item.score.leans) +
+      (gap.apart.length ? ". Covered in separate reports by " + listWords(gap.apart) : "") + (missing.length ? ". No coverage found in our feeds from " + listWords(missing) : "") +
       (gap.unreadSides.length ? ". Unknown for " + listWords(gap.unreadSides) : "");
     return el("span", { className: "scale", role: "img", "aria-label": spoken || words }, SPECTRUM.map(function (l) {
       var outlets = {};
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
-      return el("span", { className: "side lean-" + l + " " + (sides[l].length ? "on" : gap.unreadSides.indexOf(l) >= 0 ? "unread" : "gap") },
+      return el("span", { className: "side lean-" + l + " " + (sides[l].length ? "on" : blank(gap, l) ? "unread" : "gap") },
         Object.keys(outlets).map(function () { return el("i"); }));
     }));
   }
@@ -183,7 +191,7 @@
       var outlets = {};
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
       var n = Object.keys(outlets).length;
-      return el("span", { text: cap(l) + ": " + (!n && gap.unreadSides.indexOf(l) >= 0 ? "unknown" : n) });
+      return el("span", { text: cap(l) + ": " + (n || blank(gap, l) || n) });
     }));
   }
   function coverage(item) {
@@ -199,7 +207,7 @@
       var outlets = {}, at = 'cx="' + (62 + i * 38) + '" cy="72"';
       sides[l].forEach(function (a) { outlets[a.source_id] = true; });
       var n = Object.keys(outlets).length;
-      if (!n) return "<circle class=\"plate-" + (gap.unreadSides.indexOf(l) >= 0 ? "unread" : "gap") + "\" " + at + ' r="' + radius + '"/>';
+      if (!n) return "<circle class=\"plate-" + (blank(gap, l) ? "unread" : "gap") + "\" " + at + ' r="' + radius + '"/>';
       var step = radius / n;
       var out = '<circle class="plate-disc" ' + at + ' r="' + radius + '"/>';
       for (var ring = 0; ring < n; ring++) {
@@ -216,10 +224,11 @@
   function summary(s) {
     return el("p", { className: "what", text: s.bullets.join(" ") });
   }
-  function gapWords(sc) {
-    var gap = C.coverageGap(sc, prefs);
-    if (gap.unreadSides.length) return C.unreadWords(gap) + ".";
-    return "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds " + (gap.ours ? "we read." : "you kept.");
+  function gapWords(item) {
+    var gap = gapOf(item), words = gap.apart.length ? C.apartWords(gap) + ". " : "";
+    if (gap.unreadSides.length) return words + C.unreadWords(gap) + ".";
+    if (!gap.missing.length) return words.trim();
+    return words + "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds " + (gap.ours ? "we read." : "you kept.");
   }
 
   // What each side reported, for sides the reader kept. One side alone would only
@@ -277,9 +286,19 @@
   // A story's outlets, each side in its own column.
   function sideColumns(item) {
     var sides = outletsBySide(item.articles), said = sideSummaries(item);
+    var gap = gapOf(item);
     function sourceName(id) { return D.sources[id] ? D.sources[id].name : id; }
+    function noneWords(l, near) {
+      if (gap.apart.indexOf(l) >= 0) return "Ran it in separate reports, which aren't part of this story:";
+      if (gap.unreadSides.indexOf(l) < 0) return "No coverage found in the " + l + " feeds we read.";
+      var failed = (D.feeds_down || []).some(function (id) { return D.sources[id] && D.sources[id].lean === l; });
+      var why = D.coverage_known === false ? "we don't know which feeds could be read." : failed ? "a " + l + " feed couldn't be read." : "";
+      return "Unknown: " + (!near ? why : (why ? why + " These" : "these") + " similar reports may be the same news:");
+    }
     return el("div", { className: "sides" }, SPECTRUM.map(function (l) {
-      var rows = sides[l];
+      var rows = sides[l], sure = gap.apart.indexOf(l) >= 0;
+      // Only what the words above claim: a doubtful report isn't listed beside a sure one.
+      var near = rows.length ? [] : (item.others || []).filter(function (a) { return D.sources[a.source_id].lean === l && a.sure === sure; });
       return el("div", { className: "side-col lean-" + l }, [
         el("h3", { text: cap(l) }),
         said && said[l] ? el("p", { className: "side-said", text: said[l].join(" ") }) : null,
@@ -290,8 +309,11 @@
                 ownerLine(D.sources[a.source_id]),
                 el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
             }))
-          : el("p", { className: "none", text: C.coverageGap(item.score, prefs).unreadSides.indexOf(l) >= 0
-              ? (D.coverage_known === false ? "Unknown: we don't know which feeds could be read." : "Unknown: a " + l + " feed couldn't be read.") : "No coverage found in the " + l + " feeds we read." })
+          : el("p", { className: "none", text: noneWords(l, near.length) }),
+        near.length ? el("ul", {}, near.map(function (a) {
+          return el("li", {}, [el("span", { className: "who", text: sourceName(a.source_id) }), ownerLine(D.sources[a.source_id]),
+            el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title })]);
+        })) : null
       ]);
     }));
   }
@@ -344,7 +366,7 @@
     if (sc.outlets) {
       if (!lead) meta.appendChild(coverage(item));
       if (whole) meta.appendChild(el("span", { className: "coverage", text: ownCoverage(item) }));
-      else if (sc.leans.length < 3) meta.appendChild(el("span", { className: "coverage", text: gapWords(sc) }));
+      else if (sc.leans.length < 3) meta.appendChild(el("span", { className: "coverage", text: gapWords(item) }));
     } else {
       meta.appendChild(el("span", { text: "From " + listWords(item.articles.map(function (a) { return D.sources[a.source_id].name; })) + ". No coverage found in our feeds." }));
     }
@@ -400,7 +422,7 @@
     if (sc.hasRecord) notes.push("Backed by a government record.");
     else if (sc.hasStatement) notes.push("Includes a government statement.");
     if (whole) notes.push(ownCoverage(item));
-    else if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(sc));
+    else if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(item));
     if (notes.length) under.appendChild(el("p", { className: "row-note", text: notes.join(" ") }));
     under.appendChild(provenance(s));
     under.appendChild(summary(s));
@@ -413,7 +435,7 @@
     var sides = outletsBySide(item.articles, item.sources), gap = gapOf(item);
     return cap(SPECTRUM.map(function (l) {
       var n = sides[l].map(function (a) { return a.source_id; }).filter(function (id, i, all) { return all.indexOf(id) === i; }).length;
-      return l + " " + (!n && gap.unreadSides.indexOf(l) >= 0 ? "unknown" : n);
+      return l + " " + (n || blank(gap, l) || n);
     }).join(", "));
   }
   // The scale for a story that holds a big subject's place: the whole subject's
@@ -630,7 +652,7 @@
         el("p", { text: "A gap isn't proof of anything. It's worth a second look." })]),
       el("ul", { className: "quick" }, rows.map(function (x) {
         return el("li", {}, [plate(x), el("div", {}, [el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
-          coverage(x), el("span", { text: C.blindspotWords(x.score, prefs) })])]);
+          coverage(x), el("span", { text: C.blindspotWords(x, prefs) })])]);
       })),
       folded.length ? el("p", { className: "row-note" }, [plural(folded.length, "more one-sided story is", "more one-sided stories are") +
         " about " + listWords(about) + ", which already " + (about.length === 1 ? "has its" : "have their") + " place on this page. ",
@@ -691,7 +713,10 @@
         function has(x) { return x.articles.some(function (a) { return a.source_id === id; }); }
         var covered = wide.filter(has);
         var missed = wide.filter(function (x) { return !has(x); });
-        var oneSided = rated ? everyone.filter(function (x) { return x.score.leans.length === 1 && has(x); }) : [];
+        var oneSided = rated ? everyone.filter(function (x) {
+          var gap = x.score.leans.length === 1 && has(x) && C.coverageGap(x, C.DEFAULTS);
+          return gap && !gap.apart.length && !gap.unreadSides.length;
+        }) : [];
         var total = everyone.filter(has).length;
         var pct = wide.length ? Math.round(100 * covered.length / wide.length) : 0;
         var row = el("div", { className: "outlet" }, [
@@ -899,6 +924,9 @@
     ["left", "center", "right"].forEach(function (l) {
       group(cap(l), st.articles.filter(function (a) { var s = historicalSources[a.source_id]; return s && s.type !== "primary" && s.lean === l; }));
     });
+    [[true, "Separate reports, not grouped with this story"], [false, "Similar reports that may be the same news"]].forEach(function (g) {
+      group(g[1], (st.elsewhere || []).filter(function (a) { return a.sure === g[0]; }));
+    });
     group("Unrated outlets", st.articles.filter(function (a) { var s = historicalSources[a.source_id]; return s && s.type !== "primary" && s.lean === "unrated"; }));
     group("Government", st.articles.filter(function (a) { var s = historicalSources[a.source_id]; return s && s.type === "primary"; }),
       function (s) { return s && s.role === "record" ? ", record" : ", statement"; });
@@ -1023,7 +1051,7 @@
 
     var main = el("div", { className: "story-main" });
     if (sc.outlets) main.appendChild(coverage(item));
-    if (sc.outlets) main.appendChild(el("p", { className: "hint story-key", text: KEY_WORDS + (sc.leans.length < 3 ? " " + gapWords(sc) : "") }));
+    if (sc.outlets) main.appendChild(el("p", { className: "hint story-key", text: KEY_WORDS + (sc.leans.length < 3 ? " " + gapWords(item) : "") }));
     main.appendChild(provenance(s));
     main.appendChild(el("ul", { className: "bullets" }, s.bullets.map(function (b) { return el("li", { text: b }); })));
     main.appendChild(claimEvidence(s));
