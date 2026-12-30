@@ -73,6 +73,11 @@ def _about(s: Story, names: set[str]) -> set[str]:
     return names & (_words(s.headline) | {n for n, count in used.items() if count * 2 > len(titles)})
 
 
+def names_subject(title: str, subject: str) -> bool:
+    """Whether a headline names a big subject, as `subjects` shows it."""
+    return {_name(w) for w in WORD.findall(subject)} <= _words(title)
+
+
 def _shown(name: str, sentences: list[str]) -> str:
     """The name as our stories usually write it, so "kong" reads "Hong Kong". A longer
     form used only sometimes ("Cuba Policy Office") isn't the name."""

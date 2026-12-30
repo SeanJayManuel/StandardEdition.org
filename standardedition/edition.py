@@ -17,6 +17,7 @@ An edition file holds everything needed to check or reproduce an edition:
   - which groups were joined as one event and on what basis, under
     `editorial.grouping.joins`, and published stories that went into another, as `moved`
   - other sides' reports of a story that grouping left out of it, as `elsewhere`
+  - other reports by outlets that a widely covered story lacks, as `outlet_checks`
   - the summary, fact-check log and branches of each subject that filled the news, as `overviews`
   - what the rules left out, and the rule that did it, under `left_out`
   - when the stories last changed, as `updated_at`, and when the latest run
@@ -34,7 +35,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import config, db, elsewhere, ledger, rubric, threads
+from . import config, db, elsewhere, ledger, outlets, rubric, threads
 from .db import Article, Story
 from .reposts import reposts
 from .sources import Source
@@ -109,10 +110,10 @@ def _find_reposts(stories: list[Story], earlier: dict[int, set[str]], known: dic
 def _record_coverage(clusters: list[list[Article]], sources: dict) -> dict:
     coverage = {}
     for group in clusters:
-        outlets = {a.source_id for a in group if sources.get(a.source_id, {}).get("type") not in (None, "primary")}
+        ran = {a.source_id for a in group if sources.get(a.source_id, {}).get("type") not in (None, "primary")}
         for a in group:
             if sources.get(a.source_id, {}).get("type") == "primary":
-                coverage[a.key] = len(outlets)
+                coverage[a.key] = len(ran)
     return coverage
 
 
@@ -154,6 +155,9 @@ class Edition:
     # Which missing sides ran a story in a separate report, what was asked and answered (elsewhere.py)
     elsewhere: dict | None = None
     separate: dict[int, list[dict]] = field(default_factory=dict)  # those reports, as {story id: reports}
+    # Which outlets ran what every side covered, what was asked and answered (outlets.py)
+    outlet_checks: dict | None = None
+    by_outlet: dict = field(default_factory=lambda: {"wide": [], "quiet": []})  # what the page shows of it
 
     @classmethod
     def load(cls, conn, sources: dict[str, Source], date: str | None = None) -> "Edition":
@@ -167,16 +171,17 @@ class Edition:
         snapshot, down = db.load_extra(conn, date, "sources"), db.load_extra(conn, date, "feeds_down")
         stories, marks = db.load_edition(conn, date), db.load_extra(conn, date, "reposts")
         # Today's owners say nothing about an edition that kept no source list.
-        outlets = sources_from_records(snapshot) if snapshot is not None else \
+        listed = sources_from_records(snapshot) if snapshot is not None else \
             {sid: replace(s, owner=None) for sid, s in sources.items()}
-        return cls(date, stories, outlets,
+        return cls(date, stories, listed,
                    db.load_extra(conn, date, "markets", []), down or [],
                    db.load_extra(conn, date, "collection_window"), snapshot is not None and down is not None,
                    updated_at=db.load_extra(conn, date, "updated_at"),
                    reposts=marks if marks is not None else _find_reposts(stories, {}, {}),
                    joins=db.load_extra(conn, date, "joins"), moved=db.load_extra(conn, date, "moved", {}),
                    overviews=db.load_extra(conn, date, "overviews", []), elsewhere=db.load_extra(conn, date, "elsewhere"),
-                   separate=elsewhere.for_day(conn, date, stories, outlets))
+                   separate=elsewhere.for_day(conn, date, stories, listed),
+                   outlet_checks=db.load_extra(conn, date, "outlet_checks"), by_outlet=outlets.for_day(conn, date, stories, listed))
 
     def save(self, conn, articles: list[Article] | None = None, clusters: list[list[Article]] | None = None) -> None:
         """Store it, replacing any earlier run for the same date. Sets story ids."""
@@ -206,6 +211,12 @@ class Edition:
         self.elsewhere = record
         db.save_extra(conn, self.date, "elsewhere", record)
         self.separate = elsewhere.for_day(conn, self.date, self.stories, self.sources)
+
+    def set_outlet_checks(self, conn, record: dict) -> None:
+        """Needs a saved edition, like `set_elsewhere`."""
+        self.outlet_checks = record
+        db.save_extra(conn, self.date, "outlet_checks", record)
+        self.by_outlet = outlets.for_day(conn, self.date, self.stories, self.sources)
 
     def page_data(self, base_url: str, sample: bool = False, data_url: str | None = None,
                   corrections: list[dict] | None = None, research_url: str | None = None,
@@ -238,6 +249,8 @@ class Edition:
             "sources": _sources(self.sources),
             "moved": self.moved,
             "overviews": [{k: o[k] for k in ("subject", "headline", "bullets", "written_by", "branches")} for o in self.overviews],
+            "wide": self.by_outlet["wide"],
+            "quiet": self.by_outlet["quiet"],
             "stories": [
                 {
                     "id": s.id,
@@ -305,6 +318,7 @@ class Edition:
             "moved": self.moved,
             "overviews": self.overviews,
             "elsewhere": self.elsewhere,
+            "outlet_checks": self.outlet_checks,
             "stories": [
                 {
                     "id": s.id,
@@ -363,6 +377,7 @@ def _restore_file(conn, data: dict) -> None:
     db.replace_edition(conn, data["edition"], stories)
     db.save_extra(conn, data["edition"], "overviews", data.get("overviews", []))
     db.save_extra(conn, data["edition"], "elsewhere", data.get("elsewhere"))
+    db.save_extra(conn, data["edition"], "outlet_checks", data.get("outlet_checks"))
     # A second run the same day needs the first one's joins.
     grouping = (data.get("editorial") or {}).get("grouping") or {}
     db.save_extra(conn, data["edition"], "joins", grouping.get("joins"))

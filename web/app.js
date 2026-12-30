@@ -693,10 +693,16 @@
     leftOut("left-out-all", res);
   }
 
-  // What each outlet covered, measured against stories every side covered.
+  // What each outlet covered, measured against what every side covered. Stories on one big
+  // subject are one entry, and an outlet's other reports were checked before it's called
+  // missing (standardedition/outlets.py).
   function renderOutlets() {
     var everyone = D.stories.map(function (s) { return scoreStory(s, []); });
-    var wide = everyone.filter(function (x) { return x.score.leans.length === 3; });
+    function storiesOf(e) { return everyone.filter(function (x) { return e.stories.indexOf(x.story.id) >= 0; }); }
+    var wide = (D.wide || []).filter(function (e) { return storiesOf(e).length; }).map(function (e) {
+      return { subject: e.subject, ran: e.ran, elsewhere: e.elsewhere,
+        name: e.subject ? "News on " + e.subject + " (" + plural(e.stories.length, "story", "stories") + ")" : storiesOf(e)[0].story.headline };
+    });
     var box = $("outlet-list");
     box.innerHTML = "";
     var groups = [["Left", "left"], ["Center", "center"], ["Right", "right"], ["Unrated", "unrated"]];
@@ -711,26 +717,51 @@
       ]);
       ids.forEach(function (id) {
         function has(x) { return x.articles.some(function (a) { return a.source_id === id; }); }
-        var covered = wide.filter(has);
-        var missed = wide.filter(function (x) { return !has(x); });
+        function near(e, sure) { return e.elsewhere.filter(function (a) { return a.source_id === id && a.sure === sure; }); }
+        var inside = wide.filter(function (e) { return e.ran[id]; });
+        var apart = wide.filter(function (e) { return !e.ran[id] && near(e, true).length; });
+        var unclear = wide.filter(function (e) { return !e.ran[id] && !near(e, true).length && near(e, false).length; });
+        var missed = wide.filter(function (e) { return !e.ran[id] && !near(e, true).length && !near(e, false).length; });
+        // Not finding a report means something only if the feed was read and had reports in it.
+        var unread = D.coverage_known === false ? "We have no full record of which feeds we could read for this edition, so there's no count."
+          : (D.feeds_down || []).indexOf(id) >= 0 ? "We couldn't read all of its feed for this edition, so there's no count."
+          : (D.quiet || []).indexOf(id) >= 0 ? "Its feed had no reports in this edition's window, so there's no count." : "";
         var oneSided = rated ? everyone.filter(function (x) {
           var gap = x.score.leans.length === 1 && has(x) && C.coverageGap(x, C.DEFAULTS);
           return gap && !gap.apart.length && !gap.unreadSides.length;
         }) : [];
         var total = everyone.filter(has).length;
-        var pct = wide.length ? Math.round(100 * covered.length / wide.length) : 0;
+        var covered = inside.length + apart.length;
+        var pct = wide.length ? Math.round(100 * covered / wide.length) : 0;
         var row = el("div", { className: "outlet" }, [
           el("div", { className: "outlet-head" }, [el("h3", { text: D.sources[id].name }),
             el("span", { text: plural(total, "story", "stories") + " in today's edition" })]),
           ownerLine(D.sources[id], true),
-          wide.length ? el("div", { className: "ratio" }, [
+          unread ? el("p", { className: "label", text: unread }) : wide.length ? el("div", { className: "ratio" }, [
             el("span", { className: "track lean-" + g[1], role: "img", "aria-label": pct + " percent" }, [el("i", { style: "width:" + pct + "%" })]),
-            el("span", { text: "Covered " + covered.length + " of " + wide.length + " stories that every side covered" })
+            el("span", { text: "Covered " + covered + " of " + wide.length + " stories that every side covered" +
+              (unclear.length ? ", and " + unclear.length + " unclear" : "") })
           ]) : el("p", { className: "label", text: "No story today was covered by every side." })
         ]);
-        if (missed.length) {
-          row.appendChild(el("p", { className: "label", text: "Didn't run:" }));
-          row.appendChild(el("ul", {}, missed.map(function (x) { return el("li", { text: x.story.headline }); })));
+        function linked(e, sure) {
+          return el("li", {}, [e.name + ": "].concat(near(e, sure).slice(0, 1).map(function (a) {
+            return el("a", { href: a.url, target: "_blank", rel: "noopener", text: a.title });
+          })));
+        }
+        inside.filter(function (e) { return e.subject; }).forEach(function (e) {
+          row.appendChild(el("p", { className: "label", text: plural(e.ran[id], "report", "reports") + " on " + e.subject }));
+        });
+        if (apart.length) {
+          row.appendChild(el("p", { className: "label", text: "Covered in a separate report:" }));
+          row.appendChild(el("ul", {}, apart.map(function (e) { return linked(e, true); })));
+        }
+        if (unclear.length) {
+          row.appendChild(el("p", { className: "label", text: "Unclear, because a similar report may be about it:" }));
+          row.appendChild(el("ul", {}, unclear.map(function (e) { return linked(e, false); })));
+        }
+        if (missed.length && !unread) {
+          row.appendChild(el("p", { className: "label", text: "Not found in its feed:" }));
+          row.appendChild(el("ul", {}, missed.map(function (e) { return el("li", { text: e.name }); })));
         }
         if (oneSided.length) {
           row.appendChild(el("p", { className: "label", text: "Ran, but only its side covered:" }));
