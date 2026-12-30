@@ -44,7 +44,7 @@ Agreement only counts when sources are independent, and every outlet can miss th
 
 1. **Show, don't rule.** The site shows evidence. It doesn't decide for the reader. This is why we never highlight or mark words in outlets' text.
 2. **The gap is the signal.** Who didn't cover a story is the most distinctive thing on the page, and it gets the only stripes.
-3. **Calm is a feature.** Nothing flashes or competes for attention, and the one thing that moves, the market ticker, is slow, stops under the cursor and holds still on touch screens. The edition has an end.
+3. **Calm is a feature.** Nothing flashes, moves by itself or competes for attention. The edition has an end.
 4. **Plain at the top, open everywhere else.** The masthead states the name and gets out of the way. The site earns trust by showing its work, not by dressing as an old newspaper.
 5. **Nothing hidden.** Any claim the site makes links to its proof.
 6. **Built for every reader.** Each decision has to survive other languages, slow connections, screen readers and blocked domains.
@@ -454,7 +454,7 @@ Flat segments with direct labels where possible. Follow the score chart colors a
 
 ### Market closes
 
-A slow scrolling ticker of the latest closes under the navigation, in Source Sans 3 at 15px. FRED posts each series on its own schedule, so the label gives the newest date and any value that lags shows its own. It's the latest close, not a live price, and that's on purpose: FRED is free and the site updates once a day. It stops on hover or keyboard focus. On touch screens and with `prefers-reduced-motion` it holds still and the reader swipes it instead, because moving content needs a way to stop it. Each value links to its source, and rises or falls are shown with words or signs as well as color.
+A still row of the latest closes on Today, after the stories, in Source Sans 3 at 15px. It wraps on narrow screens and never scrolls or moves. FRED posts each series on its own schedule, so the heading gives the newest date and any value that lags shows its own. It's the latest close, not a live price, and that's on purpose: FRED is free and its values suit an edition published at fixed times. The values are a list under a heading. Each one links to its source with a 44px target, and "up," "down" or "unchanged" is written out, so color is never the only sign. The S&P 500, Nasdaq and Dow are a link to FRED's chart with no numbers, because their owners don't allow the values to be republished. The notice FRED's terms require sits under that and is hidden with them.
 
 ### Notices
 
@@ -483,7 +483,7 @@ If an image is ever needed outside the edition, like a social preview, use the l
 
 ## 9. Motion
 
-The page holds still, with one exception: the market ticker. All other motion only responds to what the reader does.
+The page holds still. Motion only responds to what the reader does.
 
 - **Allowed:** opening a section, switching a tab, a "Copied" confirmation, and focus and hover changes. 120 to 200ms, ease-out.
 - **Not allowed:** autoplay, loading animations on arrival, parallax, any other loop, or elements fading in as you scroll.
@@ -582,7 +582,7 @@ Do these in order, in small changes. Nothing here changes the rubric or the data
 3. **Coverage scale:** ticks and stripes as specified, keeping the existing three states and screen-reader labels.
 4. **Today page:** the lead and list layout, the one-sided band and the closing.
 5. **Other tabs:** apply the type and spacing, then remove the old card styles.
-6. **Market closes:** restyle the scrolling ticker.
+6. **Market closes:** a still row on Today.
 7. **About page:** build it once its words are written (L11).
 8. **Before launch:** the favicon and the social preview (L10). Both are built.
 
@@ -598,7 +598,7 @@ Before merging any change a reader can see:
 - [ ] It works by keyboard and with a screen reader.
 - [ ] The only colors added are the side colors on a scale and amber for a coverage gap.
 - [ ] Words follow section 2, and any claim links to proof.
-- [ ] Nothing moves unless the reader caused it, except the ticker.
+- [ ] Nothing moves unless the reader caused it.
 - [ ] It would still work in another language.
 
 ---
@@ -631,6 +631,7 @@ Before merging any change a reader can see:
 | 2026-12-29 | No "The" in the logo | It matches standardedition.org. The name in text stays The Standard Edition |
 | 2026-12-29 | Left-aligned masthead and footer | A box centered over a page looks like a sticker. Sharing a row with the navigation also brings the news up the page |
 | 2026-12-29 | Today leads with the stories, with no opening sentence | The count and coverage summary repeated what each story already shows. Coverage health moved to the bottom of the page |
+| 2026-12-30 | Market closes are a still row on Today | Replaces the scrolling ticker, which had ended up in a closed section nobody found. A still row needs no way to stop it |
 
 ### What we took from the references
 
@@ -649,7 +650,7 @@ Before merging any change a reader can see:
 The palette and reading typography remain. These rules supersede conflicting version-1 component guidance above:
 
 - Lead text comes first on phones; the duplicate large coverage picture is hidden below 881px. Compact labeled coverage bars remain visible.
-- Market closes live in an optional disclosure under How it works, not in the masthead of every page.
+- Market closes are a still row on Today, after the stories, not in the masthead of every page. (Changed 2026-12-30: they were in a closed section under How it works, where readers didn't find them.)
 - Coverage health has a compact disclosure at the bottom of Today: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
 - Reader settings use a single column. Topics, breadth and reading length are primary; ranking weights and individual sources are under Advanced. All categories is explicit, and narrowing retains at least one category. URL recipes keep their existing contract.
 - Put summary provenance near the reading text. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.

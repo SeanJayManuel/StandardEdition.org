@@ -95,12 +95,12 @@ Goal: a real edition, published on schedule every day, that the maintainer would
 - **Gaps:** two unusual days have been measured (the first is in the [appendix](#appendix-first-check-on-real-news-2026-11-05)), and it needs a normal news week. Rubric thresholds are uncalibrated: on the first day only about 10 stories would be written, and only 1 reached all three sides. Official records joining news stories is still untested, and needs the Congress key. This doesn't need a model, so it can run locally.
 - **Done when:** a week of real editions is hand-checked for wrongly merged or split stories, the settings are updated, and `docs/clustering.md` and `docs/ranking.md` record the result.
 
-### L7. Market ticker permissions 🟡 S
+### L7. Market closes permissions 🟡 S
 
-- **Exists:** the ticker, which is hidden if FRED can't be reached. It shows the latest close FRED has, and a series that lags shows its own date. FRED has no live prices, and the edition is built before markets open, so the newest close is usually the prior trading day's. Decided (2026-11-05): stay with FRED's free closes, not live prices.
-- **Checked (2026-12-14):** FRED marks the S&P 500, Dow and Nasdaq series "Copyrighted: Pre-Approval Required", so all three were removed, including from the published 2026-11-13 edition. The Treasury yields, oil and dollar series are public domain and stay. The footer now carries the notice FRED's API terms require.
+- **Exists:** a row of closes on Today, which is hidden if FRED can't be reached. It shows the latest close FRED has, and a series that lags shows its own date. FRED has no live prices, and the edition is built before markets open, so the newest close is usually the prior trading day's. Decided (2026-11-05): stay with FRED's free closes, not live prices.
+- **Checked (2026-12-14):** FRED marks the S&P 500, Dow and Nasdaq series "Copyrighted: Pre-Approval Required", so all three were removed, including from the published 2026-11-13 edition. The Treasury yields, oil and dollar series are public domain and stay. The notice FRED's API terms require sits under the values on Today.
 - **Gaps:** FRED's API terms also restrict storing and archiving its data, and every edition file keeps that day's closes. Reading the same public-domain numbers straight from the Treasury, the EIA and the Federal Reserve would avoid that.
-- **Done when:** the ticker reads from sources whose terms allow the numbers to be archived.
+- **Done when:** the row reads from sources whose terms allow the numbers to be archived.
 
 ### L8. Failure handling and alerts 🟡 S
 
@@ -564,7 +564,7 @@ A separate list of what people are talking about that the outlets we read aren't
 
 ### X2. Prediction market odds ⬜ M
 
-Where a story has an open question ("Will the bill be signed?"), show the market's odds beside it, like the market ticker.
+Where a story has an open question ("Will the bill be signed?"), show the market's odds beside it, like the market closes.
 
 - **Gaps:** which markets, and whether their terms allow it. Thin markets are easy to push around, so each needs a minimum amount of trading before it's shown. Showing odds could look like an endorsement of betting, or of the outcome.
 - **Rules:** the odds are always labeled as a market's price, with a link to the market and no effect on any score.
