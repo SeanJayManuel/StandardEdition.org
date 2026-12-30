@@ -148,8 +148,13 @@
           return D.coverage_known === false || unread.concat(similar).some(function (id) { return lean(id) === l; });
         }),
         unread: names(unread),
-        ours: !off.some(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; })
+        ours: keptAll(p)
       };
+    }
+    // Whether the reader kept every rated outlet. With one turned off, a side can look
+    // empty because of their settings, so nothing may say we found no coverage there.
+    function keptAll(p) {
+      return !excluded(p).some(function (id) { return D.sources[id] && SPECTRUM.indexOf(D.sources[id].lean) >= 0; });
     }
     function few(names) {
       if (names.length > 3) names = names.slice(0, 2).concat((names.length - 2) + " others");
@@ -433,7 +438,7 @@
       DEFAULTS: DEFAULTS, score: score, lane: lane, isBlindspot: isBlindspot, coverageGap: coverageGap, blindspotWords: blindspotWords, unreadWords: unreadWords, apartWords: apartWords, explain: explain, scoreStory: scoreStory,
       select: select, spotlight: spotlight, frontPage: frontPage, fromQuery: fromQuery, toQuery: toQuery, rss: rss,
       blindspots: blindspots, blindspotRss: blindspotRss,
-      isStatement: isStatement, excluded: excluded, cleanWeights: cleanWeights, cleanName: cleanName,
+      isStatement: isStatement, excluded: excluded, keptAll: keptAll, cleanWeights: cleanWeights, cleanName: cleanName,
       weightsFor: weightsFor, link: link, recipes: recipes
     };
   }

@@ -14,9 +14,8 @@
     function storyItem(date, x) {
       // Today's stories open here. Older ones have a permanent page.
       var href = date === D.edition ? "#story-" + x.story.id : core.storyPath(date, x.story.id);
-      return el("li", {}, [ctx.symbol(x.story.topic), el("div", {}, [
-        el("h3", { className: "headline" }, [el("a", { href: href, text: x.story.headline })]),
-        ctx.coverage(x), el("span", { text: x.words })])]);
+      return el("li", {}, [ctx.symbol(x.story.topic), el("h3", { className: "headline" }, [el("a", { href: href, text: x.story.headline })]),
+        ctx.coverage(x)]);
     }
     // What a day's list can't show, said plainly instead of claimed.
     function limits(day) {

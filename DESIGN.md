@@ -35,7 +35,7 @@ Agreement only counts when sources are independent, and every outlet can miss th
 | **For** | People who want to stay informed without being worked up or steered |
 | **Instead of** | Endless feeds, a single trusted outlet, or giving up on the news |
 | **Category** | A public daily edition, not a news app and not an aggregator feed |
-| **What only we do** | Every ranking rule, source label and dollar is public, and readers can change the rules |
+| **What only we do** | Every ranking rule and source label is public, and readers can change the rules |
 | **What readers get** | A short, calm read, a clear view of who said what, and their own conclusion |
 
 **We say no to:** ads, accounts, tracking, engagement metrics, infinite scroll, breaking-news alerts, sports for now, and telling readers what to think.
@@ -59,9 +59,9 @@ Agreement only counts when sources are independent, and every outlet can miss th
 | --- | --- | --- |
 | One line | Social bios, search results | The day's news, twice a day. Who covered it, who didn't, and every rule in public. |
 | Short | About page opening, link previews | The Standard Edition reads outlets across the political spectrum and public records, then publishes one plain edition a day. It's free, with no ads, accounts or tracking. The rules are public, and you can change them. |
-| Long | About page | The thesis, how a story gets chosen, who runs it, how it's paid for, and the FAQ |
+| Long | About page | The thesis, how a story gets chosen, who runs it, and the FAQ |
 
-**Tagline:** "100% transparent. 100% free. Always." This ends every page, in the footer, and sits under the About opening. It's the brand's main line, and it's a promise we have to keep: everything behind the site stays public, and nothing goes behind a paywall.
+**Tagline:** "100% transparent. 100% free. Always." This ends every page, in the footer, and sits under the About opening. It's the brand's main line, and it's a promise we have to keep: the rules, the sources and the code all stay public, and nothing goes behind a paywall.
 
 ### Voice
 
@@ -273,7 +273,7 @@ CJK fonts are large, so test them on slow connections. Native system fonts are a
 | --- | --- |
 | Page width | 1180px maximum, centered |
 | Side margin | 32px on desktop, 16px on phone |
-| Main columns | Lead story takes 3 parts, Also today takes 2, with a 48px gap |
+| Main columns | The lead story runs across the page. Also today sits under it in two equal columns, with a 48px gap |
 | Base spacing | Multiples of 4px: 8, 12, 16, 24, 32, 48, 64 |
 
 Below 880px, everything falls into one column, with the lead story first. The DOM order must match the visual order at all sizes.
@@ -290,30 +290,44 @@ Below 880px, everything falls into one column, with the lead story first. The DO
  │ address       │ Today  All stories  Outlets  ...  About
  └───────────────┘ ────────────────────────────
 
- Lead headline                   Also today
- ▮▮ ▮▮ ▮▮▮                       ─────────────
- Left 2  Center 2  Right 3       Story
-                                 ▮ ▮▮ ▮
- • Bullets                       ─────────────
- What's next                     Story
- See all outlets                 ▨ ▮ ▮
-                                 Left: no outlet ran this
+ ◎      Lead headline                 + Branch  6
+ World  ▮▮ ▮▮ ▮▮▮                       Its top story
+        Left: 2  Center: 2  Right: 3  + Branch  4
+        Summary                         Its top story
+ ──────────────────────────────────────────────
+ Also today
+ ◎      Story                ◎      Story
+ World  ▮ ▮▮ ▮               World  ▨ ▮ ▮
+        Summary                     Summary
 
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░ Only one side covered                      ░
  ░ Story              Story                   ░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 
- See all 17 stories
+ (See all 17 stories)
+ ──────────────────────────────────────────────
+ Market closes, your settings, coverage health
  ──────────────────────────────────────────────
  100% transparent. 100% free. Always.
 ```
 
 **The order of importance:** logo, lead headline, coverage scale, everything else.
 
+When a big subject leads with its own summary, its branches sit in a column beside the text from 1040px, and under it below that. Any other lead has the row to itself.
+
 ### Other pages
 
-Every tab keeps the same masthead, then a page title with a short introduction, then its content in one column up to 44em wide. Tools, tables and charts may use the full 1180px.
+Every tab keeps the same masthead, then a page title with a short introduction, then its content. Reading text stays in one column up to 44em wide. Lists, tools, tables and charts may use the full 1180px. Past editions, dated days and permanent story pages carry the same eight links, so a reader who lands on one can get anywhere.
+
+### Room without emptiness
+
+A page can be too busy and too empty at once. These rules keep both down:
+
+- **Say a thing once.** A note true of every row goes above the list, not in each row. A row speaks up only when it differs.
+- **Show the answer, close the detail.** Long lists sit in a closed section whose label gives the count and what's inside, like "5 not checked yet, 2 only its side covered."
+- **Fill the row or shorten it.** Don't leave half the page blank beside a long column. Put related parts side by side, and balance the columns.
+- **A list is for finding, a page is for reading.** In a list, a story is a headline, one sentence and its scale. The rest is on the story's own page.
 
 ### No cards by default
 
@@ -349,23 +363,23 @@ The plate sits top left. Beside it is the date, with when the edition was last u
 
 ### Opening sentence
 
-Today has none: it leads with the stories, and each story shows its own coverage. Its heading, "Today's stories," is there only for screen readers. A sentence appears in its place when there are no stories to show, saying why and what to do next. About and Ledger still open with a sentence.
+Today has none: it leads with the stories, and each story shows its own coverage. Its heading, "Today's stories," is there only for screen readers. A sentence appears in its place when there are no stories to show, saying why and what to do next. About still opens with a sentence.
 
 ### Lead story
 
-Headline, coverage scale with counts, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
+Headline, coverage scale with counts, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
 
 The headlines appear plain and unmarked. No highlighting, underlining or scoring of outlets' words, here or anywhere.
 
 ### Story row
 
-Category symbol and name on the left. Beside them: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account.
+Category symbol and name on the left. Beside them: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account. The line above the list says once that summaries are AI-generated. A row gives its own source line only when its words came another way, like an outlet's own headline. "Continuing story" and earlier days are on the story's page.
 
 ### More on a subject
 
 When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of all 32 stories on Cuba," and its own counts follow in words. It's always closed at first, because its job is to keep one event from filling the page.
 
-When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, its top story's headline, how many stories it has, and its own compact scale, beside the text on a wide screen and under it on a phone. The headline isn't a link, because the subject has no page of its own. A gap in a branch is said of the group: "No right outlet we read is in this group."
+When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, how many stories it has and its top story's headline. It has no scale of its own: the one above counts the whole subject, and each story inside gives its counts in words. The headline isn't a link, because the subject has no page of its own. A branch adds a line only when a side is missing, and says it of the group: "No right outlet we read is in this group."
 
 ### Category symbol
 
@@ -401,31 +415,31 @@ The scale is the brand's signature, and appears on every story. It has three equ
 | Size | Height | Labels |
 | --- | --- | --- |
 | Lead | 10px | Count below each segment ("Left: 2") |
-| Compact | 8px | Count below each segment, plus a note when a side is missing |
+| Compact | 8px | Count below each segment, plus a note when a side is missing and the page doesn't already say so |
 
 **Rules:**
 
 - Segments are always equal width, whatever the outlet count.
 - A label never breaks across lines. Where space is tight, give the scale more width.
 - Ticks fill their segment, with a 2px gap between them.
-- Every scale has its labels, and a key sits nearby: "Each mark is one outlet that ran the story. Stripes mean no outlet on that side ran it." How it works explains it in full.
-- A gap must never rely on color alone. The stripes are the pattern, and the note says it in words.
+- Every scale has its labels, and each list of them has one key above it: "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side, within our collection window." When the reader has turned off a rated outlet, the key says "in the outlets you kept," because a side can then look empty by their choice. How it works explains it in full.
+- A gap must never rely on color alone. The stripes are the pattern, and the count under them ("Right: 0") or the note says it in words.
 - The whole scale has one screen-reader label, like "Left 2, center 2, right 3."
-- A side that ran the news in a report outside the story is never shown as a gap either. Its count reads "separate", and the note names the outlets.
-- An unread side is never shown as a gap. Don't claim silence when we simply couldn't look.
+- A side that ran the news in a report outside the story is never shown as a gap either. Its count reads "separate", and a note names the outlets, on Today and in All stories.
+- An unread side is never shown as a gap. Don't claim silence when we simply couldn't look. Its count reads "unknown", and a note says why, on Today and in All stories. If the whole edition has no record of its feeds, the key says so once.
 - The order stays left, center, right in every language, including right-to-left ones.
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The symbol and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. Each story states the fact in the established wording. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
+A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The symbol and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. There are three to a row on a desktop, and four stories sit as two pairs, so none is left alone. Each story states the fact in the established wording. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
 
 ### Blind spots page
 
-Opened from the one-sided band and the footer, at `#blind-spots`. It isn't a tab, because a ninth one would wrap onto a third row on a phone. The sides are plain links with counts (`#blind-spots?side=left`), so each has its own address and Back works. Below them, each day is a row: the date on the left, its stories on the right in the band's layout. A day with none says so, and a day we can't judge says why instead of showing a gap.
+Opened from the one-sided band and the footer, at `#blind-spots`. It isn't a tab, because a ninth one would wrap onto a third row on a phone. The sides are plain links with counts (`#blind-spots?side=left`), so each has its own address and Back works. Below them, each day is a row: the date on the left, its stories on the right in the band's layout. The introduction says these are stories only one side ran, so a story doesn't repeat it: its scale shows which side. A day with none says so, and a day we can't judge says why instead of showing a gap.
 
 ### Closing
 
-Today ends with a link to all stories, then the footer. This is the anti-infinite-scroll moment, and it should feel finished.
+The stories end with one pill, "See all 44 stories," right after the one-sided band. Below it, after a hairline, the day's small print sits together: market closes, what the reader's settings show and hide, and coverage health. Then comes the footer. This is the anti-infinite-scroll moment, and it should feel finished.
 
 ### Footer
 
@@ -441,7 +455,7 @@ Every headline opens its own page at `#story-N`: the scale with its key, the bul
 | --- | --- | --- |
 | Primary | `--ink` background, `--desk` text, pill, 44px tall | The one main action on a screen, like "Look up" |
 | Secondary | `--control` border, pill, 44px tall | Everything else, like "Copy" |
-| Link | Underlined text | Going somewhere |
+| Link | Underlined text | Going somewhere. The one exception is the link that ends Today, which is a pill |
 
 Button labels say what happens ("Copy link," then "Copied"). Links never end in an arrow.
 
@@ -531,13 +545,12 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
 | Tab | Job | Notes |
 | --- | --- | --- |
 | **Today** | Read the day, then stop | As specified above |
-| **All stories** | See everything, by topic | Story rows under topic headings |
-| **Ledger** (from the footer) | See every dollar in and out | An opening sentence with the totals, then tables read from `LEDGER.md` |
+| **All stories** | Find a story, by topic | An index: headline, one sentence and the scale under topic headings. The rest is on the story's page |
 | **Blind spots** (from Today and the footer) | Look back at what one side alone ran | By day, narrowed by side, with the rule and the feed one click away |
-| **Outlets** | Compare what each outlet ran | Table first, plain definitions |
+| **Outlets** | Compare what each outlet ran | One bar per outlet, all the same length, in a column per side. The count and owner show, and the lists behind them are closed |
 | **Research** | Check a claim or record | Search leads the page. The site never says whether a claim is true |
-| **How it works** | Prove the method | Plain steps, then the formula, then live numbers |
-| **Your feed** | Own the rules | Settings first. Every change shows its effect |
+| **How it works** | Prove the method | Plain steps, then the formula, then live numbers. The ten highest scores show and the rest are closed |
+| **Your feed** | Own the rules | Settings first, from the left edge like every page. Every change shows its effect |
 | **About us** | Explain why, and who | See below |
 
 ### About us page (roadmap L11)
@@ -545,7 +558,7 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
 1. **Mission:** one short paragraph.
 2. **The thesis:** what commonalities across sources can show, and where that falls short.
 3. **What we believe:** the principles from the README.
-4. **Who runs it and who pays:** with a link to the ledger.
+4. **Who runs it:** and that there are no ads or investors.
 5. **FAQ:**
    - Is this written by AI?
    - Who pays for it?
@@ -556,7 +569,7 @@ Planned in roadmap items I1 to I6. New work should stay ready for them.
    - How do I challenge a decision?
 6. **Contact:** corrections and challenges.
 
-Every answer should link to its evidence: code, ledger, source list or correction log.
+Every answer should link to its evidence: code, source list or correction log.
 
 ---
 
@@ -639,6 +652,10 @@ Before merging any change a reader can see:
 | 2026-12-30 | Market closes are a still row on Today | Replaces the scrolling ticker, which had ended up in a closed section nobody found. A still row needs no way to stop it |
 | 2026-12-30 | Category symbols in place of the coverage pictures | The circles repeated the scale beside them. A symbol adds something new: what kind of story it is |
 | 2026-12-30 | A Culture category, not Other | Stories about actors, films and the arts were filed under States & Cities, Health & Science or Technology. "Other" would tell readers nothing |
+| 2026-12-30 | Say a thing once, and close the detail | Every page felt busy and empty at once. All stories ran every summary in full, Outlets listed everything it knew, and the same notes repeated on each row |
+| 2026-12-30 | Today's stories end before its small print | Market closes and coverage health sat between the news and the link to the rest of it |
+| 2026-12-30 | The same menu on permanent pages | A reader who opened a shared story or a past day could reach only three of the eight sections |
+| 2026-12-30 | No public ledger | With no income and a few dollars of costs, it was more than a side project needs. The rules, sources and code are what the tagline promises |
 
 ### What we took from the references
 
@@ -660,6 +677,6 @@ The palette and reading typography remain. These rules supersede conflicting ver
 - Market closes are a still row on Today, after the stories, not in the masthead of every page. (Changed 2026-12-30: they were in a closed section under How it works, where readers didn't find them.)
 - Coverage health has a compact disclosure at the bottom of Today: recorded collection window, unavailable sources, provisional labels and the limitations of RSS sampling. Say “not found in the feeds we read,” not that an outlet ignored or missed something.
 - Reader settings use a single column. Topics, breadth and reading length are primary; ranking weights and individual sources are under Advanced. All categories is explicit, and narrowing retains at least one category. URL recipes keep their existing contract.
-- Put summary provenance near the reading text. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.
+- Put summary provenance near the reading text. A list of summaries says it once, above its rows, and a row whose words came another way says so itself. This covers Today, All stories and past days. Statement evidence is an expandable list of original-source quotations. A model-supported statement is not an independently established fact; numeric matching alone must never be described as verification of the claim.
 - Past editions and stories have permanent dated URLs and readable HTML without JavaScript. Share links target these pages. Keep navigation, readable line length and the same type families across both reader and archive.
 - Fonts are served from this site, with their licenses in `web/brand/fonts/`. No runtime request to a third-party font host is necessary.

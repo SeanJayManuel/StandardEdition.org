@@ -61,7 +61,7 @@ A subject with 8 or more stories also gets its own headline and summary, so the 
 - **It's written from our own stories,** which are already checked, and goes through the same style rules and fact check against them.
 - **Both sides or neither.** The model writes what supporters and opponents say as two separate sentences. If either is missing or fails a check, both are left out.
 - **The branches are a fixed list:** What happened, The case for and against, Congress and politics, Other countries respond, Public reaction, Wider effects, and Also. The model only picks one for each story. It can't name a branch, because a name is framing. A branch with one story joins Also.
-- **Each branch shows who covered it.** How stories were sorted decides a gap there, so the page says "No right outlet we read is in this group", never that a side ignored something.
+- **Each branch opens to show who covered each story,** and a closed one says when a side is missing. How stories were sorted decides a gap there, so the page says "No right outlet we read is in this group", never that a side ignored something.
 - **Any doubt means the plain list.** That's what readers get if there's no model, the headline fails a check, the model says the stories aren't one event, or a reader's settings hide more than half of them.
 
 The summary, its fact-check log and the branches are in the edition file under `overviews`. A second run keeps them if the subject's stories are the same.
@@ -101,7 +101,7 @@ What it still gets wrong: a report that words the news very differently may not 
 
 The [Outlets](https://standardedition.org/#outlets) page counts how much of what every side covered each outlet covered too. It used to look only inside each story's own group of reports. On 30 December 2026 it counted 11 stories, 5 of them about Cuba, and gave NPR, Reason and The Dispatch 0 of 11, though each had run reports on the strikes. [`outlets.py`](../standardedition/outlets.py) now does this:
 
-- **A big subject counts once.** When two or more of the stories are about one [big subject](#one-place-for-each-big-subject), they're one entry. Any report in the subject's stories counts, and so does any with the subject's name in its headline. One opinion piece counts the same as 16 reports, so the page shows the number.
+- **A big subject counts once.** When two or more of the stories are about one [big subject](#one-place-for-each-big-subject), they're one entry. Any report in the subject's stories counts, and so does any with the subject's name in its headline. One opinion piece counts the same as 16 reports, so the page shows the number, like "16 reports on Cuba".
 - **We look for similar reports before we say "Not found in its feed".** For each other outlet we take its closest report by meaning, by shared words, and by a name the story is about, like "Eastwood". Each is compared with one of the story's headlines at a time. If any is similar enough, the writer model is asked about it. If none is, nothing is asked. This question is looser than the one above: a follow-up, a reaction or an opinion counts, because the claim is that the outlet didn't cover the story at all. A yes must be repeated, and the page links the report.
 - **Unsure: we say unclear.** With no answer, a very similar headline counts as unsure.
 - **Until the check has finished, we say "at least" and "Not checked yet for other reports".** That covers editions from before this check, a run with no model, and a failed call.

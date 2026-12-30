@@ -244,7 +244,7 @@ const see = () => ({ hash: dom.window.location.hash, hidden: d.getElementById("v
     links: [...n.querySelectorAll(".headline a")].map((a) => a.getAttribute("href")),
     scales: [...n.querySelectorAll(".scale")].map((s) => s.getAttribute("aria-label")),
     counts: [...n.querySelectorAll(".scale-counts")].map((s) => [...s.children].map((c) => c.textContent).join(", ")),
-    words: [...n.querySelectorAll(".quick li > div > span:last-child")].map((s) => s.textContent),
+    words: [...n.querySelectorAll(".quick li > span:not(.symbol):not(.coverage)")].map((s) => s.textContent),
     notes: [...n.querySelectorAll("p")].map((p) => p.textContent) })) });
 (async () => {
   const loading = see(); await wait(); const seen = [see()];
@@ -307,7 +307,7 @@ def test_page_groups_by_day_and_says_what_it_cant(tmp_path):
         others = {"left": "center and right", "right": "left and center"}
         assert sorted(shown["counts"]) == sorted(covered[s] for s in sides)
         assert sorted(shown["scales"]) == [f"Covered by {s}. No coverage found in our feeds from {others[s]}" for s in sides]
-        assert sorted(shown["words"]) == [f"Among the outlets we read, only {s} outlets ran this." for s in sides]
+        assert shown["words"] == []  # the page's own first sentence says it for every row
 
 
 @JSDOM

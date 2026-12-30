@@ -53,7 +53,6 @@ function see() {
       headline: text(n.querySelector("h4")), why: text(n.querySelector(".why")),
       bullets: n.querySelectorAll(".bullets li").length, sources: n.querySelectorAll(".source-line a").length,
     })),
-    scoreLine: text(document.querySelector("#all .score")),
     chartLabel: stack && stack.getAttribute("aria-label"),
     chartWidths: stack && [...stack.querySelectorAll("i")].map((n) => parseFloat(n.style.width)),
     chartNote: text(byId("chart-weights")),
@@ -75,6 +74,11 @@ async function main() {
   const loaded = see();
   const gapSides = document.querySelectorAll(".side.gap").length;
   const oneSide = [...document.querySelectorAll("#one-side .quick a")].map((n) => n.getAttribute("href"));
+  const index = [...document.querySelectorAll("#all article.story")].map((n) => ({
+    headline: text(n.querySelector(".headline")), first: text(n.querySelector(".first")),
+    scale: n.querySelector(".scale") && n.querySelector(".scale").getAttribute("aria-label"),
+    counts: [...n.querySelectorAll(".scale-counts span")].map((x) => x.textContent),
+    note: text(n.querySelector(".row-note")), provenance: text(n.querySelector(".provenance")), more: n.querySelectorAll("button, details, ul").length }));
   const threshold = byId("threshold-strict");
   threshold.checked = true;
   threshold.dispatchEvent(new Event("change"));
@@ -95,10 +99,6 @@ async function main() {
     closesTitle: text(byId("closes-title")),
     fredNotice: byId("fred-notice").closest("[hidden]") ? null : text(byId("fred-notice")),
     closeDates: texts("#closes-list .close-date"),
-    ledgerLede: text(byId("ledger-lede")),
-    ledgerRows: document.querySelectorAll("#ledger-out tbody tr").length,
-    ledgerIn: text(byId("ledger-in")),
-    ledgerRules: document.querySelectorAll("#ledger-rules li").length,
     dataLink: !!document.querySelector("#data-line a"),
     feedUrl: byId("feed-url").value,
     docs,
@@ -125,7 +125,9 @@ async function main() {
     outlets: [...document.querySelectorAll("#outlet-list .outlet")].map((n) => ({
       name: text(n.querySelector("h3")), group: text(n.closest(".sheet").querySelector("h2")),
       owner: text(n.querySelector(".owner")), link: n.querySelector(".owner a") && n.querySelector(".owner a").href,
-      ratio: text(n.querySelector(".ratio")), items: [...n.querySelectorAll("li")].map((x) => x.textContent),
+      count: text(n.querySelector(".outlet-head span")), ratio: n.querySelector(".track") && n.querySelector(".track").getAttribute("aria-label"),
+      closed: text(n.querySelector("summary")), open: !!n.querySelector("details[open]"),
+      checked: text(n.querySelector(".owner-checked")), items: [...n.querySelectorAll("li")].map((x) => x.textContent),
       labels: [...n.querySelectorAll(".label")].map((x) => x.textContent) })),
     ownerNote: !byId("owner-note").hidden,
     storyOwners: texts("#story-page .owner"),
@@ -136,12 +138,23 @@ async function main() {
       name: text(n.querySelector(".symbol-name")), drawn: !!n.querySelector("svg > *"),
       hidden: n.querySelector(".symbol-art").getAttribute("aria-hidden") })),
     symbolKey: [...document.querySelectorAll("#symbol-key > div")].map((n) => ({ name: text(n.querySelector("dt")), drawn: !!n.querySelector("svg > *") })),
+    alsoNote: text(document.querySelector("#spot-rest .sheet-head p")),
+    rowProvenance: texts("#spot-rest .provenance"),
+    todayOrder: [...byId("view-today").children].map((n) => n.id || n.className),
+    index,
+    allKey: byId("all-key").hidden ? null : text(byId("all-key")),
+    outletsKey: byId("outlets-key").hidden ? null : text(byId("outlets-key")),
+    leadBadges: texts("#spotlight .badge"),
+    storyProvenance: texts("#story-page .provenance"),
+    scores: { shown: document.querySelectorAll("#score-chart > .row").length, closed: document.querySelectorAll("#score-chart details .row").length,
+      label: text(document.querySelector("#score-chart summary")) },
     moreOn: [...document.querySelectorAll("#view-today .more-on")].map((n) => ({
       label: text(n.querySelector("summary")), open: n.open,
       links: [...n.querySelectorAll("a")].map((a) => a.getAttribute("href")) })),
     branches: [...document.querySelectorAll("#view-today .branch")].map((n) => ({
-      name: text(n.querySelector(".branch-name")), note: text(n.querySelector(".branch-note")), open: n.open,
-      links: n.querySelectorAll("li a").length, spoken: n.querySelector(".scale").getAttribute("aria-label") })),
+      name: text(n.querySelector(".branch-name")), count: text(n.querySelector(".branch-count")), note: text(n.querySelector(".branch-note")),
+      open: n.open, links: n.querySelectorAll("li a").length, covered: [...n.querySelectorAll("li span")].map((x) => x.textContent) })),
+    branchesBesideLead: !!document.querySelector(".lead > .branches"),
     leadHeadline: text(document.querySelector("#spotlight .headline")),
     subjectCoverage: texts("#view-today .subject-coverage > p"),
     leadCounts: texts("#spotlight .scale-counts span"),
@@ -169,16 +182,16 @@ async function main() {
   };
 
   // Developing stories: nothing is fetched until a reader asks.
-  const toggle = document.querySelector("#all .earlier-toggle");
-  report.earlierButtons = document.querySelectorAll("#all .earlier-toggle").length;
+  const toggle = document.querySelector("#story-page .earlier-toggle");
+  report.earlierButtons = document.querySelectorAll("#story-page .earlier-toggle").length;
   report.fetchedOnLoad = fetched.length;
   if (toggle) {
     toggle.click();
     await tick(); await tick(); await tick();
-    const box = toggle.closest("article").querySelector(".earlier");
+    const box = document.querySelector("#story-page .earlier");
     report.earlier = {
       days: [...box.querySelectorAll(".earlier-day")].map((n) => ({
-        when: text(n.querySelector(".topic")), headline: text(n.querySelector("h4")),
+        when: text(n.querySelector(".topic")), headline: text(n.querySelector("h3")),
         bullets: n.querySelectorAll(".bullets li").length, sources: n.querySelectorAll(".source-line a").length,
       })),
       message: text(box.querySelector(".hint")),

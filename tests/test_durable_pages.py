@@ -72,6 +72,19 @@ def test_archive_index_and_edition_link_to_durable_pages():
     assert '/editions/2025-01-02/' in index
 
 
+def test_a_past_day_says_how_its_summaries_were_written():
+    snapshot = json.loads(json.dumps(SNAPSHOT))
+    first = snapshot["stories"][0]
+    borrowed = {"method": "numbers", "headline": {"from": "outlet", "sources": [{"source_id": "old", "url": "", "quote": ""}]}}
+    snapshot["stories"] += [{**first, "id": 8, "written_by": "fallback"}, {**first, "id": 9, "checks": borrowed}, {**first, "id": 10, "written_by": ""}]
+    page = render.render_archived_edition(snapshot, "https://news.example")
+    assert page.count("Summaries are AI-generated.") == 1
+    notes = [part.split("</p>")[0] for part in page.split('<p class="hint">')[1:]]
+    assert notes == ["Automated fallback summary.", "AI-generated summary. Headline from Historical outlet.", "Summary provenance not recorded."]
+    snapshot["stories"] = snapshot["stories"][1:2]
+    assert "AI-generated" not in render.render_archived_edition(snapshot, "https://news.example").split("<main")[1]
+
+
 def test_versioned_article_references_and_claim_evidence_are_preserved():
     snapshot = json.loads(json.dumps(SNAPSHOT))
     snapshot["articles"][0]["key"] = "https://example.org/report#edition-event-signed"

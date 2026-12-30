@@ -141,6 +141,22 @@ def _source_link(article: dict, sources: dict, owners: bool = False) -> str:
     return f'<li>{title} <span class="hint">— {_escape(source.get("name", article.get("source_id", "Unknown source")))}</span>{owner}</li>'
 
 
+# The reader page's sections, in the order of its menu in web/index.html.
+SECTIONS = [("Today", "/"), ("All stories", "/#all-stories"), ("Outlets", "/#outlets"), ("Research", "/#research"),
+            ("Past editions", "/editions/"), ("How it works", "/#how-it-works"), ("Your feed", "/#your-feed"),
+            ("About us", "/#about")]
+
+
+def _sections(path: str) -> str:
+    """The same menu as the reader page. A day or a story is inside Past editions, which
+    is marked as the reader's place, but only the calendar itself is that page."""
+    def link(name: str, address: str) -> str:
+        here = address == "/editions/" and path.startswith(address)
+        current = f' aria-current="{"page" if path == address else "true"}"' if here else ""
+        return f'<a href="{address}"{current}>{name}</a>'
+    return f'<nav class="tabs" aria-label="Sections">{"".join(link(*s) for s in SECTIONS)}</nav>'
+
+
 def _document(title: str, description: str, path: str, body: str, base_url: str, wide: bool = False) -> str:
     """A complete reading surface, which needs no JavaScript or external asset.
     `wide` uses the full page width, for pages that list things rather than tell one story."""
@@ -161,26 +177,41 @@ def _document(title: str, description: str, path: str, body: str, base_url: str,
 <link rel="icon" type="image/svg+xml" sizes="any" href="/brand/favicon.svg?v=3"><style>{css}
 .archive-reading {{ max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }}
 .archive-reading.wide {{ max-width: 1180px; padding-inline: var(--gutter); }}
-.archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; }}
-.archive-reading h2 {{ font: 500 26px/1.3 var(--read); }}
-.archive-reading article {{ padding-block: 24px; border-bottom: 1px solid var(--line); }}
-.archive-reading .archive-nav {{ display:flex; flex-wrap:wrap; gap: 8px 24px; margin-block:16px 32px; }}
-.archive-reading .archive-nav a {{ display:inline-flex; align-items:center; min-height:44px; }}
+.archive-reading .tabs {{ flex-wrap:wrap; justify-content:space-between; gap:0 12px; margin-top:8px; }}
+.archive-reading main > :first-child {{ margin-top:28px; }}
+.archive-reading h1 {{ font: 500 clamp(28px,5vw,42px)/1.2 var(--read); overflow-wrap: anywhere; margin:28px 0 12px; }}
+.archive-reading .hint + h1 {{ margin-top:8px; }}
+.archive-reading h2 {{ font: 500 21px/1.3 var(--read); margin:0 0 8px; }}
+.archive-reading section {{ margin-top:32px; }}
+.archive-reading section > ul {{ list-style:none; padding:0; }}
+.archive-reading article {{ padding-block: 16px; border-bottom: 1px solid var(--line); }}
+.archive-reading article h2 {{ font-size:20px; margin:0; }}
+.archive-reading article a {{ text-decoration:none; }}
+.archive-reading article a:hover {{ text-decoration:underline; }}
 .archive-reading li {{ margin-block:8px; overflow-wrap:anywhere; }}
-.archive-reading details {{ margin-block:24px; }}
-.archive-reading summary {{ cursor:pointer; padding-block:12px; }}
+.archive-reading .bullets li {{ margin-block:4px; }}
+.archive-reading details {{ border-top:1px solid var(--line); }}
+.archive-reading main > details {{ margin-top:20px; }}
+.archive-reading footer {{ border-top:1px solid var(--ink); margin-top:32px; }}
 .archive-reading .other-days {{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 32px; margin-block:16px; border-block:1px solid var(--line); }}
 .archive-reading .other-days a {{ display:inline-flex; align-items:center; min-height:44px; }}
 .archive-reading .pick-year {{ display:flex; align-items:center; gap:12px; margin-block:24px; }}
 .archive-reading .pick-year select {{ font:600 16px/1.2 var(--font); color:var(--ink); background-color:var(--desk); border:1px solid var(--control); border-radius:0; padding:0 38px 0 12px; min-height:44px; }}
 .archive-reading .months {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(322px,100%),1fr)); gap:32px 32px; align-items:start; }}
 .archive-reading .month caption {{ font:600 16px/1.5 var(--font); text-align:left; padding:0 0 4px; }}
+/* The menu sits beside the plate where there's room, as on the reader page. */
+@media (min-width: 1081px) {{
+  .archive-reading.wide header {{ display:grid; grid-template-columns:max-content minmax(0,1fr); column-gap:32px; align-items:end; }}
+}}
+@media (max-width: 880px) {{
+  .archive-reading .tabs {{ justify-content:flex-start; gap:0 18px; }}
+}}
 @media (min-width: 1040px) {{
   .archive-reading .edition-stories {{ column-count:2; column-gap:48px; }}
   .archive-reading .edition-stories article {{ break-inside:avoid; }}
 }}
 </style></head><body><div class="archive-reading{' wide' if wide else ''}">
-<header><a href="/" class="logo logo-small" aria-label="The Standard Edition" translate="no"><span class="logo-name" aria-hidden="true">Standard<br>Edition</span></a><nav class="archive-nav" aria-label="Sections"><a href="/">Today</a><a href="/editions/">Past editions</a><a href="/#how-it-works">How it works</a></nav></header>
+<header><a href="/" class="logo logo-small" aria-label="The Standard Edition" translate="no"><span class="logo-name" aria-hidden="true">Standard<br>Edition</span></a>{_sections(path)}</header>
 <main id="main">{body}</main><footer><p>100% transparent. 100% free. Always.</p></footer>
 </div></body></html>'''
 
@@ -204,6 +235,13 @@ def _borrowed_headline(story: dict, sources: dict) -> str:
     return f" Headline from {sources.get(source_id, {}).get('name', source_id)}."
 
 
+def _provenance(story: dict) -> str:
+    """How a story's summary was made."""
+    writer = story.get("written_by", "")
+    return ("Sample summary" if writer == "mock" else "Automated fallback summary" if writer == "fallback"
+            else "AI-generated summary" if writer else "Summary provenance not recorded")
+
+
 def _story_body(snapshot: dict, story: dict) -> str:
     date = snapshot["edition"]
     sources = snapshot.get("sources", {})
@@ -212,8 +250,7 @@ def _story_body(snapshot: dict, story: dict) -> str:
     if snapshot.get("sample") or story.get("written_by") == "mock":
         parts.insert(0, '<p class="note">Sample edition. These stories and outlets are invented.</p>')
     writer = story.get("written_by", "")
-    provenance = "Sample summary" if writer == "mock" else "Automated fallback summary" if writer == "fallback" else "AI-generated summary" if writer else "Summary provenance not recorded"
-    parts.append('<p class="hint">' + provenance + (f' · {_escape(writer)}' if writer else '') +
+    parts.append('<p class="hint">' + _provenance(story) + (f' · {_escape(writer)}' if writer else '') +
                  '.' + _escape(_borrowed_headline(story, sources)) + ' Read the original reporting below.</p>')
     parts.append('<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul>')
     if story.get("whats_next"):
@@ -277,18 +314,24 @@ def render_archived_edition(snapshot: dict, base_url: str, days: list[str] = ())
     date = snapshot["edition"]
     other_days = _other_days(date, days)
     nav = f'<nav aria-label="Other editions">{other_days}</nav>' if other_days else ""
-    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.</p>'
-    if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in snapshot.get("stories", [])):
+    stories, sources = snapshot.get("stories", []), snapshot.get("sources", {})
+    # How each summary was made. Said once when it's the usual way, and on the story when it isn't.
+    made = [_provenance(s) + "." + _borrowed_headline(s, sources) for s in stories]
+    usual = "AI-generated summary."
+    body = f'<h1>Edition of {long_date(date)}</h1>{updated_line(snapshot.get("updated_at"))}{nav}<p>The published edition, before reader settings. Source labels reflect the saved edition where available.{" Summaries are AI-generated." if usual in made else ""}</p>'
+    if snapshot.get("sample") or any(s.get("written_by") == "mock" for s in stories):
         body = '<p class="note">Sample edition. These stories and outlets are invented.</p>' + body
     body += '<div class="edition-stories">'
-    for story in snapshot.get("stories", []):
+    for story, how in zip(stories, made, strict=True):
         heading = _escape(story["headline"])
         if story.get("id") is not None:
             heading = f'<a href="{story_path(date, story["id"])}">{heading}</a>'
         body += f'<article><h2>{heading}</h2>'
+        if how != usual and story.get("written_by") != "mock":  # the note at the top covers samples
+            body += f'<p class="hint">{_escape(how)}</p>'
         body += '<ul class="bullets">' + ''.join(f'<li>{_escape(b)}</li>' for b in story.get("bullets", [])) + '</ul></article>'
     body += '</div>'
-    if not snapshot.get("stories"):
+    if not stories:
         body += '<p>No stories were published in this edition.</p>'
     else:
         body += other_days  # again at the end, where a reader finishes

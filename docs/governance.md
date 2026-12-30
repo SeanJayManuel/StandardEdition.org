@@ -18,4 +18,4 @@ If a proposal is declined, the maintainer should state the reason and what evide
 
 ## Publication and funding
 
-Only authorized maintainers operate production credentials and publication workflows. Contributions and donations do not buy favorable labels, coverage, or influence over ranking. Spending remains in `LEDGER.md`. Response times are best effort; this project has no guaranteed review or support SLA.
+Only authorized maintainers operate production credentials and publication workflows. Contributions and donations do not buy favorable labels, coverage, or influence over ranking. Response times are best effort; this project has no guaranteed review or support SLA.

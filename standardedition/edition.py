@@ -35,7 +35,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import config, db, elsewhere, ledger, outlets, rubric, threads
+from . import config, db, elsewhere, outlets, rubric, threads
 from .db import Article, Story
 from .reposts import reposts
 from .sources import Source
@@ -239,7 +239,6 @@ class Edition:
             "contact_email": config.CONTACT_EMAIL,
             "data_url": data_url,
             "corrections": corrections or [],
-            "ledger": ledger.load(),
             "markets": self.markets,
             "feeds_down": self.feeds_down,
             "feeds_partial": self.feeds_partial,

@@ -114,9 +114,10 @@ def test_outlets_tab_shows_each_owner_with_its_page(built):
     page = open_page(built, f"{BASE}/#outlets")
     rows = {r["name"]: r for r in page["outlets"]}
     assert page["errors"] == [] and page["ownerNote"] is True
-    assert rows["Capital Wire"]["owner"] == "Owner: Meridian Press Group (checked Nov 1, 2026)"
+    assert rows["Capital Wire"]["owner"] == "Owner: Meridian Press Group"
+    assert rows["Capital Wire"]["checked"] == "Owner checked Nov 1, 2026"
     assert rows["Capital Wire"]["link"] == "https://example.org/owners/capital-wire"
-    assert rows["Global Report"]["owner"] is None  # not confirmed, so nothing is claimed
+    assert rows["Global Report"]["owner"] is None and rows["Global Report"]["checked"] is None  # not confirmed, so nothing is claimed
 
 
 @jsdom
