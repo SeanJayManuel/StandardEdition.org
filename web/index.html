@@ -394,41 +394,38 @@
 
     <div class="sheet prose">
       <h2>Our mission</h2>
-      <p>We want people to see what happened, who covered it and who didn't, so they can make up their own minds. The Standard Edition is free to read and free to copy, and every decision behind it is open to question.</p>
-      <p>Our goal is for anyone to have that view, in their own language, wherever they live, including places where news is restricted. Today we cover the United States, and the rest is on our <a href="__REPO_URL__/blob/main/docs/roadmap.md">public roadmap</a>.</p>
+      <p>We want people to see what happened, who covered it and who didn't. The Standard Edition is free to read and copy, and every decision behind it is public.</p>
+      <p>Our goal is for anyone to have access, wherever they live, including places where news is restricted. Today we cover the United States. <a href="__REPO_URL__/blob/main/docs/roadmap.md">Other countries come later</a>.</p>
     </div>
 
     <div class="sheet prose">
       <h2>The idea behind it</h2>
-      <p>Most people think media bias is about how a story is written. The bigger bias is which stories get told at all.</p>
-      <p>Gather enough reporting from across the political spectrum, and what the sources have in common points toward what's true. So we read outlets on the left, center and right, put government records beside them, and show where coverage is missing.</p>
-      <p>This has limits. Outlets repeating one wire report aren't really separate sources, and we're still working on how to count that. Every outlet can also miss the same thing. That's why we show the evidence and leave the conclusion to you.</p>
+      <p>Bias can show in how a story is written. The bigger bias is which stories get told at all.</p>
+      <p>We can't confirm what's true. But what many sources across the political spectrum have in common gets us closer to it. So we read outlets on the left, center and right, put government records beside them, and show where coverage is missing.</p>
+      <p>This has limits. Outlets repeating one wire report aren't really separate sources, and every outlet can miss the same thing. So we show the evidence and aim to leave the conclusion to you.</p>
     </div>
 
     <div class="sheet beliefs">
       <h2>What we believe</h2>
       <ul>
-        <li><b>Free, permanently.</b> No ads, paywall, premium tier or accounts, and we never sell your data.</li>
+        <li><b>Free, permanently.</b> No ads, paywall or accounts, and we never sell your data.</li>
         <li><b>Every decision is visible.</b> Sources, labels, ranking and writing rules are public.</li>
         <li><b>You own the algorithm.</b> Our rules are a starting point, and you can change them.</li>
-        <li><b>Show the whole spread.</b> You can see who covered a story and who didn't.</li>
-        <li><b>Records sit next to the reporting.</b> Laws, rules and rulings appear beside the coverage.</li>
-        <li><b>Local news matters.</b> State and city coverage is on the way as a full part of the edition.</li>
+        <li><b>Local news matters.</b> State and city coverage is on the way.</li>
         <li><b>Boring on purpose.</b> Twice a day, with no outrage, infinite scroll or engagement metrics.</li>
-        <li><b>Open books.</b> Every dollar in and out is published.</li>
-        <li><b>No tracking.</b> No third-party analytics, ad pixels or profiles. Our host, Cloudflare, runs a bot check that can set a cookie to tell people from bots.</li>
+        <li><b>Open books.</b> Every dollar in and out is <a href="#ledger">published</a>.</li>
+        <li><b>No tracking.</b> No third-party analytics, ad pixels or profiles. Our host, Cloudflare, may set a cookie to block bots.</li>
       </ul>
     </div>
 
     <div class="sheet prose">
-      <h2>Who runs it and who pays</h2>
-      <p>The Standard Edition is an open-source project run by Sean Manuel, not a business. It has no growth target, no exit and nothing to sell. It has no ads and no investors, and it doesn't take donations yet.</p>
-      <p>Every cost is listed in the <a href="#ledger">public ledger</a>, and every change to the rules is a <a href="__REPO_URL__">public commit</a>.</p>
+      <h2>Not a business</h2>
+      <p>The Standard Edition is an open-source project with nothing to sell. It has no ads and no investors.</p>
     </div>
 
     <div class="sheet prose" id="contact">
       <h2>Contact us</h2>
-      <p>To report a mistake, challenge a label or propose a change, <a href="__REPO_URL__/issues/new/choose">open a public issue</a>. Anyone can read it, and that's on purpose.</p>
+      <p><a href="__REPO_URL__/issues/new/choose">Open a public issue</a> to report a mistake, challenge a label or propose a change. Corrections appear in <a href="#how-it-works">How it works</a>.</p>
       <p id="contact-email" hidden></p>
     </div>
 
@@ -436,19 +433,17 @@
       <h2>Questions people ask</h2>
       <div class="answers">
       <div class="qa"><h3>Is this written by AI?</h3>
-      <p>Yes. A model writes each summary from the outlets' own reporting, following our <a href="__REPO_URL__/blob/main/editorial/style_guide.md">style guide</a>. A banned-word check rejects loaded language, and any number in a summary has to appear in the sources.</p></div>
+      <p>Yes. A model writes each summary from the outlets' own reporting, following our <a href="__REPO_URL__/blob/main/editorial/style_guide.md">style guide</a>. We reject loaded words, and every number has to appear in the sources. We aim to move to an open-source, open-weight model soon.</p></div>
       <div class="qa"><h3>Are you biased?</h3>
-      <p>Every system has biases, and that includes ours. The difference is that you can inspect ours: the <a href="#how-it-works">source list, labels and scoring</a> are all public, and <a href="#your-feed">your settings</a> can change them for you.</p></div>
+      <p>Every system is, including ours. To help curb that, our <a href="#how-it-works">source list, labels and scoring</a> are public. You can turn off sources and change the scoring in <a href="#your-feed">your settings</a>.</p></div>
       <div class="qa"><h3>Why is an outlet labeled the way it is?</h3>
-      <p>An outlet without published ratings has a left, center or right label we set, or is unrated. When ratings from published media-bias services are added, the label becomes their average. You can see each label in <a href="#how-it-works">How it works</a>.</p></div>
+      <p>We average published media-bias ratings where we've added them. Otherwise we set the label ourselves or leave the outlet unrated. You can see each label in <a href="#how-it-works">How it works</a>.</p></div>
       <div class="qa"><h3>Why was a story left out?</h3>
-      <p>A published rule decides which stories get written, and your settings decide which of those you see. Today lists anything your settings hid, and why.</p></div>
+      <p>A published rule decides which stories get written. Your settings can hide some of those, and Today lists what they hid and why.</p></div>
       <div class="qa"><h3>Does this tell me what's true?</h3>
-      <p>No. We aren't fact-checkers. We show who said what and what the records say, so you can get as close to the truth as the evidence allows.</p></div>
+      <p>No. We aren't fact-checkers. We show who said what and what the records say, to get you closer to the truth.</p></div>
       <div class="qa"><h3>Do you track me?</h3>
-      <p>No. Your settings stay in your browser and your feed address, and there are no accounts.</p></div>
-      <div class="qa"><h3>How do I challenge a decision?</h3>
-      <p><a href="__REPO_URL__/issues/new/choose">Open a public issue</a> to challenge a label, report a wrong story, or propose a source or rule change. Corrections appear in <a href="#how-it-works">How it works</a>.</p></div>
+      <p>No. There are no accounts, and your settings stay in your browser and feed address.</p></div>
       </div>
     </div>
   </section>
