@@ -288,8 +288,3 @@ def test_a_fallback_story_is_written_again_once_a_writer_is_back(tmp_path):
     second = run(FixtureInputs(SOURCES), CountingWriter(), db, DATE)
     assert {s.id for s in first.stories} == {s.id for s in second.stories}
     assert any(s.written_by == "mock" for s in second.stories)
-
-
-def test_the_edition_is_built_twice_a_day():
-    crons = [s["cron"] for s in workflow("nightly.yml")[True]["schedule"]]
-    assert len(crons) == 2

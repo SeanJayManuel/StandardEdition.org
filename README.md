@@ -228,8 +228,18 @@ The nightly workflow then builds the edition, exports the site and deploys it.
 To host somewhere without functions, export with `--static-feed` to get a
 fixed default `feed.xml`.
 
-Run `pipeline run` twice a day (cron, or the GitHub Actions workflow in
-`.github/workflows/nightly.yml`). A second run for the same date updates that
+The workflow runs twice a day and publishes at about 6 am and 5 pm Eastern. A small
+Cloudflare Worker in `timer/` starts it, because GitHub's own schedule can be hours
+late. GitHub's schedule stays as a backup for days the timer didn't work. To set the
+timer up:
+
+1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new)
+   for this repo only, with "Actions: Read and write".
+2. Run `npx wrangler deploy --config timer/wrangler.jsonc`.
+3. Run `npx wrangler secret put GITHUB_TOKEN --config timer/wrangler.jsonc` and paste the token.
+   Repeat this step with a new token before the old one expires.
+
+A second run for the same date updates that
 edition: published stories keep their links, and only stories with new reports
 are written again. See [the decision record](docs/decisions/0001-two-editions-a-day.md).
 
