@@ -46,8 +46,8 @@ _KEYWORDS = {
                        "measles"],
     "tech": ["recall", "software", "artificial intelligence", "chip", "app", "e-bike", "cyber", "data breach",
              "hackers"],
-    # A leading space keeps "actor" from matching "factor".
-    "culture": [" actor", " actress", " film", " movie", " singer", " album", " musician", " novelist", " museum", " box office"],
+    # Spaces keep "actor" from matching "factor", and "film" from matching "filmed".
+    "culture": [" actor", " actress", " film ", " films", " filmmaker", " movie", " singer", " album", " musician", " novelist", " museum", " box office"],
 }
 
 

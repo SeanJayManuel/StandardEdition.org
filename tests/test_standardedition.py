@@ -359,4 +359,5 @@ def test_feed_times_are_read_as_utc_on_any_machine(monkeypatch):
 
 def test_culture_stories_are_told_apart_from_words_that_only_look_alike():
     assert guess_topic("Yellowstone actor dies at 80") == "culture"
+    assert guess_topic("Police officer charged after man filmed being beaten") != "culture"
     assert guess_topic("Factors behind the rise in unemployment") == "economy"
