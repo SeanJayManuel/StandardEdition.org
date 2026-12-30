@@ -12,9 +12,10 @@ The product publishes a daily edition. Build-time Python work produces static fi
 | Reader | Settings, selection, routing, and accessible presentation | `web/core.js`, `web/app.js`, `web/blindspots.js`, `web/index.html`, `web/style.css` |
 | Offline copy | Keeps the last edition a reader opened, for when there's no connection. Network first, and never handles feeds, `/mcp`, `/api/` or `/archive/` | `web/sw.js`, `web/brand/site.webmanifest`, filled in by `render.py` |
 | Research | Searchable record/story index and historical source context | `research.py`, `search_index.py`, `web/core.js`, `web/search_cli.cjs`, `functions/mcp.js` |
+| Timer | Starts the publishing workflow at 5:40 am and 4:40 pm Eastern | `timer/` |
 | Edge | Read published data to serve custom feeds and MCP | `functions/` |
 
-Paths in the table are under `standardedition/` unless qualified. [GLOSSARY.md](../GLOSSARY.md) defines the domain vocabulary.
+Paths in the table are under `standardedition/` unless qualified, except `web/`, `functions/` and `timer/`. [GLOSSARY.md](../GLOSSARY.md) defines the domain vocabulary.
 
 ## Contracts worth preserving
 

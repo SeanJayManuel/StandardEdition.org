@@ -54,7 +54,7 @@ def test_the_alert_job_can_only_write_issues():
     flow = workflow("nightly.yml")
     alert = flow["jobs"]["alert"]
     assert flow["permissions"] == {"contents": "read"} and alert["permissions"] == {"issues": "write"}
-    assert alert["needs"] == ["build", "archive", "deploy"] and "always()" in alert["if"]
+    assert alert["needs"] == ["timer", "build", "archive", "deploy"] and "always()" in alert["if"]
     assert "secrets." not in json.dumps(alert)
     steps = flow["jobs"]["build"]["steps"]
     names = [s.get("name") for s in steps]
