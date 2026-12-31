@@ -397,8 +397,8 @@ One line drawing per category, beside each story on Today, in the one-sided band
 
 - **Drawn in `--ink` only,** as 2px outlines on a 48-unit grid. It sits straight on the page, with no ground, box or tint.
 - **88px on the lead story,** 72px beside a row and 56px in the one-sided band and on a phone.
-- **Alone on Today,** in the stories and the one-sided band. The name is one tap away on the story's page, and How it works lists them all.
-- **With the category's name** under it on Blind spots, in 14px `--muted` text. Everywhere, the drawing is hidden from screen readers and the name isn't.
+- **Alone on Today and Blind spots.** The name is one tap away on the story's page, and How it works lists them all.
+- **With the category's name** under it in How it works, in 14px `--muted` text. Everywhere, the drawing is hidden from screen readers and the name isn't.
 - **On a story page** it's 28px and sits beside the category name above the headline, both centered on one line.
 - **Flush left.** The empty units at the sides of the grid are cut off, so a drawing starts where the text does.
 - **One per category, never per story.** A symbol picked for a story would frame it.

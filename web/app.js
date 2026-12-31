@@ -222,7 +222,7 @@
     if (SYMBOLS[topic]) box.innerHTML = '<svg viewBox="' + margin + " 0 " + (48 - 2 * margin) + ' 48">' + SYMBOLS[topic] + "</svg>";
     return box;
   }
-  // The symbol beside a story, with its category's name. Today shows only the drawing and keeps the name for screen readers.
+  // The symbol beside a story, with its category's name. Today and Blind spots show only the drawing and keep the name for screen readers.
   function symbol(topic) {
     return el("span", { className: "symbol" }, [drawing(topic), el("span", { className: "symbol-name", text: D.topics[topic] || topic })]);
   }
