@@ -76,7 +76,7 @@ A story that doesn't reach the threshold, but that at least 2 rated outlets ran,
 
 - **It counts outlets.** Weights and the score play no part, so the same rule holds for left, center and right. Before this rule, a three-outlet story on the left was dropped while the same story on the right was kept, because of how outlet weights and types add up.
 - **Scores and the main list don't change.** A story already above the threshold stays there.
-- **It's a fact about our list.** The page says "Among the outlets we read, only right outlets ran this", not that the other side ignored the story. If a reader turned off a source, it says "Among the outlets you kept".
+- **It's a fact about our list.** The RSS feed says "Among the outlets we read, only right outlets ran this", not that the other side ignored the story. On the page, the heading and the coverage bar say it. If a reader turned off a source, each story there says "Among the outlets you kept".
 - **We don't claim what we couldn't check.** If a feed on a side the story lacks failed that day, the page says so and makes no claim, and that side of the coverage scale stays blank instead of striped. Each edition file lists the failed feeds under `feeds_down`. If that record is missing, we make no claim about any side the story lacks.
 
 ### Checking the other sides' reports

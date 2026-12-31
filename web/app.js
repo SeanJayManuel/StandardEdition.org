@@ -19,11 +19,12 @@
   };
   var VIEWS = ["today", "all-stories", "outlets", "research", "how-it-works", "your-feed", "about", "story", "blind-spots"];
   var KEY_WORDS = "Each mark represents an outlet in our feeds. Stripes mean no coverage found on that side in our collection window. Coverage is not a measure of truth.";
-  // The key above a list of stories, with what's true of every row, so no row repeats it.
-  function listKey(stories) {
-    var usual = stories.some(function (s) { return evidence.usual(s); });
-    return "Each mark is one outlet in our feeds. Stripes mean no coverage found on that side" + (C.keptAll(prefs) ? "" : " in the outlets you kept") +
-      ", within our collection window." + (usual ? " Summaries are AI-generated." : "");
+  // What a list of stories has to say once, above it. How it works explains the scale.
+  // `said` is for a page that has already said its summaries are AI-generated.
+  function listKey(stories, said) {
+    var usual = !said && stories.some(function (s) { return evidence.usual(s); });
+    return [C.keptAll(prefs) ? "" : "Stripes mean no coverage found on that side in the outlets you kept.",
+      usual ? "Summaries are AI-generated." : ""].filter(Boolean).join(" ");
   }
 
   // Rubric and settings live in core.js, shared with the feed function.
@@ -230,11 +231,12 @@
   function summary(s) {
     return el("p", { className: "what", text: s.bullets.join(" ") });
   }
+  // What the scale can't show: why a side is separate or unknown, or empty by the reader's own choice.
   function gapWords(item) {
     var gap = gapOf(item), words = gap.apart.length ? C.apartWords(gap) + ". " : "";
     if (gap.unreadSides.length) return words + C.unreadWords(gap) + ".";
-    if (!gap.missing.length) return words.trim();
-    return words + "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds " + (gap.ours ? "we read." : "you kept.");
+    if (!gap.missing.length || gap.ours) return words.trim();
+    return words + "No coverage found in the " + listWords(gap.missing).replace(" and ", " or ") + " feeds you kept.";
   }
 
   // What each side reported, for sides the reader kept. One side alone would only
@@ -371,7 +373,7 @@
     var item = place.item, whole = place.whole, s = item.story, sc = item.score, record = recordWords(sc);
     var node = el("article", { className: "story" }, [headline(s, "h2")]);
     if (headlinesOnly) return node;
-    var note = !sc.outlets ? noCoverage(item) : whole ? ownCoverage(item) : sc.leans.length < 3 ? gapWords(item) : "";
+    var note = !sc.outlets ? noCoverage(item) : !whole && sc.leans.length < 3 ? gapWords(item) : "";
     [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null, record ? el("p", { className: "row-note", text: record }) : null,
       provenance(s), summary(s), whatsNext(s),
       el("div", { className: "meta" }, [note ? el("span", { className: "coverage", text: note }) : null,
@@ -402,15 +404,15 @@
     var node = el("article", { className: "story row-story" }, [!headlinesOnly && sc.outlets ? symbol(s.topic) : null, headline(s, "h3"), under]);
     if (headlinesOnly) return node;
     var notes = recordWords(sc) ? [recordWords(sc)] : [];
-    if (whole) notes.push(ownCoverage(item));
-    else if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(item));
+    var gap = !whole && sc.outlets && sc.leans.length < 3 ? gapWords(item) : "";
+    if (gap) notes.push(gap);
     [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null,
       notes.length ? el("p", { className: "row-note", text: notes.join(" ") }) : null,
       ownProvenance(s), summary(s), whatsNext(s)
     ].forEach(function (part) { if (part) under.appendChild(part); });
     return node;
   }
-  // The usual line is said once for the section, so a row carries one only when its own is different.
+  // The usual line is said once for the page, so a row carries one only when its own is different.
   // The bar on a sample edition already says that everything in it is invented.
   function ownProvenance(s) { return evidence.usual(s) || (D.sample && s.written_by === "mock") ? null : provenance(s); }
 
@@ -428,7 +430,6 @@
     return el("div", { className: "subject-coverage" }, [
       el("p", { text: "Coverage of all " + (place.more.length + 1) + " stories on " + place.subject }), coverage(place.whole)]);
   }
-  function ownCoverage(item) { return "Outlets on this story alone: " + sideWords(item).toLowerCase() + "."; }
 
   // The rest of a big subject's stories, closed under the one that has its place.
   function moreOn(place) {
@@ -581,8 +582,10 @@
     restBox.innerHTML = "";
     restBox.className = hl ? "headlines-only" : "";
     if (top.length > 1) {
+      var opener = top[0].overview || top[0].item.story;
+      var also = listKey(top.slice(1).map(function (p) { return p.overview || p.item.story; }), evidence.usual(opener));
       restBox.appendChild(el("section", { className: "sheet", "aria-label": "Also today" }, [
-        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), hl ? null : el("p", { text: listKey(top.slice(1).map(function (p) { return p.overview || p.item.story; })) })]),
+        el("div", { className: "sheet-head" }, [el("h2", { text: "Also today" }), also && !hl ? el("p", { text: also }) : null]),
         el("div", { className: "also-grid" }, top.slice(1).map(function (p) {
           var row = p.overview ? subjectNode(p, hl, false) : storyRow(p, hl), more = moreOn(p);
           // Inside the row's last block, so rows side by side still line up.
@@ -627,8 +630,10 @@
       el("div", { className: "sheet-head" }, [el("h2", { text: "Only one side covered" }),
         el("p", { text: "A gap isn't proof of anything. It's worth a second look." })]),
       el("ul", { className: "quick" }, rows.map(function (x) {
+        // The heading says what a plain gap means, so only a doubt or the reader's own choice needs words.
+        var gap = gapOf(x), plain = gap.ours && !gap.apart.length && !gap.unreadSides.length;
         return el("li", {}, [symbol(x.story.topic), el("a", { href: "#story-" + x.story.id, text: x.story.headline }),
-          coverage(x), el("span", { text: C.blindspotWords(x, prefs) })]);
+          coverage(x), plain ? null : el("span", { text: C.blindspotWords(x, prefs) })]);
       })),
       folded.length ? el("p", { className: "row-note" }, [plural(folded.length, "more one-sided story is", "more one-sided stories are") +
         " about " + listWords(about) + ", which already " + (about.length === 1 ? "has its" : "have their") + " place on this page. ",
@@ -651,9 +656,9 @@
       ? plural(res.shown.length, "story", "stories") + " in " + plural(order.length, "category", "categories") +
         ", highest score first in each. " + plural(official, "is", "are") + " backed by a government record."
       : D.stories.length ? "Nothing matches your settings." : "No stories in this edition.";
-    $("all-key").textContent = listKey(res.shown.map(function (x) { return x.story; })) + (D.coverage_known === false
-      ? " We don't have a full record of which feeds we could read for this edition, so a side with a dashed outline is unknown." : "");
-    $("all-key").hidden = hl || !res.shown.length;
+    $("all-key").textContent = (listKey(res.shown.map(function (x) { return x.story; })) + (D.coverage_known === false
+      ? " We don't have a full record of which feeds we could read for this edition, so a side with a dashed outline is unknown." : "")).trim();
+    $("all-key").hidden = hl || !res.shown.length || !$("all-key").textContent;
 
     var jump = $("topic-jump");
     jump.innerHTML = "";
@@ -1079,7 +1084,7 @@
 
     var main = el("div", { className: "story-main" });
     if (sc.outlets) main.appendChild(coverage(item));
-    if (sc.outlets) main.appendChild(el("p", { className: "hint story-key", text: KEY_WORDS + (sc.leans.length < 3 ? " " + gapWords(item) : "") }));
+    if (sc.outlets) main.appendChild(el("p", { className: "hint story-key", text: (KEY_WORDS + " " + (sc.leans.length < 3 ? gapWords(item) : "")).trim() }));
     main.appendChild(provenance(s));
     main.appendChild(el("ul", { className: "bullets" }, s.bullets.map(function (b) { return el("li", { text: b }); })));
     main.appendChild(claimEvidence(s));
