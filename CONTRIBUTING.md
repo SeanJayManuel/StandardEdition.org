@@ -29,6 +29,6 @@ Good first contributions include a documented reproduction, a focused regression
 
 ## Security and licensing
 
-Do not put credentials or exploit details in public issues. Use [security reporting](SECURITY.md). Do not commit `.env` files, local databases, model caches, generated sites, or real-person data in fixtures.
+Do not put credentials or exploit details in public issues. Use [security reporting](SECURITY.md). Do not commit `.env` files, local databases, model caches, generated sites, or real-person data in fixtures. The one exception is `fixtures/archive/`, which may hold exact copies of editions already published in `archive/`, for tests about what happened on a particular day.
 
 By submitting a contribution, you agree to license your contribution under the existing license for the affected files. See [license scope](LICENSES/README.md). Keep third-party attribution and license notices; no CLA is required by this project.
