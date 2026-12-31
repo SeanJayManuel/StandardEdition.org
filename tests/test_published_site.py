@@ -618,26 +618,54 @@ def test_today_ends_its_stories_before_the_small_print(site):
 
 
 @jsdom
-def test_also_today_says_once_that_summaries_are_generated(tmp_path, site):
+def test_today_says_once_that_summaries_are_generated(tmp_path, site):
     stories = edition(site)["stories"]
     for s in stories:
         s["written_by"] = "a-model"
     page = open_page(with_data(site, tmp_path, stories=stories), f"{BASE}/")
-    assert page["errors"] == [] and page["alsoNote"].endswith(" Summaries are AI-generated.") and page["rowProvenance"] == []
+    # The lead says it, so the stories under it don't.
+    assert page["errors"] == [] and "AI-generated summary. Check the original reporting." in page["lead"]
+    assert page["alsoNote"] is None and page["rowProvenance"] == []
     # Where a row's words came another way, the row still says so.
     for s in stories[::2]:
         s["written_by"] = "fallback"
     mixed = with_data(site, tmp_path / "mixed", stories=stories)
     page = open_page(mixed, f"{BASE}/")
-    assert page["alsoNote"].endswith(" Summaries are AI-generated.")
+    assert ("AI-generated summary. Check the original reporting." in page["lead"]) == (page["alsoNote"] is None)
     assert 0 < len(page["rowProvenance"]) < 4 and set(page["rowProvenance"]) == {"Automated fallback summary from source material."}
     page = open_page(mixed, f"{BASE}/?threshold=broad#all-stories")
-    assert page["allKey"].endswith(" Summaries are AI-generated.")
+    assert page["allKey"] == "Summaries are AI-generated."
     fallback = {s["headline"] for s in stories if s["written_by"] == "fallback"}
     assert {row["headline"] for row in page["index"] if row["provenance"]} == fallback
     # Everything in a sample edition is invented, which the bar at the top says.
     page = open_page(site, f"{BASE}/")
-    assert "AI-generated" not in page["alsoNote"] + page["allKey"] and page["rowProvenance"] == []
+    assert page["alsoNote"] is None and page["allKey"] is None and page["rowProvenance"] == []
+
+
+@jsdom
+def test_when_the_lead_was_written_another_way_the_rest_say_theirs_are_generated(tmp_path, site):
+    lead = open_page(site, f"{BASE}/")["lead"][0]
+    stories = edition(site)["stories"]
+    for s in stories:
+        s["written_by"] = "fallback" if s["headline"] == lead else "a-model"
+    page = open_page(with_data(site, tmp_path, stories=stories), f"{BASE}/")
+    assert page["errors"] == [] and page["alsoNote"] == "Summaries are AI-generated."
+
+
+@jsdom
+def test_today_leaves_a_plain_gap_to_the_scale_and_explains_a_doubtful_one(tmp_path, site):
+    page = open_page(site, f"{BASE}/")
+    assert page["errors"] == [] and page["oneSide"] and page["oneSideWords"] == []
+    for words in ("Each mark", "No coverage found in the", "on this story alone", "Among the outlets we read"):
+        assert words not in page["todayText"]
+    data = edition(site)
+    down = [sid for sid, src in data["sources"].items() if src["lean"] == "center"]
+    page = open_page(with_data(site, tmp_path, feeds_down=down), f"{BASE}/")
+    assert page["oneSideWords"] and all("couldn't read" in words for words in page["oneSideWords"])
+    # A side can look empty because of what the reader turned off, so then it says so.
+    page = open_page(site, f"{BASE}/?exclude={down[0]}")
+    assert page["alsoNote"].endswith("in the outlets you kept.")
+    assert page["oneSideWords"] and all(words.startswith("Among the outlets you kept, only") for words in page["oneSideWords"])
 
 
 @jsdom
@@ -661,7 +689,7 @@ def test_all_stories_never_blames_our_feeds_for_an_outlet_the_reader_turned_off(
     assert striped and "no coverage found on that side in the outlets you kept" in page["allKey"]
     assert all("No coverage found in the feeds you kept from " in row["scale"] for row in striped)
     page = open_page(site, f"{BASE}/?threshold=broad#all-stories")
-    assert "you kept" not in page["allKey"] and not any("you kept" in (row["scale"] or "") for row in page["index"])
+    assert page["allKey"] is None and not any("you kept" in (row["scale"] or "") for row in page["index"])
 
 
 @jsdom

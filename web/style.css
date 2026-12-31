@@ -533,7 +533,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 /* Stories side by side share their rows, so scales line up however long the headlines are. */
 @supports (grid-template-rows: subgrid) and selector(:has(a)) {
   :is(.below, .blind-day) .quick li { grid-row: span 2; grid-template-rows: subgrid; }
-  #one-side .quick li { grid-row: span 3; }
+  #one-side .quick li:has(.coverage + span) { grid-row: span 3; }
 }
 
 /* ---------- Blind spots: the date beside what one side ran that day */

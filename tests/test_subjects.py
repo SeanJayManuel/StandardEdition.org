@@ -79,12 +79,9 @@ def test_the_top_scale_counts_everyone_who_covered_the_subject(tmp_path, site): 
         return len({a["source_id"] for s in chosen for a in s["articles"]
                     if data["sources"][a["source_id"]]["lean"] == lean and data["sources"][a["source_id"]]["type"] != "primary"})
     about = [s for s in stories if s["subjects"]]
-    lead = next(s for s in about if s["id"] == select(data)["items"][0]["id"])
     page = open_page(with_data(site, tmp_path, stories=stories), f"{BASE}/")
     assert page["errors"] == [] and page["subjectCoverage"] == [f"Coverage of all {len(about)} stories on Kessland"]
     assert page["leadCounts"] == [f"{side.capitalize()}: {outlets(about, side)}" for side in ("left", "center", "right")]
-    own = ", ".join(f"{side} {outlets([lead], side)}" for side in ("left", "center", "right"))
-    assert page["leadOwn"] == f"Outlets on this story alone: {own}."
     plain = open_page(site, f"{BASE}/")
     assert plain["subjectCoverage"] == [] and plain["moreOn"] == []
 
