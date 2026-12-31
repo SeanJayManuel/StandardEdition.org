@@ -145,6 +145,7 @@ async function main() {
     allKey: byId("all-key").hidden ? null : text(byId("all-key")),
     outletsKey: byId("outlets-key").hidden ? null : text(byId("outlets-key")),
     leadBadges: texts("#spotlight .badge"),
+    lead: [...document.querySelectorAll("#spotlight .story > *")].map((n) => n.textContent),
     storyProvenance: texts("#story-page .provenance"),
     scores: { shown: document.querySelectorAll("#score-chart > .row").length, closed: document.querySelectorAll("#score-chart details .row").length,
       label: text(document.querySelector("#score-chart summary")) },

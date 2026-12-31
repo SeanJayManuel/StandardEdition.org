@@ -328,6 +328,10 @@
       title: "A government press release or announcement. It doesn't add to the score." });
     return null;
   }
+  // The same in a sentence, for a story on Today: it goes under the scale, with what else backs the story.
+  function recordWords(sc) {
+    return sc.hasRecord ? "Backed by a government record." : sc.hasStatement ? "Includes a government statement." : "";
+  }
   function topicLine(s, sc) {
     return el("p", { className: "topic" }, [el("span", { className: "topic-name", text: D.topics[s.topic] || s.topic }),
       s.day > 1 ? el("span", { className: "badge day", text: "Continuing story" }) : null, recordBadge(sc)]);
@@ -364,11 +368,12 @@
 
   // The story that opens Today. The story page has every outlet and check.
   function leadNode(place, headlinesOnly) {
-    var item = place.item, whole = place.whole, s = item.story, sc = item.score, badge = recordBadge(sc);
-    var node = el("article", { className: "story" }, [badge ? el("p", { className: "topic" }, [badge]) : null, headline(s, "h2")]);
+    var item = place.item, whole = place.whole, s = item.story, sc = item.score, record = recordWords(sc);
+    var node = el("article", { className: "story" }, [headline(s, "h2")]);
     if (headlinesOnly) return node;
     var note = !sc.outlets ? noCoverage(item) : whole ? ownCoverage(item) : sc.leans.length < 3 ? gapWords(item) : "";
-    [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null, provenance(s), summary(s), whatsNext(s),
+    [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null, record ? el("p", { className: "row-note", text: record }) : null,
+      provenance(s), summary(s), whatsNext(s),
       el("div", { className: "meta" }, [note ? el("span", { className: "coverage", text: note }) : null,
         el("a", { href: "#story-" + s.id, text: sc.outlets ? "See all " + plural(sc.outlets, "outlet", "outlets") + " and their headlines" : "See the sources" })])
     ].forEach(function (part) { if (part) node.appendChild(part); });
@@ -396,9 +401,7 @@
     var item = place.item, whole = place.whole, s = item.story, sc = item.score, under = el("div");
     var node = el("article", { className: "story row-story" }, [!headlinesOnly && sc.outlets ? symbol(s.topic) : null, headline(s, "h3"), under]);
     if (headlinesOnly) return node;
-    var notes = [];
-    if (sc.hasRecord) notes.push("Backed by a government record.");
-    else if (sc.hasStatement) notes.push("Includes a government statement.");
+    var notes = recordWords(sc) ? [recordWords(sc)] : [];
     if (whole) notes.push(ownCoverage(item));
     else if (sc.outlets && sc.leans.length < 3) notes.push(gapWords(item));
     [sc.outlets ? (whole ? subjectCoverage(place) : coverage(item)) : null,
