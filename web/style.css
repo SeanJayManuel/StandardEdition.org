@@ -462,9 +462,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .lead:has(.symbol) > .branches { grid-column: 2; }
 .lead .story { padding: 0; }
 .lead .story + .story { border: 0; }
-.lead .badge { margin-left: 0; }
 .lead .headline { font-size: clamp(28px, 3vw, 40px); line-height: 1.16; letter-spacing: -0.012em; }
-.lead .topic:has(.badge) { margin-bottom: 8px; }
 .lead .coverage { margin-top: 18px; }
 .lead .scale { height: 10px; }
 .lead .what, .lead .next { font-size: 19px; line-height: 1.6; }
@@ -473,8 +471,9 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .also-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
 .row-story { padding: 20px 0 24px; border-bottom: 1px solid var(--line); }
 .also-grid .story + .story { border-top: 0; }
-.row-story:has(.symbol) { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+.row-story:has(.symbol) { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 24px; align-items: start; }
 .row-story .symbol { grid-row: span 2; }
+:is(.row-story, .quick) .symbol-art svg { margin-inline: auto; }
 .row-story .coverage { margin-top: 10px; }
 /* Rows side by side share a headline row, so their scales line up. The columns need :has, so without it nothing is shared. */
 @supports (grid-template-rows: subgrid) and selector(:has(a)) {
@@ -527,8 +526,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .below .sheet-head h2 { font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
 :is(.below, .blind-day) .quick { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 48px; padding: 16px 0 0; }
 :is(.below, .blind-day) .quick li { align-content: start; align-items: start; }
-:is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 56px minmax(0, 1fr); gap: 12px 16px; }
-:is(.below, .blind-day) .symbol { --symbol: 56px; }
+:is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 50px minmax(0, 1fr); gap: 12px 16px; }
+:is(.below, .blind-day) .symbol { --symbol: 56px; align-self: center; }
 /* The symbol and headline share a row. The scale runs the full width below them, so its labels fit. */
 .quick .coverage, .quick .coverage ~ span { grid-column: 1 / -1; }
 /* Stories side by side share their rows, so scales line up however long the headlines are. */
@@ -660,8 +659,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .lead:has(.symbol) { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .lead:has(.symbol) > .branches { grid-column: 1; }
   .lead .symbol { --symbol: 56px; }
-  .row-story:has(.symbol) { grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; }
-  .row-story .symbol { --symbol: 56px; grid-row: auto; }
+  .row-story:has(.symbol) { grid-template-columns: 50px minmax(0, 1fr); column-gap: 16px; }
+  .row-story .symbol { --symbol: 56px; grid-row: auto; align-self: center; }
   /* Too narrow for the labels beside the symbol, so what's under the headline takes the full width. */
   .row-story .symbol ~ div { grid-column: 1 / -1; }
   .weight { grid-template-columns: 7.5em 1fr 2.6em; gap: 8px; }

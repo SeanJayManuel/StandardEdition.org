@@ -367,7 +367,7 @@ Today has none: it leads with the stories, and each story shows its own coverage
 
 ### Lead story
 
-Headline, coverage scale with counts, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
+Headline, coverage scale with counts, "Backed by a government record" when one does, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
 
 The headlines appear plain and unmarked. No highlighting, underlining or scoring of outlets' words, here or anywhere.
 
@@ -400,7 +400,7 @@ One line drawing per category, beside each story on Today, in the one-sided band
 - **Alone on Today and Blind spots.** The name is one tap away on the story's page, and How it works lists them all.
 - **With the category's name** under it in How it works, in 14px `--muted` text. Everywhere, the drawing is hidden from screen readers and the name isn't.
 - **On a story page** it's 28px and sits beside the category name above the headline, both centered on one line.
-- **Flush left.** The empty units at the sides of the grid are cut off, so a drawing starts where the text does.
+- **No empty edges.** The empty units at the sides of the grid are cut off. A drawing above or beside a line of its own text starts where the text does. Beside a headline it's centered in its column, and where the two share a row it's centered on the headline's height too.
 - **One per category, never per story.** A symbol picked for a story would frame it.
 - **Nothing that looks like data.** Avoid shapes that read as a chart, such as plain blocks of different heights.
 

@@ -692,6 +692,14 @@ def test_outlets_says_what_it_compares_only_when_it_can(tmp_path, site):
 
 
 @jsdom
+def test_the_lead_opens_with_its_headline_and_names_its_record_under_the_scale(site):
+    page = open_page(site, f"{BASE}/")
+    headline, scale, record = page["lead"][:3]
+    assert headline.startswith("Westmark adds 14,200 jobs") and "Left: 1" in scale
+    assert record == "Backed by a government record." and page["leadBadges"] == []
+
+
+@jsdom
 def test_the_lead_leaves_continuing_story_to_its_own_page(tmp_path, two_days):
     stories = edition(two_days)["stories"]
     for s in stories:
