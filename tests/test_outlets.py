@@ -274,7 +274,8 @@ def test_an_edition_with_no_record_of_failed_feeds_gets_no_counts(site, tmp_path
 
 
 def test_the_day_that_showed_the_fault(tmp_path):
-    restore(config.ROOT / "archive", tmp_path / "r.db")
+    # That day's first edition, kept as it was: the second one replaced it in archive/.
+    restore(config.ROOT / "fixtures" / "archive", tmp_path / "r.db")
     conn = db.connect(tmp_path / "r.db")
     day = Edition.load(conn, {}, "2026-12-30")
     cuba_entry = next(e for e in day.by_outlet["wide"] if e["subject"] == "Cuba")
