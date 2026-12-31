@@ -440,8 +440,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .symbol-art svg { display: block; width: auto; height: var(--symbol, 72px); overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2px; }
 .symbol-art svg * { vector-effect: non-scaling-stroke; }
 .symbol-name { display: block; margin-top: 6px; overflow-wrap: normal; }
-/* Today shows the drawing alone. Its name is still there for screen readers, and in words on the story's page. */
-#view-today .symbol-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Today and Blind spots show the drawing alone. Its name is still there for screen readers, and in words on the story's page. */
+:is(#view-today, #view-blind-spots) .symbol-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .notices { display: grid; gap: 8px; }
 .notices:empty { display: none; }
 .notice { font-size: 15px; margin: 0; padding: 10px 14px; background: var(--sheet); }
@@ -527,10 +527,8 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
 .below .sheet-head h2 { font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
 :is(.below, .blind-day) .quick { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 48px; padding: 16px 0 0; }
 :is(.below, .blind-day) .quick li { align-content: start; align-items: start; }
-:is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 76px minmax(0, 1fr); gap: 12px 16px; }
-#one-side .quick li:has(.symbol) { grid-template-columns: 56px minmax(0, 1fr); }
+:is(.below, .blind-day) .quick li:has(.symbol) { grid-template-columns: 56px minmax(0, 1fr); gap: 12px 16px; }
 :is(.below, .blind-day) .symbol { --symbol: 56px; }
-.quick .symbol-name { font-size: 14px; }
 /* The symbol and headline share a row. The scale runs the full width below them, so its labels fit. */
 .quick .coverage, .quick .coverage ~ span { grid-column: 1 / -1; }
 /* Stories side by side share their rows, so scales line up however long the headlines are. */
