@@ -27,7 +27,7 @@ Paths in the table are under `standardedition/` unless qualified, except `web/`,
 - The blind-spot page and `feeds/blind-spots.xml` share one function (`blindspots` in `web/core.js`). The feed is a ready-made file and not a `/feed.xml` setting: its address works on any host, costs no function request, and can't be changed by a reader's settings, so it can't disagree with the page. The cost is that a reader can't combine it with their own settings; `/feed.xml` still carries one-sided stories for that.
 - Verification must distinguish supported, rejected, and unchecked claims. Never infer successful verification from a missing verdict or missing citation.
 - HTML and public data are untrusted-content boundaries: escape text, validate links, and avoid introducing HTML sinks for article/model text.
-- Fixtures are fictional and deterministic. Test changing external behavior with local stand-ins rather than live provider calls.
+- Fixtures are fictional and deterministic, except `fixtures/archive/`, which holds exact copies of already published editions. Tests about a past day read those, because a later run can replace that day's file in `archive/`. Test changing external behavior with local stand-ins rather than live provider calls.
 
 ## Where to work
 
