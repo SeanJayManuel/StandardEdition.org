@@ -373,7 +373,7 @@ The headlines appear plain and unmarked. No highlighting, underlining or scoring
 
 ### Story row
 
-Category symbol and name on the left. Beside them: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account. The line above the list says once that summaries are AI-generated. A row gives its own source line only when its words came another way, like an outlet's own headline. "Continuing story" and earlier days are on the story's page.
+Category symbol on the left. Beside it: headline, compact scale, one note if needed ("Backed by a government record," or the gap sentence), the summary and "What's next." The summary is the story's checked sentences joined in order, with no label, so every top story reads as a short account. The line above the list says once that summaries are AI-generated. A row gives its own source line only when its words came another way, like an outlet's own headline. "Continuing story" and earlier days are on the story's page.
 
 ### More on a subject
 
@@ -397,8 +397,10 @@ One line drawing per category, beside each story on Today, in the one-sided band
 
 - **Drawn in `--ink` only,** as 2px outlines on a 48-unit grid. It sits straight on the page, with no ground, box or tint.
 - **88px on the lead story,** 72px beside a row and 56px in the one-sided band and on a phone.
-- **Always with the category's name** under it, in 14px `--muted` text, because a drawing alone can be misread. The drawing is hidden from screen readers and the name isn't.
-- **On a story page** it's 28px and sits beside the category name above the headline.
+- **Alone on Today,** in the stories and the one-sided band. The name is one tap away on the story's page, and How it works lists them all.
+- **With the category's name** under it on Blind spots, in 14px `--muted` text. Everywhere, the drawing is hidden from screen readers and the name isn't.
+- **On a story page** it's 28px and sits beside the category name above the headline, both centered on one line.
+- **Flush left.** The empty units at the sides of the grid are cut off, so a drawing starts where the text does.
 - **One per category, never per story.** A symbol picked for a story would frame it.
 - **Nothing that looks like data.** Avoid shapes that read as a chart, such as plain blocks of different heights.
 

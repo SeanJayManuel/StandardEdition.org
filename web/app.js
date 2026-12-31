@@ -214,12 +214,15 @@
     "tech": '<path d="M12 12H36V36H12ZM19 19H29V29H19ZM17 12V6M24 12V6M31 12V6M17 42V36M24 42V36M31 42V36M12 17H6M12 24H6M12 31H6M42 17H36M42 24H36M42 31H36"/>',
     "culture": '<path d="M24 6C13 6 5 14 5 24S13 42 23 42C26 42 27.5 40 27.5 37.8C27.5 36 26 35 26 33C26 30.8 27.8 29.5 30 29.5H35C40 29.5 43 26 43 21.5C43 12.5 34.5 6 24 6Z"/><circle cx="14" cy="25" r="2.2"/><circle cx="17.5" cy="15.5" r="2.2"/><circle cx="27" cy="13" r="2.2"/><circle cx="35.5" cy="19" r="2.2"/>'
   };
+  // The empty units at each side of a drawing, cut off so it starts where the text above and below it does.
+  var SYMBOL_MARGINS = { "government": 6, "states": 3, "economy": 5, "world": 6, "health-science": 8, "tech": 6, "culture": 5 };
   function drawing(topic) {
     var box = el("span", { className: "symbol-art", "aria-hidden": "true" });
-    if (SYMBOLS[topic]) box.innerHTML = '<svg viewBox="0 0 48 48">' + SYMBOLS[topic] + "</svg>";
+    var margin = SYMBOL_MARGINS[topic] || 0;
+    if (SYMBOLS[topic]) box.innerHTML = '<svg viewBox="' + margin + " 0 " + (48 - 2 * margin) + ' 48">' + SYMBOLS[topic] + "</svg>";
     return box;
   }
-  // The symbol beside a story, with its category's name, because a drawing alone can be misread.
+  // The symbol beside a story, with its category's name. Today shows only the drawing and keeps the name for screen readers.
   function symbol(topic) {
     return el("span", { className: "symbol" }, [drawing(topic), el("span", { className: "symbol-name", text: D.topics[topic] || topic })]);
   }
