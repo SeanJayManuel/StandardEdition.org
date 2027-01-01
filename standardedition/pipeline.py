@@ -159,6 +159,9 @@ def run(inputs, writer, db_path, edition_date: str, archive_dir=None, require_wr
     for pair in joins["pairs"]:
         if pair["joined"]:
             print(f"  joined as one event: {' + '.join(pair['events'])}")
+    for pair in joins["leftovers"]["pairs"]:
+        if pair["joined"]:
+            print(f"  report taken into a story that lacked its side: {' + '.join(pair['events'])}")
 
     # 3. Score; only write up clusters that pass the loosest reader setting
     stories, sports, candidates = [], [], []

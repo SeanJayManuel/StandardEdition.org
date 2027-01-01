@@ -59,6 +59,10 @@ def _summary(a: Article) -> str:
     return re.sub(r"\s+", " ", _BOILERPLATE.sub(" ", a.summary or "")).strip()[:300]
 
 
+def is_live(a: Article) -> bool:
+    return bool(_LIVE.search(a.title))
+
+
 def headline_twice(a: Article) -> str:
     """An article's words for TF-IDF. Titles carry the event; count them twice relative to the summary."""
     return f"{_title(a)}. {_title(a)}. {_summary(a)}"
@@ -165,7 +169,7 @@ def cluster(articles: list[Article], grouping: Grouping = WORDS, window_hours: i
 
     n = len(articles)
     distance = 1 - grouping.similarity(articles)
-    live = np.array([bool(_LIVE.search(a.title)) for a in articles])
+    live = np.array([is_live(a) for a in articles])
     distance[live[:, None] | live[None, :]] = _NEVER
     if grouping.needs_shared_name:
         distance[~_share_rare_name(articles)] = _NEVER

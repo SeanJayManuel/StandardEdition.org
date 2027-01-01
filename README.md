@@ -258,7 +258,7 @@ sources.yaml ──► ingest (RSS) ──► SQLite ──► cluster (embeddin
 | `standardedition/cluster.py` | Groups articles about the same event |
 | `standardedition/elsewhere.py` | Looks for a missing side's reports outside the story before the page calls it missing |
 | `standardedition/outlets.py` | Counts what each outlet covered, and looks for its other reports before the page says it has none |
-| `standardedition/same_event.py` | Asks the writer model whether two alike groups are one event, and joins them if so |
+| `standardedition/same_event.py` | Asks the writer model whether two alike groups are one event, and joins them if so. Does the same for a leftover report from a side a story lacks |
 | `standardedition/rewrite.py` | Writers, the parsing, retry and lint rules for their text, fact check, no-model fallback |
 | `standardedition/inputs.py` | Where articles and market closes come from: live or the sample data |
 | `standardedition/edition.py` | One edition and all its forms: database, edition file, page data |

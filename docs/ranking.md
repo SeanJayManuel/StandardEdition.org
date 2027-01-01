@@ -83,7 +83,7 @@ A story that doesn't reach the threshold, but that at least 2 rated outlets ran,
 
 A story's sides are read off its own group of reports, and [grouping](clustering.md) is careful, so it leaves many reports out. On 29 December 2026 the page said only right outlets ran "US launches military strikes on Cuba, Trump says", while CBS News, Al Jazeera, the BBC and The Hill had all reported the strikes. Their reports were in other stories or on their own.
 
-So before the page says a side didn't cover a story, [`elsewhere.py`](../standardedition/elsewhere.py) looks for that side's reports in the whole day:
+[Grouping's third step](clustering.md#third-step-leftover-reports-from-a-side-a-story-lacks) now adds some of these reports to the story. This check is for the rest. So before the page says a side didn't cover a story, [`elsewhere.py`](../standardedition/elsewhere.py) looks for that side's reports in the whole day:
 
 - **It takes the closest reports from each side the story lacks,** by headline: up to 3 by meaning and 3 by shared words. That goes for every story with a missing side, not only one-sided ones, because "No coverage found in the right feeds" is the same claim.
 - **The writer model says whether each one tells the same news.** An event, a reaction to it and a result of it are three different pieces of news. A yes is asked about again, and counts only if it's repeated.

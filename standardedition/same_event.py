@@ -6,6 +6,10 @@ sides covered it. Lowering its similarity setting joins separate events instead.
 this step takes the few pairs of groups that look most alike and asks the writer
 model whether each pair is one event.
 
+A report no other outlet's was grouped with can't be a story, so that step never sees it. So
+each story that lacks a side is then held against that side's leftover reports, with the same
+question and the same bar. One that passes joins the story, and its side counts as covered.
+
 A wrong join is worse than a missed one, so every doubt keeps two groups apart: no
 model, a failed call, a reply that can't be read, or one no among the repeated answers.
 
@@ -16,13 +20,14 @@ same day reads it back, so a joined story can't come apart again.
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from . import rubric
-from .cluster import biggest_first, headline_twice
+from .cluster import biggest_first, headline_twice, is_live
 from .db import Article
 from .rewrite import FailedReply
 from .sources import Source
@@ -31,6 +36,7 @@ from .sources import Source
 # under 0.16 was one event. It only picks what to ask about, so being low costs little.
 SIMILARITY = 0.15
 MAX_PAIRS = 12  # the most alike are asked about first
+MAX_LEFTOVERS = 12  # the same, for a story and a leftover report from a side it lacks
 ASKS = 3  # every answer must be yes: with a single one, tests sometimes joined two events
 REPORTS_SHOWN = 8  # of each group: enough to tell what it's about
 
@@ -44,6 +50,10 @@ at the same place and time. One headline would be true of every report in both g
 Different angles on that one happening are still the same event. So is a part of it: what was
 said, done or handed over at an occasion belongs to that occasion, whether it's reported before
 or after, and even if only one group mentions it.
+
+An occasion the whole world or country marks, such as New Year's Eve, is one event when both
+groups report the occasion as a whole, even if they name different cities. What happened in one
+place during it, such as a canceled show, a crime or a storm, is its own event.
 
 It is not the same event if one group's happening led to the other's, followed from it or
 reacted to it, or if they only share a subject, a person, a country or a long-running story.
@@ -63,6 +73,10 @@ Return ONLY a JSON array with one object for every pair, in order:
 {"n": <pair number>, "events": ["<what the first group reports, under 12 words>", "<what the second group reports, under 12 words>"], "same_event": true|false, "reason": "<under 20 words>"}
 Don't put double quotes inside a string.
 """
+
+
+# Which wording an answer was given to. A no is asked again once the question has changed.
+QUESTION = hashlib.sha256(PROMPT.encode()).hexdigest()[:16]
 
 
 def _keys(group: list[Article]) -> set[str]:
@@ -141,14 +155,14 @@ def _remembered(earlier: dict | None, groups: list[list[Article]], sources: dict
     A join holds while each half is still around: some group has most of its reports, and
     they are most of that group. Its story is published, so the half that went into it mustn't
     come back as a new one. A half that landed in a bigger group is a new question. Any other
-    answer holds only while both groups are unchanged, and is asked again if they grew."""
+    answer holds only while both groups and the question are unchanged."""
     keys, found = [_keys(g) for g in groups], []
     for old in (earlier or {}).get("pairs", []):
         halves = [set(h) for h in old["groups"]]
         i, j = (next((k for k, ks in enumerate(keys) if len(h & ks) * 2 > max(len(h), len(ks))), None) for h in halves)
         if old["same_event"] is None or i is None or j is None or i == j:
             continue
-        if (old["joined"] or halves == [keys[i], keys[j]]) and _may_join(groups[i], groups[j], sources, window_hours):
+        if (old["joined"] or (halves == [keys[i], keys[j]] and old.get("question") == QUESTION)) and _may_join(groups[i], groups[j], sources, window_hours):
             found.append((i, j, {**old, "groups": [[a.key for a in groups[k]] for k in (i, j)], "earlier_run": True}))
     return found
 
@@ -168,6 +182,28 @@ def _together(pairs: list[tuple[int, int, dict]]) -> dict[int, set[int]]:
     return joined
 
 
+def _record(a: list[Article], b: list[Article], similarity: float) -> dict:
+    """A pair's record before it's asked about."""
+    return {"groups": [[p.key for p in a], [p.key for p in b]], "similarity": similarity, "same_event": None,
+            "asks": 0, "events": [], "reason": "", "model": None, "question": QUESTION, "joined": False,
+            "earlier_run": False}
+
+
+def _answer(writer, groups: list[list[Article]], asking: list[tuple[int, int, dict]]) -> str:
+    """Fills in each pair's record, and returns how it went."""
+    if not asking:
+        return "nothing to ask"
+    if not (writer and writer.checks_facts):  # the demo writer can't answer questions
+        return "no model"
+    try:
+        for (_, _, record), answer in zip(asking, _agreed(writer, [(groups[i], groups[j]) for i, j, _ in asking])):
+            record.update(answer, model=writer.model)
+        return "answered"
+    except Exception as exc:  # grouping stands as it was; a failed question never blocks the edition
+        print(f"  couldn't check for split events: {exc}")
+        return f"failed: {exc.__class__.__name__}"
+
+
 def join(groups: list[list[Article]], candidates: list[list[Article]], sources: dict[str, Source], writer=None,
          earlier: dict | None = None, window_hours: int = 48) -> tuple[list[list[Article]], dict]:
     """Join the groups that are one event. Returns all the groups, and the record for the edition file.
@@ -183,30 +219,60 @@ def join(groups: list[list[Article]], candidates: list[list[Article]], sources: 
         # Two groups the sports rule leaves out aren't written either way, so asking is a waste.
         if (frozenset((i, j)) not in known and _may_join(a, b, sources, window_hours)
                 and not (rubric.is_sports(a, sources) and rubric.is_sports(b, sources))):
-            asking.append((i, j, {"groups": [[p.key for p in a], [p.key for p in b]], "similarity": similarity,
-                                  "same_event": None, "asks": 0, "events": [], "reason": "", "model": None,
-                                  "joined": False, "earlier_run": False}))
+            asking.append((i, j, _record(a, b, similarity)))
     del asking[MAX_PAIRS:]
-
-    status = "nothing to ask"
-    if asking and not (writer and writer.checks_facts):  # the demo writer can't answer questions
-        status = "no model"
-    elif asking:
-        try:
-            answers = _agreed(writer, [(groups[i], groups[j]) for i, j, _ in asking])
-            for (_, _, record), answer in zip(asking, answers):
-                record.update(answer, model=writer.model)
-            status = "answered"
-        except Exception as exc:  # grouping stands as it was; a failed question never blocks the edition
-            status = f"failed: {exc.__class__.__name__}"
-            print(f"  couldn't check for split events: {exc}")
+    status = _answer(writer, groups, asking)
 
     pairs += asking
     joined = _together(pairs)
     for i, j, record in pairs:
         record["joined"] = j in joined.get(i, ())
     whole = [g for k, g in enumerate(groups) if k not in joined]
-    whole += [sorted((a for k in part for a in groups[k]), key=lambda a: (a.published, a.key))
-              for part in sorted({frozenset(p) for p in joined.values()}, key=min)]
+    whole += [_in_order(a for k in part for a in groups[k]) for part in sorted({frozenset(p) for p in joined.values()}, key=min)]
+    whole, leftovers = _take_in(whole, sources, writer, (earlier or {}).get("leftovers"), window_hours)
     return biggest_first(whole), {"status": status, "similarity": SIMILARITY, "limit": MAX_PAIRS, "asks": ASKS,
-                                  "pairs": [record for _, _, record in pairs]}
+                                  "pairs": [record for _, _, record in pairs], "leftovers": leftovers}
+
+
+def _in_order(articles) -> list[Article]:
+    return sorted(articles, key=lambda a: (a.published, a.key))
+
+
+def _sides(group: list[Article], sources: dict[str, Source]) -> set[str]:
+    return {sources[a.source_id].lean for a in group if sources[a.source_id].type != "primary"} & set(rubric.SPECTRUM)
+
+
+def _take_in(groups: list[list[Article]], sources: dict[str, Source], writer, earlier: dict | None,
+             window_hours: int) -> tuple[list[list[Article]], dict]:
+    """Add leftover reports to the stories they belong to. A leftover is a group too small to be a
+    story, and it's only asked about for a story that lacks its side. Returns the groups and the record.
+
+    It runs on the groups as already joined, so a leftover can't keep two halves of an event apart."""
+    stories = {k for k, g in enumerate(groups) if rubric.is_candidate(rubric.score(sources[a.source_id] for a in g))
+               and not rubric.is_sports(g, sources)}
+    # A live blog touches every story of the day, so it never joins one (cluster.py).
+    spare = {k for k, g in enumerate(groups) if k not in stories and not any(is_live(a) for a in g)
+             and not rubric.is_candidate(rubric.score(sources[a.source_id] for a in g))}
+    sides = [_sides(g, sources) for g in groups]
+    pairs = [p for p in _remembered(earlier, groups, sources, window_hours) if p[0] in stories and p[1] in spare]
+    known = {p[:2] for p in pairs}
+    asking = []
+    for similarity, x, y in alike(groups):
+        i, j = (x, y) if x in stories else (y, x)
+        if (i in stories and j in spare and (i, j) not in known and sides[i] and sides[j] - sides[i]
+                and _may_join(groups[i], groups[j], sources, window_hours)):
+            asking.append((i, j, _record(groups[i], groups[j], similarity)))
+    del asking[MAX_LEFTOVERS:]
+    status = _answer(writer, groups, asking)
+
+    pairs += asking
+    grown, taken = {}, set()
+    # A report goes into one story: where an earlier run published it, or else the most alike.
+    for i, j, record in sorted(pairs, key=lambda p: (not (p[2]["earlier_run"] and p[2]["joined"]), -p[2]["similarity"])):
+        story = grown.get(i, groups[i])
+        record["joined"] = bool(record["same_event"]) and j not in taken and _may_join(story, groups[j], sources, window_hours)
+        if record["joined"]:
+            grown[i] = _in_order(story + groups[j])
+            taken.add(j)
+    return ([grown.get(k, g) for k, g in enumerate(groups) if k not in taken],
+            {"status": status, "limit": MAX_LEFTOVERS, "pairs": [record for _, _, record in pairs]})

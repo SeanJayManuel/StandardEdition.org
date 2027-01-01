@@ -18,7 +18,7 @@ The method above is careful, so it sometimes leaves one event in two groups. On 
 So before anything is scored or written, a second step looks for halves of one event:
 
 1. **Find groups that look alike.** Only groups that could become a story are compared, by the words in their headlines and summaries (TF-IDF, at least 0.15). At most 12 pairs go on, the most alike first.
-2. **Ask the model that writes the stories.** It reads both groups' reports and answers whether they're the same event: one specific happening, so that one headline would be true of every report. Something said, done or handed over at an event is part of it. A cause, a result or a reaction is a different event, and so is anything that only shares a subject. Separate news from one interview, speech or hearing is separate events, even though the occasion is the same.
+2. **Ask the model that writes the stories.** It reads both groups' reports and answers whether they're the same event: one specific happening, so that one headline would be true of every report. Something said, done or handed over at an event is part of it. A cause, a result or a reaction is a different event, and so is anything that only shares a subject. Separate news from one interview, speech or hearing is separate events, even though the occasion is the same. An occasion the whole world or country marks, such as New Year's Eve, is one event when both groups report it as a whole, but what happened in one place during it is its own event.
 3. **Join only on a clear yes.** A pair that gets a yes is asked about again, three times in all. A single no keeps the groups apart.
 
 **A wrong join is worse than a missed one,** so every doubt keeps two groups apart:
@@ -30,11 +30,23 @@ So before anything is scored or written, a second step looks for halves of one e
 
 Scores, coverage, the sports rule and the coverage of government records all come from the joined group. If a joined group is mostly sports, all of it is left out.
 
-**Later runs on the same day.** The second run reads the first run's answers from the edition file. A joined story stays joined, whatever the model would say now, because it's already published. It's asked about again only if a half has more than doubled or has been grouped with other reports, and it comes apart if joining would put two documents from one agency together. A no stands until one of the groups gets a new report.
+**Later runs on the same day.** The second run reads the first run's answers from the edition file. A joined story stays joined, whatever the model would say now, because it's already published. It's asked about again only if a half has more than doubled or has been grouped with other reports, and it comes apart if joining would put two documents from one agency together. A no stands until one of the groups gets a new report or the wording of the question changes.
 
 **If both halves were already published,** the joined story keeps the link of the one that shares the most reports with it. The other leaves the edition once more than half its reports are in the joined story. The other link still works: it shows the joined story. Its number is never given to another story. The edition file lists it under `moved`.
 
 Every pair asked about is in the edition file under `editorial.grouping.joins`, with the answer, the reason the model gave, and whether the groups were joined.
+
+## Third step: leftover reports from a side a story lacks
+
+The second step only compares groups that could be stories, so it never sees a report that no other outlet's was grouped with. On 1 January 2027 the story on New Year's celebrations around the world showed left and right outlets and no center one. The BBC's report of the same celebrations had been read, but was in a group by itself.
+
+So once the groups are joined, each story that lacks a side is compared with that side's leftover reports, by shared words (at least 0.15). At most 12 pairs go on, the most alike first. They get the same question as the second step, and need the same three yeses. A report that passes joins the story: it's listed with the others, its side counts as covered, and the score and summary include it.
+
+- **Only for a missing side.** A leftover from a side the story already has isn't asked about.
+- **One story each.** A report that fits two stories goes into the most alike one, or the one it was already published in.
+- **The other limits hold:** 48 hours, no live blogs, no sports, and no answer means it stays out.
+
+What was asked and answered is under `editorial.grouping.joins.leftovers`. A report this step misses or turns down can still be named on the page as [a separate report](ranking.md#checking-the-other-sides-reports).
 
 ## If the embedding model can't load
 
@@ -49,6 +61,7 @@ The edition still runs, grouped by words (TF-IDF, average linkage, at least 0.14
 | Time window | 48 hours | `SE_CLUSTER_WINDOW_HOURS` |
 | Likeness needed before asking if two groups are one event | 0.15 | none, set in `same_event.py` |
 | Most pairs asked about in a run | 12 | none, set in `same_event.py` |
+| Most leftover reports asked about in a run | 12 | none, set in `same_event.py` |
 | Times a yes must be repeated | 3 in all | none, set in `same_event.py` |
 
 **Both similarity settings are provisional.** They come from one unusual day just after the 2026 midterms, and they were chosen on the same day they were tested on. They need a normal news week (roadmap L6).
@@ -118,7 +131,7 @@ To repeat the grouping checks on another day, see [development](development.md#c
 
 - It finds about as many of the true same-event pairs as the old method. Its gain is fewer wrong merges, so it won't raise the number of stories all three sides covered.
 - A story whose articles share no rare name stays split, unless the second step joins it. On a day when one name is everywhere, that name stops helping.
-- The second step only looks at groups that could be stories by themselves. An article left on its own, with no other outlet, isn't found by it.
+- An article left on its own is only looked at for a story that lacks its side, and only if their words are alike. One from a side the story already has stays out, so a story can show fewer outlets than ran it.
 - If the first run of the day wrongly joins two events, the second run keeps them joined. To undo it, find the pair under `editorial.grouping.joins` in that day's file in `archive/`, set its `same_event` and `joined` to `false`, and run the edition again. Then log it as a [correction](../corrections.yaml).
 - No government record was in that test day's window alongside news coverage, so how often records join news stories under this method is untested. Check this first in the L6 week: a record that doesn't join loses the story its record score.
 - The same articles should give the same groups, but tiny number differences between machines could flip a pair right at the threshold. The edition file is the record of what actually happened.

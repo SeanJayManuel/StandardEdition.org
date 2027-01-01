@@ -465,3 +465,75 @@ def test_a_link_that_moved_follows_its_story_when_that_one_moves_too(tmp_path):
     _, last = edition(tmp_path, [MEETING, STORM, GIFTS, fresh, bigger], Editor())
     home = ids(third)["bigger"]
     assert last["moved"] == {str(before["gifts"]): home, str(before["meeting"]): home}
+
+
+# ---- Leftover reports: one outlet's report that no other outlet's was grouped with ----
+
+NEW_YEAR = [art("newyear", 1, LEFT, "World welcomes 2027 with fireworks and celebrations"),
+            art("newyear", 2, RIGHT, "How the world welcomed 2027: fireworks and celebrations")]
+ALONE = [art("alone", 3, CENTER, "Fireworks and drones at new year celebrations across the world")]
+
+
+def leftovers(file):
+    return joins(file)["leftovers"]
+
+
+def test_a_leftover_report_joins_the_story_that_lacks_its_side(tmp_path):
+    writer = Editor()
+    _, file = edition(tmp_path, [NEW_YEAR, ALONE, STORM], writer)
+    assert tags(file) == ["alone+newyear", "storm"]
+    story = next(s for s in file["stories"] if ALONE[0].key in s["articles"])
+    assert story["score"]["leans"] == ["left", "center", "right"] and story["score"]["outlets"] == 3
+    assert writer.asked == [[("newyear", "alone")]] * same_event.ASKS
+    pair, = leftovers(file)["pairs"]
+    assert pair["joined"] and pair["asks"] == same_event.ASKS and leftovers(file)["status"] == "answered"
+
+
+@pytest.mark.parametrize("no_at", range(1, same_event.ASKS + 1))
+def test_one_no_keeps_a_leftover_out(tmp_path, no_at):
+    writer = Editor(lambda a, b: len(writer.asked) != no_at)
+    _, file = edition(tmp_path, [NEW_YEAR, ALONE], writer)
+    assert tags(file) == ["newyear"] and len(writer.asked) == no_at
+
+
+@pytest.mark.parametrize("alone", [
+    art("alone", 3, LEFT2, ALONE[0].title),  # a side the story already has
+    art("alone", 3, CENTER, "Live: " + ALONE[0].title),
+    art("alone", 3, CENTER, ALONE[0].title, hours=60),
+    art("alone", 3, CENTER, "Harbor contract awarded"),
+])
+def test_leftovers_that_are_not_asked_about(alone):
+    writer = Editor()
+    groups, record = same_event.join([NEW_YEAR, [alone]], [NEW_YEAR], SOURCES, writer)
+    assert len(groups) == 2 and not writer.asked and record["leftovers"]["status"] == "nothing to ask"
+
+
+@pytest.mark.parametrize("writer", [None, Editor(replies=[TimeoutError()])])
+def test_no_answer_keeps_a_leftover_out_and_the_edition_comes_out(tmp_path, writer):
+    _, file = edition(tmp_path, [NEW_YEAR, ALONE], writer)
+    assert tags(file) == ["newyear"] and leftovers(file)["pairs"][0]["same_event"] is None
+
+
+def test_a_leftover_goes_into_one_story_only():
+    other = [art("other", 5, LEFT2, "World celebrations of 2027"), art("other", 6, RIGHT2, "Celebrations across the world for 2027")]
+    TITLES.update({a.title: tag(a) for a in NEW_YEAR + ALONE + other})
+    writer = Editor(lambda a, b: "alone" in (a, b))  # the two stories stay apart
+    groups, record = same_event.join([NEW_YEAR, other, ALONE], [NEW_YEAR, other], SOURCES, writer)
+    assert sorted(map(len, groups)) == [2, 3]
+    assert [p["same_event"] for p in record["leftovers"]["pairs"]] == [True, True]
+    assert sum(p["joined"] for p in record["leftovers"]["pairs"]) == 1
+
+
+def test_a_leftover_stays_in_its_story_on_the_next_run(tmp_path):
+    _, first = edition(tmp_path, [NEW_YEAR, ALONE, STORM], Editor())
+    archive.restore(tmp_path / "a", tmp_path / "rebuilt.db")
+    writer = Editor(only())
+    _, file = edition(tmp_path, [NEW_YEAR, ALONE, STORM], writer, "rebuilt.db")
+    assert ids(file) == ids(first) and writer.usage is None and leftovers(file)["pairs"][0]["earlier_run"]
+
+
+def test_a_no_is_asked_again_once_the_question_has_changed(tmp_path, monkeypatch):
+    edition(tmp_path, [MEETING, GIFTS], Editor(only()))
+    monkeypatch.setattr(same_event, "QUESTION", "another wording")
+    _, file = edition(tmp_path, [MEETING, GIFTS], Editor())
+    assert tags(file) == ["gifts+meeting"]
