@@ -627,8 +627,7 @@
     if (!rows.length) return;
     var about = folded.map(function (f) { return f.subject; }).filter(function (s, i, all) { return all.indexOf(s) === i; });
     box.appendChild(el("section", { className: "sheet", "aria-label": "Only one side covered" }, [
-      el("div", { className: "sheet-head" }, [el("h2", { text: "Only one side covered" }),
-        el("p", { text: "A gap isn't proof of anything. It's worth a second look." })]),
+      el("div", { className: "sheet-head" }, [el("h2", { text: "Only one side covered" })]),
       el("ul", { className: "quick" }, rows.map(function (x) {
         // The heading says what a plain gap means, so only a doubt or the reader's own choice needs words.
         var gap = gapOf(x), plain = gap.ours && !gap.apart.length && !gap.unreadSides.length;

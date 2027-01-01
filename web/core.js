@@ -395,7 +395,7 @@
     function blindspotRss(baseUrl) {
       return channel(blindspots().found, DEFAULTS, baseUrl, {
         title: "The Standard Edition: Blind spots",
-        about: "Stories only one side ran, among the outlets we read. A gap isn't proof of anything. It's worth a second look.",
+        about: "Stories only one side ran, among the outlets we read.",
         page: "/#blind-spots", self: BLINDSPOT_FEED
       });
     }
