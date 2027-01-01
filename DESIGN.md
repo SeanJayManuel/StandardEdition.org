@@ -367,7 +367,7 @@ Today has none: it leads with the stories, and each story shows its own coverage
 
 ### Lead story
 
-Headline, coverage scale with counts, "Backed by a government record" when one does, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left, or above the headline on a phone.
+Headline, coverage scale with counts, "Backed by a government record" when one does, where the summary came from, the summary, "What's next" when there is one, then a link to the outlets and their headlines. Its [category symbol](#category-symbol) sits to the left. On a phone it's beside the headline, like a story row's, and everything else takes the full width.
 
 The headlines appear plain and unmarked. No highlighting, underlining or scoring of outlets' words, here or anywhere.
 

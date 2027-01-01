@@ -643,6 +643,7 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .side-col { padding-right: 0; }
 }
 @media (max-width: 600px) {
+  .view { padding-top: 24px; }
   /* The name plate and the buttons share the first row, then the date, then the sections. */
   .mast-inner { position: relative; column-gap: 12px; padding-top: 16px; }
   .mast-inner > .logo { font-size: 27px; padding: 0.42em 0.44em 0.36em; }
@@ -656,9 +657,14 @@ th { font-weight: 400; color: var(--muted); font-size: 15px; }
   .key div { grid-template-columns: 1fr; gap: 6px; }
   .foot-links { gap: 0 20px; }
   .bullets, .lead .what, .lead .next { font-size: 17px; line-height: 1.55; }
-  .lead:has(.symbol) { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
-  .lead:has(.symbol) > .branches { grid-column: 1; }
-  .lead .symbol { --symbol: 56px; }
+  /* Like a row: the symbol shares the headline's row, and the rest takes the full width. */
+  .lead:has(.symbol) { grid-template-columns: 50px minmax(0, 1fr); column-gap: 16px; }
+  .lead:has(.symbol) > .story { display: contents; }
+  .lead:has(.symbol) > .branches, .lead:has(.symbol) > .story > :not(.headline) { grid-column: 1 / -1; }
+  .lead .symbol { --symbol: 56px; align-self: center; }
+  .lead .symbol-art svg { margin-inline: auto; }
+  /* Margins add up between the parts of a grid, so this one is smaller. */
+  .lead:has(.symbol) .what { margin-top: 8px; }
   .row-story:has(.symbol) { grid-template-columns: 50px minmax(0, 1fr); column-gap: 16px; }
   .row-story .symbol { --symbol: 56px; grid-row: auto; align-self: center; }
   /* Too narrow for the labels beside the symbol, so what's under the headline takes the full width. */
