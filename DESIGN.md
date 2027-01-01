@@ -376,7 +376,7 @@ Category symbol on the left. Beside it: headline, compact scale, a note if neede
 
 ### More on a subject
 
-When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of all 32 stories on Cuba." It's always closed at first, because its job is to keep one event from filling the page.
+When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of this story and 31 more on Cuba," so the two counts agree. When the subject has its own headline and summary, the label is "Coverage of all 32 stories on Cuba." It's always closed at first, because its job is to keep one event from filling the page.
 
 When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, how many stories it has and its top story's headline. It has no scale of its own: the one above counts the whole subject, and each story inside gives its counts in words. The headline isn't a link, because the subject has no page of its own. A branch adds a line only when a side is missing, and says it of the group: "No right outlet we read is in this group."
 

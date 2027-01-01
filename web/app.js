@@ -425,10 +425,12 @@
     }).join(", "));
   }
   // The scale for a story that holds a big subject's place: the whole subject's
-  // coverage, labelled, because this story's own would look like all of it.
+  // coverage, labelled, because this story's own would look like all of it. Under one
+  // story, the label counts from that story, so it agrees with "2 more stories" below.
   function subjectCoverage(place) {
+    var n = place.more.length;
     return el("div", { className: "subject-coverage" }, [
-      el("p", { text: "Coverage of all " + (place.more.length + 1) + " stories on " + place.subject }), coverage(place.whole)]);
+      el("p", { text: (place.overview ? "Coverage of all " + (n + 1) + " stories on " : "Coverage of this story and " + n + " more on ") + place.subject }), coverage(place.whole)]);
   }
 
   // The rest of a big subject's stories, closed under the one that has its place.
