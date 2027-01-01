@@ -77,7 +77,6 @@ Agreement only counts when sources are independent, and every outlet can miss th
 ### Sentences that sound right
 
 - Among the outlets we read, no left outlet ran this.
-- A gap isn't proof of anything. It's worth a second look.
 - We couldn't read right outlets today, so we can't say whether they covered this.
 - Nothing matches your settings. Try needing less agreement, or turn on more categories.
 
@@ -377,7 +376,7 @@ Category symbol on the left. Beside it: headline, compact scale, a note if neede
 
 ### More on a subject
 
-When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of all 32 stories on Cuba." It's always closed at first, because its job is to keep one event from filling the page.
+When a story holds the place of a big subject (see [ranking](docs/ranking.md#one-place-for-each-big-subject)), a closed list sits under it: "31 more stories on Cuba." Opened, each row is a headline and its own counts ("Left 1, center 3, right 3"). The story's scale shows the whole subject, labelled "Coverage of this story and 31 more on Cuba," so the two counts agree. When the subject has its own headline and summary, the label is "Coverage of all 32 stories on Cuba." It's always closed at first, because its job is to keep one event from filling the page.
 
 When the subject has its own summary, it takes the story's place: headline, the labelled scale, the summary, then one closed row per branch. A row has the branch's name, how many stories it has and its top story's headline. It has no scale of its own: the one above counts the whole subject, and each story inside gives its counts in words. The headline isn't a link, because the subject has no page of its own. A branch adds a line only when a side is missing, and says it of the group: "No right outlet we read is in this group."
 
@@ -434,7 +433,7 @@ The scale is the brand's signature, and appears on every story. It has three equ
 
 ### One-sided band
 
-A full-width `--sheet` band after the main stories, with a heading, the line "A gap isn't proof of anything. It's worth a second look," and columns of stories. The symbol and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. There are three to a row on a desktop, and four stories sit as two pairs, so none is left alone. The heading says what the stories have in common, so a story adds words only when a side is unknown, or the reader has turned off a rated outlet. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
+A full-width `--sheet` band after the main stories, with a heading and columns of stories. The symbol and headline share a row, and the scale runs the card's full width below them, so its labels fit. Cards side by side share their rows, so their scales line up. There are three to a row on a desktop, and four stories sit as two pairs, so none is left alone. The heading says what the stories have in common, so a story adds words only when a side is unknown, or the reader has turned off a rated outlet. A big subject that already has its place on the page isn't repeated here; one line says how many of its stories were left out, with a link to All stories. It ends with a link to past days.
 
 ### Blind spots page
 
